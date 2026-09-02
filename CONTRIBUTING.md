@@ -1,0 +1,46 @@
+# Contributing
+
+This repository is in its initial design and scaffold phase. Changes should
+follow the milestones and boundaries in [PLAN.md](PLAN.md).
+
+## Development workflow
+
+Create or synchronize the project environment and run the local checks with:
+
+```bash
+uv sync
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+```
+
+Use the installed package rather than adding `src/` to `PYTHONPATH` in normal
+development. Keep CLI and MCP handlers thin; domain behavior belongs in the
+application and domain packages.
+
+## Change scope
+
+- Keep changes aligned with one implementation milestone or architecture
+  decision.
+- Add tests with behavior changes.
+- Keep scientific validation distinct from successful process execution.
+- Do not commit `.research/`, generated results, DVC cache contents, secrets, or
+  machine-specific configuration.
+- Do not add an adapter dependency until the adapter has a concrete use and
+  contract tests.
+- Record significant architectural choices under `docs/adr/`.
+
+## Configuration and generated records
+
+- Use the TOML 1.0 subset for human-authored framework configuration.
+- Use Markdown for scientific rationale and narrative synthesis.
+- Use JSON and JSONL for immutable generated records and events.
+- Retain YAML only where an integrated tool requires it, initially `dvc.yaml`.
+- Reject unknown configuration keys rather than silently ignoring them.
+
+## Pull requests
+
+Keep pull requests single-purpose. State the relevant milestone, the validation
+performed, and any scientific, environmental, or integration behavior that was
+not tested.
+
