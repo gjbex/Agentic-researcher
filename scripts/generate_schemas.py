@@ -5,17 +5,21 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from agentic_researcher.domain import StudySpec
+from agentic_researcher.domain import ExperimentSpec, StudySpec
 
 
 def main() -> None:
     repository_root = Path(__file__).resolve().parents[1]
-    schema_path = repository_root / "schemas" / "study-spec-v1.schema.json"
-    schema = StudySpec.model_json_schema()
-    schema_path.write_text(
-        json.dumps(schema, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
+    schemas = {
+        "experiment-spec-v1.schema.json": ExperimentSpec,
+        "study-spec-v1.schema.json": StudySpec,
+    }
+    for filename, model in schemas.items():
+        schema_path = repository_root / "schemas" / filename
+        schema_path.write_text(
+            json.dumps(model.model_json_schema(), indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
 
 
 if __name__ == "__main__":

@@ -1,0 +1,127 @@
+schema_version = 1
+id = "mesh-convergence"
+revision = 1
+study_id = "finite-difference-convergence"
+description = "Measure centered-difference errors as the step size decreases"
+hypothesis = "The absolute derivative error decreases at second order before roundoff dominates"
+claim_ids = ["second-order"]
+limitations = [
+  "The experiment covers one smooth function at one evaluation point",
+  "The chosen range does not characterize the roundoff-dominated regime",
+]
+
+[[inputs]]
+id = "analytic-reference"
+description = "Analytic derivative used to calculate absolute error"
+kind = "study-dataset"
+reference = "analytic-reference"
+expected_identity = "generated deterministically from cos(x) at the declared evaluation points"
+
+[[variables]]
+id = "evaluation-point"
+description = "Point at which the derivative is estimated"
+role = "controlled"
+unit = "radian"
+
+[[variables]]
+id = "step-size"
+description = "Centered finite-difference step size"
+role = "independent"
+unit = "radian"
+
+[[variables]]
+id = "absolute-error"
+description = "Absolute difference from the analytic derivative"
+role = "observed"
+
+[[variables]]
+id = "observed-order"
+description = "Order estimated from successive absolute-error ratios"
+role = "observed"
+
+[[parameters]]
+id = "step-size"
+description = "Step size selected for a parameterized run"
+variable_id = "step-size"
+default = 0.1
+unit = "radian"
+
+[parameters.domain]
+kind = "range"
+minimum = 0.00625
+maximum = 0.1
+inclusive_minimum = true
+inclusive_maximum = true
+
+[determinism]
+mode = "deterministic"
+seeds = []
+expectation = "Identical inputs and environment produce identical metric values"
+variability_sources = []
+
+[execution]
+kind = "dvc-stage"
+target = "simulate"
+working_directory = "."
+environment = []
+
+[[execution.parameter_overrides]]
+parameter_id = "step-size"
+values = [0.1, 0.05, 0.025, 0.0125, 0.00625]
+
+[resources]
+cpu_cores = 1
+gpu_count = 0
+memory_mb = 256
+wall_time_seconds = 60
+scientifically_relevant = []
+
+[[expected_outputs]]
+id = "error-metrics"
+description = "Absolute errors and observed convergence orders"
+kind = "metric"
+path = "results/metrics.json"
+owning_backend = "dvc"
+observed_variable_ids = ["absolute-error", "observed-order"]
+
+[[expected_outputs]]
+id = "convergence-plot"
+description = "Log-log plot of absolute error against step size"
+kind = "plot"
+path = "results/convergence.png"
+owning_backend = "dvc"
+observed_variable_ids = ["absolute-error"]
+
+[[validation_checks]]
+id = "process-succeeded"
+description = "The numerical process must exit successfully"
+kind = "expected-exit-status"
+required_for_acceptance = true
+expected_status = 0
+
+[[validation_checks]]
+id = "finite-errors"
+description = "Every reported absolute error must be finite"
+kind = "finite-values"
+required_for_acceptance = true
+output_id = "error-metrics"
+selector = "absolute_errors"
+
+[[validation_checks]]
+id = "errors-decrease"
+description = "Absolute errors must decrease as the step size decreases"
+kind = "monotonic-sequence"
+required_for_acceptance = true
+output_id = "error-metrics"
+selector = "absolute_errors"
+direction = "decreasing"
+
+[[validation_checks]]
+id = "second-order-range"
+description = "The final observed orders must be consistent with second order"
+kind = "convergence-order-range"
+required_for_acceptance = true
+output_id = "error-metrics"
+selector = "observed_orders"
+minimum = 1.8
+maximum = 2.2

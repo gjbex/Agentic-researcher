@@ -49,11 +49,13 @@ definition = "The base-two logarithm of successive absolute-error ratios"
 
 [[planned_experiments]]
 id = "mesh-convergence"
+revision = 1
 description = "Measure errors and observed orders over decreasing step sizes"
 depends_on = []
 
 [[planned_experiments]]
 id = "failing-validation"
+revision = 1
 description = "Feed an inconsistent error sequence through the same validation criteria"
 depends_on = ["mesh-convergence"]
 

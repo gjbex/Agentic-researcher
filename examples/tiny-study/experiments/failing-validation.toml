@@ -1,0 +1,90 @@
+schema_version = 1
+id = "failing-validation"
+revision = 1
+study_id = "finite-difference-convergence"
+description = "Exercise the convergence checks with an inconsistent result"
+hypothesis = "A result inconsistent with second-order convergence fails scientific validation"
+claim_ids = ["invalid-result-detected"]
+limitations = [
+  "The experiment exercises one known scientific failure mode",
+]
+
+[[inputs]]
+id = "analytic-reference"
+description = "Analytic derivative used to construct the controlled failure case"
+kind = "study-dataset"
+reference = "analytic-reference"
+expected_identity = "generated deterministically from cos(x) at the declared evaluation points"
+
+[[variables]]
+id = "step-size"
+description = "Centered finite-difference step size"
+role = "independent"
+unit = "radian"
+
+[[variables]]
+id = "observed-order"
+description = "Order reported for the deliberately inconsistent error sequence"
+role = "observed"
+
+[[parameters]]
+id = "step-size"
+description = "Step size selected for a parameterized run"
+variable_id = "step-size"
+default = 0.1
+unit = "radian"
+
+[parameters.domain]
+kind = "range"
+minimum = 0.00625
+maximum = 0.1
+inclusive_minimum = true
+inclusive_maximum = true
+
+[determinism]
+mode = "deterministic"
+seeds = []
+expectation = "Identical inputs and environment produce the same controlled failure"
+variability_sources = []
+
+[execution]
+kind = "dvc-stage"
+target = "simulate-invalid"
+working_directory = "."
+environment = []
+
+[[execution.parameter_overrides]]
+parameter_id = "step-size"
+values = [0.1, 0.05, 0.025, 0.0125, 0.00625]
+
+[resources]
+cpu_cores = 1
+gpu_count = 0
+memory_mb = 256
+wall_time_seconds = 60
+scientifically_relevant = []
+
+[[expected_outputs]]
+id = "invalid-metrics"
+description = "Metrics containing the deliberately inconsistent observed orders"
+kind = "metric"
+path = "results/invalid-metrics.json"
+owning_backend = "dvc"
+observed_variable_ids = ["observed-order"]
+
+[[validation_checks]]
+id = "process-succeeded"
+description = "The controlled-failure process must itself exit successfully"
+kind = "expected-exit-status"
+required_for_acceptance = true
+expected_status = 0
+
+[[validation_checks]]
+id = "second-order-range"
+description = "The inconsistent observed orders are evaluated against the real criterion"
+kind = "convergence-order-range"
+required_for_acceptance = true
+output_id = "invalid-metrics"
+selector = "observed_orders"
+minimum = 1.8
+maximum = 2.2

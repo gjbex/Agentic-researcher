@@ -186,10 +186,16 @@
           "minLength": 1,
           "title": "Id",
           "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
         }
       },
       "required": [
         "id",
+        "revision",
         "description",
         "depends_on"
       ],
