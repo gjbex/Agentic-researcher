@@ -5,13 +5,15 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from agentic_researcher.domain import ExperimentSpec, StudySpec
+from agentic_researcher.domain import ExperimentSpec, Run, RunPlan, StudySpec
 
 
 def main() -> None:
     repository_root = Path(__file__).resolve().parents[1]
     schemas = {
         "experiment-spec-v1.schema.json": ExperimentSpec,
+        "run-plan-v1.schema.json": RunPlan,
+        "run-v1.schema.json": Run,
         "study-spec-v1.schema.json": StudySpec,
     }
     for filename, model in schemas.items():

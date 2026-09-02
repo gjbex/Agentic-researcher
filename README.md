@@ -4,9 +4,10 @@ Agentic Researcher is a proposed MCP tool and skill set for designing,
 executing, validating, comparing, and reproducing computational studies. It is
 intended to support direct researcher workflows and bounded autonomous use.
 
-The project is in its domain-model milestone. Versioned `StudySpec` and
-`ExperimentSpec` models and schemas are implemented; there is no usable CLI,
-MCP server, run model, executor, or DVC integration yet.
+The project is in its domain-model milestone. Versioned `StudySpec`,
+`ExperimentSpec`, `RunPlan`, and immutable `Run` models and schemas are
+implemented; there is no usable CLI, MCP server, executor, or DVC integration
+yet.
 
 ## Design documents
 

@@ -1,0 +1,622 @@
+{
+  "$defs": {
+    "ArgvExecution": {
+      "additionalProperties": false,
+      "description": "Direct execution as an argument vector, never as a shell command.",
+      "properties": {
+        "argv": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Argv",
+          "type": "array"
+        },
+        "environment": {
+          "items": {
+            "$ref": "#/$defs/RuntimeEnvironmentSetting"
+          },
+          "title": "Environment",
+          "type": "array"
+        },
+        "kind": {
+          "const": "argv",
+          "title": "Kind",
+          "type": "string"
+        },
+        "working_directory": {
+          "minLength": 1,
+          "title": "Working Directory",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "argv",
+        "working_directory",
+        "environment"
+      ],
+      "title": "ArgvExecution",
+      "type": "object"
+    },
+    "CapabilityCheck": {
+      "additionalProperties": false,
+      "description": "A recorded availability check performed while validating a plan.",
+      "properties": {
+        "available": {
+          "title": "Available",
+          "type": "boolean"
+        },
+        "detail": {
+          "minLength": 1,
+          "title": "Detail",
+          "type": "string"
+        },
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "available",
+        "detail"
+      ],
+      "title": "CapabilityCheck",
+      "type": "object"
+    },
+    "CodeIdentity": {
+      "additionalProperties": false,
+      "description": "The exact source revision and any recorded dirty-tree content.",
+      "properties": {
+        "dirty": {
+          "title": "Dirty",
+          "type": "boolean"
+        },
+        "dirty_tree_digest": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dirty Tree Digest"
+        },
+        "repository": {
+          "minLength": 1,
+          "title": "Repository",
+          "type": "string"
+        },
+        "revision": {
+          "minLength": 1,
+          "title": "Revision",
+          "type": "string"
+        }
+      },
+      "required": [
+        "repository",
+        "revision",
+        "dirty"
+      ],
+      "title": "CodeIdentity",
+      "type": "object"
+    },
+    "DvcStageExecution": {
+      "additionalProperties": false,
+      "description": "Execution through a named DVC stage without duplicating its command.",
+      "properties": {
+        "environment": {
+          "items": {
+            "$ref": "#/$defs/RuntimeEnvironmentSetting"
+          },
+          "title": "Environment",
+          "type": "array"
+        },
+        "kind": {
+          "const": "dvc-stage",
+          "title": "Kind",
+          "type": "string"
+        },
+        "parameter_overrides": {
+          "items": {
+            "$ref": "#/$defs/ParameterOverride"
+          },
+          "title": "Parameter Overrides",
+          "type": "array"
+        },
+        "target": {
+          "minLength": 1,
+          "title": "Target",
+          "type": "string"
+        },
+        "working_directory": {
+          "minLength": 1,
+          "title": "Working Directory",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "target",
+        "working_directory",
+        "parameter_overrides",
+        "environment"
+      ],
+      "title": "DvcStageExecution",
+      "type": "object"
+    },
+    "IdentityValue": {
+      "additionalProperties": false,
+      "description": "A resolved identity in the namespace declared by ``kind``.",
+      "properties": {
+        "kind": {
+          "minLength": 1,
+          "title": "Kind",
+          "type": "string"
+        },
+        "value": {
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "value"
+      ],
+      "title": "IdentityValue",
+      "type": "object"
+    },
+    "NamedIdentity": {
+      "additionalProperties": false,
+      "description": "A named dependency, toolchain, environment, or hardware identity.",
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "identity": {
+          "$ref": "#/$defs/IdentityValue"
+        }
+      },
+      "required": [
+        "id",
+        "identity"
+      ],
+      "title": "NamedIdentity",
+      "type": "object"
+    },
+    "ParameterAssignment": {
+      "additionalProperties": false,
+      "description": "One concrete value selected for an experiment parameter.",
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "id",
+        "value"
+      ],
+      "title": "ParameterAssignment",
+      "type": "object"
+    },
+    "ParameterOverride": {
+      "additionalProperties": false,
+      "description": "Values supplied to a parameterized DVC-stage execution.",
+      "properties": {
+        "parameter_id": {
+          "minLength": 1,
+          "title": "Parameter Id",
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Values",
+          "type": "array"
+        }
+      },
+      "required": [
+        "parameter_id",
+        "values"
+      ],
+      "title": "ParameterOverride",
+      "type": "object"
+    },
+    "ResourceRequest": {
+      "additionalProperties": false,
+      "description": "Bounded resources requested for each execution attempt.",
+      "properties": {
+        "cpu_cores": {
+          "minimum": 1,
+          "title": "Cpu Cores",
+          "type": "integer"
+        },
+        "gpu_count": {
+          "minimum": 0,
+          "title": "Gpu Count",
+          "type": "integer"
+        },
+        "memory_mb": {
+          "minimum": 1,
+          "title": "Memory Mb",
+          "type": "integer"
+        },
+        "scientifically_relevant": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Scientifically Relevant",
+          "type": "array"
+        },
+        "wall_time_seconds": {
+          "minimum": 1,
+          "title": "Wall Time Seconds",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "cpu_cores",
+        "gpu_count",
+        "memory_mb",
+        "wall_time_seconds",
+        "scientifically_relevant"
+      ],
+      "title": "ResourceRequest",
+      "type": "object"
+    },
+    "RunInput": {
+      "additionalProperties": false,
+      "description": "An experiment input as prepared by a run plan.",
+      "properties": {
+        "expected_identity": {
+          "minLength": 1,
+          "title": "Expected Identity",
+          "type": "string"
+        },
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "reference": {
+          "minLength": 1,
+          "title": "Reference",
+          "type": "string"
+        },
+        "resolved_identity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IdentityValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "reference",
+        "expected_identity"
+      ],
+      "title": "RunInput",
+      "type": "object"
+    },
+    "RuntimeEnvironmentSetting": {
+      "additionalProperties": false,
+      "description": "An explicitly declared environment setting used during execution.",
+      "properties": {
+        "impact": {
+          "enum": [
+            "correctness",
+            "performance",
+            "operations"
+          ],
+          "title": "Impact",
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "value",
+        "impact"
+      ],
+      "title": "RuntimeEnvironmentSetting",
+      "type": "object"
+    },
+    "SeedAssignment": {
+      "additionalProperties": false,
+      "description": "One resolved random seed used by a run.",
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "value": {
+          "minimum": 0,
+          "title": "Value",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "value"
+      ],
+      "title": "SeedAssignment",
+      "type": "object"
+    },
+    "ValueOrigin": {
+      "additionalProperties": false,
+      "description": "The precedence layer from which one resolved configuration value came.",
+      "properties": {
+        "category": {
+          "enum": [
+            "parameter",
+            "input",
+            "seed",
+            "execution",
+            "resource",
+            "environment"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detail"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "built-in-default",
+            "project-default",
+            "study-default",
+            "experiment",
+            "run-override"
+          ],
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "category",
+        "name",
+        "source"
+      ],
+      "title": "ValueOrigin",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A mutable preparation object that can be validated and frozen once.",
+  "properties": {
+    "capabilities": {
+      "items": {
+        "$ref": "#/$defs/CapabilityCheck"
+      },
+      "title": "Capabilities",
+      "type": "array"
+    },
+    "code_identity": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CodeIdentity"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "dependency_identities": {
+      "items": {
+        "$ref": "#/$defs/NamedIdentity"
+      },
+      "title": "Dependency Identities",
+      "type": "array"
+    },
+    "environment_identities": {
+      "items": {
+        "$ref": "#/$defs/NamedIdentity"
+      },
+      "title": "Environment Identities",
+      "type": "array"
+    },
+    "execution": {
+      "anyOf": [
+        {
+          "discriminator": {
+            "mapping": {
+              "argv": "#/$defs/ArgvExecution",
+              "dvc-stage": "#/$defs/DvcStageExecution"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/DvcStageExecution"
+            },
+            {
+              "$ref": "#/$defs/ArgvExecution"
+            }
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Execution"
+    },
+    "experiment_id": {
+      "minLength": 1,
+      "title": "Experiment Id",
+      "type": "string"
+    },
+    "experiment_revision": {
+      "minimum": 1,
+      "title": "Experiment Revision",
+      "type": "integer"
+    },
+    "id": {
+      "minLength": 1,
+      "title": "Id",
+      "type": "string"
+    },
+    "inputs": {
+      "items": {
+        "$ref": "#/$defs/RunInput"
+      },
+      "title": "Inputs",
+      "type": "array"
+    },
+    "parameters": {
+      "items": {
+        "$ref": "#/$defs/ParameterAssignment"
+      },
+      "title": "Parameters",
+      "type": "array"
+    },
+    "resources": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ResourceRequest"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "seeds": {
+      "items": {
+        "$ref": "#/$defs/SeedAssignment"
+      },
+      "title": "Seeds",
+      "type": "array"
+    },
+    "state": {
+      "enum": [
+        "draft",
+        "validated",
+        "frozen"
+      ],
+      "title": "State",
+      "type": "string"
+    },
+    "study_id": {
+      "minLength": 1,
+      "title": "Study Id",
+      "type": "string"
+    },
+    "study_revision": {
+      "minimum": 1,
+      "title": "Study Revision",
+      "type": "integer"
+    },
+    "value_origins": {
+      "items": {
+        "$ref": "#/$defs/ValueOrigin"
+      },
+      "title": "Value Origins",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "state",
+    "study_id",
+    "study_revision",
+    "experiment_id",
+    "experiment_revision",
+    "parameters",
+    "inputs",
+    "seeds",
+    "value_origins",
+    "capabilities",
+    "dependency_identities",
+    "environment_identities",
+    "created_at"
+  ],
+  "title": "RunPlan",
+  "type": "object"
+}

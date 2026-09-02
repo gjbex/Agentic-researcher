@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
+from datetime import datetime, timedelta
 from typing import Annotated, Literal, Self, TypeAlias
 
 from pydantic import (
+    AwareDatetime,
     BaseModel,
     ConfigDict,
     Field,
@@ -12,6 +16,7 @@ from pydantic import (
     StrictInt,
     StrictStr,
     StringConstraints,
+    field_validator,
     model_validator,
 )
 
@@ -37,12 +42,21 @@ EnvironmentName = Annotated[
 ]
 NumericValue: TypeAlias = StrictInt | FiniteFloat
 ParameterValue: TypeAlias = StrictBool | StrictInt | FiniteFloat | StrictStr
+_FREEZE_RESOLUTION_FIELDS = frozenset(
+    {"inputs", "code_identity", "dependency_identities", "environment_identities"}
+)
 
 
 class _SpecModel(BaseModel):
     """Common behavior for immutable, human-authored specification values."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class _PlanModel(BaseModel):
+    """Common behavior for mutable plans with validated assignments."""
+
+    model_config = ConfigDict(extra="forbid", validate_assignment=True)
 
 
 class ClaimSpec(_SpecModel):
@@ -548,7 +562,7 @@ class ExperimentSpec(_SpecModel):
         _unique_ids("input", self.inputs)
         variable_ids = _unique_ids("variable", self.variables)
         parameter_ids = _unique_ids("parameter", self.parameters)
-        output_ids = _unique_ids("output", self.expected_outputs)
+        _unique_ids("output", self.expected_outputs)
         _unique_ids("validation check", self.validation_checks)
 
         variables_by_id = {variable.id: variable for variable in self.variables}
@@ -598,7 +612,6 @@ class ExperimentSpec(_SpecModel):
                     )
 
         covered_observations: set[str] = set()
-        outputs_by_id = {output.id: output for output in self.expected_outputs}
         for output in self.expected_outputs:
             _reject_duplicates(
                 f"observed variables for output {output.id!r}",
@@ -615,32 +628,293 @@ class ExperimentSpec(_SpecModel):
             missing = ", ".join(sorted(missing_observations))
             raise ValueError(f"observed variables without expected outputs: {missing}")
 
-        if not any(check.required_for_acceptance for check in self.validation_checks):
-            raise ValueError("an experiment requires an acceptance validation check")
-        for check in self.validation_checks:
-            if isinstance(check, ExpectedExitStatusCheck):
-                continue
-            _require_known(
-                f"output for validation check {check.id!r}",
-                (check.output_id,),
-                output_ids,
+        _validate_checks_against_outputs(
+            self.expected_outputs,
+            self.validation_checks,
+            acceptance_label="experiment",
+        )
+        return self
+
+
+class IdentityValue(_SpecModel):
+    """A resolved identity in the namespace declared by ``kind``."""
+
+    kind: NonEmptyString
+    value: NonEmptyString
+
+
+class RunInput(_SpecModel):
+    """An experiment input as prepared by a run plan."""
+
+    id: NonEmptyString
+    reference: NonEmptyString
+    expected_identity: NonEmptyString
+    resolved_identity: IdentityValue | None = None
+
+
+class FrozenRunInput(_SpecModel):
+    """An input whose concrete identity is part of a frozen run contract."""
+
+    id: NonEmptyString
+    reference: NonEmptyString
+    expected_identity: NonEmptyString
+    resolved_identity: IdentityValue
+
+
+class ParameterAssignment(_SpecModel):
+    """One concrete value selected for an experiment parameter."""
+
+    id: NonEmptyString
+    value: ParameterValue
+
+
+class SeedAssignment(_SpecModel):
+    """One resolved random seed used by a run."""
+
+    id: NonEmptyString
+    value: NonNegativeInt
+
+
+class ValueOrigin(_SpecModel):
+    """The precedence layer from which one resolved configuration value came."""
+
+    category: Literal[
+        "parameter", "input", "seed", "execution", "resource", "environment"
+    ]
+    name: NonEmptyString
+    source: Literal[
+        "built-in-default",
+        "project-default",
+        "study-default",
+        "experiment",
+        "run-override",
+    ]
+    detail: NonEmptyString | None = None
+
+
+class CapabilityCheck(_SpecModel):
+    """A recorded availability check performed while validating a plan."""
+
+    id: NonEmptyString
+    available: StrictBool
+    detail: NonEmptyString
+
+
+class CodeIdentity(_SpecModel):
+    """The exact source revision and any recorded dirty-tree content."""
+
+    repository: NonEmptyString
+    revision: NonEmptyString
+    dirty: StrictBool
+    dirty_tree_digest: DigestString | None = None
+
+    @model_validator(mode="after")
+    def require_dirty_tree_identity(self) -> Self:
+        if self.dirty and self.dirty_tree_digest is None:
+            raise ValueError("dirty code requires a dirty-tree digest")
+        if not self.dirty and self.dirty_tree_digest is not None:
+            raise ValueError("clean code cannot declare a dirty-tree digest")
+        return self
+
+
+class NamedIdentity(_SpecModel):
+    """A named dependency, toolchain, environment, or hardware identity."""
+
+    id: NonEmptyString
+    identity: IdentityValue
+
+
+class SpecificationReference(_SpecModel):
+    """An exact reference to a versioned specification and its canonical content."""
+
+    id: NonEmptyString
+    revision: PositiveRevision
+    schema_version: Literal[1]
+    sha256: DigestString
+
+
+class RunPlan(_PlanModel):
+    """A mutable preparation object that can be validated and frozen once."""
+
+    schema_version: Literal[1]
+    id: NonEmptyString
+    state: Literal["draft", "validated", "frozen"]
+    study_id: NonEmptyString
+    study_revision: PositiveRevision
+    experiment_id: NonEmptyString
+    experiment_revision: PositiveRevision
+    parameters: tuple[ParameterAssignment, ...]
+    inputs: tuple[RunInput, ...]
+    seeds: tuple[SeedAssignment, ...]
+    execution: ExecutionSpec | None = None
+    resources: ResourceRequest | None = None
+    value_origins: tuple[ValueOrigin, ...]
+    capabilities: tuple[CapabilityCheck, ...]
+    code_identity: CodeIdentity | None = None
+    dependency_identities: tuple[NamedIdentity, ...]
+    environment_identities: tuple[NamedIdentity, ...]
+    created_at: AwareDatetime
+
+    @field_validator("created_at")
+    @classmethod
+    def require_utc_created_at(cls, value: datetime) -> datetime:
+        return _require_utc("created_at", value)
+
+    @model_validator(mode="after")
+    def validate_local_invariants(self) -> Self:
+        _unique_ids("run-plan parameter", self.parameters)
+        _unique_ids("run-plan input", self.inputs)
+        _unique_ids("run-plan seed", self.seeds)
+        _unique_ids("capability", self.capabilities)
+        _unique_ids("dependency identity", self.dependency_identities)
+        _unique_ids("environment identity", self.environment_identities)
+        _unique_origins(self.value_origins)
+        if self.state != "draft":
+            _require_ready_plan_structure(self)
+        if self.state == "frozen":
+            _require_freeze_identities(self)
+        return self
+
+    def __setattr__(self, name: str, value: object) -> None:
+        current_state = self.__dict__.get("state")
+        model_fields = type(self).model_fields
+        if current_state is not None and name == "state":
+            raise ValueError("run-plan state changes require a lifecycle operation")
+        if (
+            current_state == "validated"
+            and name in model_fields
+            and name not in _FREEZE_RESOLUTION_FIELDS
+        ):
+            raise ValueError("cannot change scientific values in a validated run plan")
+        if current_state == "frozen" and name in model_fields:
+            raise ValueError(f"cannot change a {current_state} run plan")
+        super().__setattr__(name, value)
+
+    def validate_for(self, study: StudySpec, experiment: ExperimentSpec) -> Self:
+        """Validate the draft against its exact study and experiment revisions."""
+        if self.state != "draft":
+            raise ValueError(f"cannot validate run plan from state {self.state!r}")
+        _validate_plan_against(self, study, experiment)
+        _require_ready_plan_structure(self)
+        object.__setattr__(self, "state", "validated")
+        return self
+
+    def freeze(
+        self,
+        study: StudySpec,
+        experiment: ExperimentSpec,
+        *,
+        run_id: str,
+        frozen_at: datetime,
+    ) -> Run:
+        """Create an immutable run contract and close this validated plan."""
+        if self.state != "validated":
+            raise ValueError(f"cannot freeze run plan from state {self.state!r}")
+        _validate_plan_against(self, study, experiment)
+        _require_ready_plan_structure(self)
+        _require_freeze_identities(self)
+        frozen_at = _require_utc("frozen_at", frozen_at)
+        if frozen_at < self.created_at:
+            raise ValueError("frozen_at cannot precede run-plan creation")
+
+        execution = self.execution
+        resources = self.resources
+        code_identity = self.code_identity
+        assert execution is not None
+        assert resources is not None
+        assert code_identity is not None
+        frozen_inputs = tuple(
+            FrozenRunInput(
+                id=input_value.id,
+                reference=input_value.reference,
+                expected_identity=input_value.expected_identity,
+                resolved_identity=input_value.resolved_identity,
             )
-            if (
-                isinstance(
-                    check,
-                    (
-                        ScalarRangeCheck,
-                        NumericalComparisonCheck,
-                        FiniteValuesCheck,
-                        MonotonicSequenceCheck,
-                        ConvergenceOrderRangeCheck,
-                    ),
-                )
-                and outputs_by_id[check.output_id].kind != "metric"
-            ):
-                raise ValueError(
-                    f"validation check {check.id!r} requires a metric output"
-                )
+            for input_value in self.inputs
+            if input_value.resolved_identity is not None
+        )
+        determinism = DeterminismSpec(
+            mode=experiment.determinism.mode,
+            seeds=tuple(SeedSpec(id=seed.id, value=seed.value) for seed in self.seeds),
+            expectation=experiment.determinism.expectation,
+            variability_sources=experiment.determinism.variability_sources,
+        )
+        run = Run(
+            schema_version=1,
+            id=run_id,
+            plan_id=self.id,
+            study_spec=_specification_reference(study),
+            experiment_spec=_specification_reference(experiment),
+            parameters=self.parameters,
+            inputs=frozen_inputs,
+            determinism=determinism,
+            execution=execution,
+            resources=resources,
+            value_origins=self.value_origins,
+            code_identity=code_identity,
+            dependency_identities=self.dependency_identities,
+            environment_identities=self.environment_identities,
+            expected_outputs=experiment.expected_outputs,
+            validation_checks=experiment.validation_checks,
+            frozen_at=frozen_at,
+        )
+        object.__setattr__(self, "state", "frozen")
+        return run
+
+
+class Run(_SpecModel):
+    """An immutable scientific execution contract produced by freezing a plan.
+
+    Runtime and evidence status deliberately live in append-only events rather
+    than this contract.
+    """
+
+    schema_version: Literal[1]
+    id: NonEmptyString
+    plan_id: NonEmptyString
+    study_spec: SpecificationReference
+    experiment_spec: SpecificationReference
+    parameters: tuple[ParameterAssignment, ...]
+    inputs: tuple[FrozenRunInput, ...]
+    determinism: DeterminismSpec
+    execution: ExecutionSpec
+    resources: ResourceRequest
+    value_origins: tuple[ValueOrigin, ...]
+    code_identity: CodeIdentity
+    dependency_identities: tuple[NamedIdentity, ...] = Field(min_length=1)
+    environment_identities: tuple[NamedIdentity, ...] = Field(min_length=1)
+    expected_outputs: tuple[OutputSpec, ...] = Field(min_length=1)
+    validation_checks: tuple[ValidationCheck, ...] = Field(min_length=1)
+    frozen_at: AwareDatetime
+
+    @field_validator("frozen_at")
+    @classmethod
+    def require_utc_frozen_at(cls, value: datetime) -> datetime:
+        return _require_utc("frozen_at", value)
+
+    @model_validator(mode="after")
+    def validate_contract(self) -> Self:
+        _unique_ids("run parameter", self.parameters)
+        _unique_ids("run input", self.inputs)
+        _unique_ids("dependency identity", self.dependency_identities)
+        _unique_ids("environment identity", self.environment_identities)
+        _unique_ids("run output", self.expected_outputs)
+        _unique_ids("run validation check", self.validation_checks)
+        _unique_origins(self.value_origins)
+        _validate_frozen_execution(self.execution, self.parameters)
+        _validate_checks_against_outputs(
+            self.expected_outputs,
+            self.validation_checks,
+            acceptance_label="run",
+        )
+        _require_exact_origins(
+            self.parameters,
+            self.inputs,
+            self.determinism.seeds,
+            self.execution,
+            self.resources,
+            self.value_origins,
+        )
         return self
 
 
@@ -732,3 +1006,303 @@ def _parameter_category(value: ParameterValue) -> str:
     if isinstance(value, (int, float)):
         return "number"
     return "string"
+
+
+def _same_parameter_value(left: ParameterValue, right: ParameterValue) -> bool:
+    return _parameter_category(left) == _parameter_category(right) and left == right
+
+
+def _unique_origins(origins: tuple[ValueOrigin, ...]) -> None:
+    keys = tuple((origin.category, origin.name) for origin in origins)
+    _reject_duplicates("value origins", keys)
+
+
+def _expected_origin_keys(
+    parameters: tuple[ParameterAssignment, ...],
+    inputs: tuple[RunInput | FrozenRunInput, ...],
+    seeds: tuple[SeedAssignment | SeedSpec, ...],
+    execution: ExecutionSpec,
+    resources: ResourceRequest,
+) -> set[tuple[str, str]]:
+    keys = {("parameter", parameter.id) for parameter in parameters}
+    keys.update(("input", input_value.id) for input_value in inputs)
+    keys.update(("seed", seed.id) for seed in seeds)
+    keys.update(
+        {
+            ("execution", "kind"),
+            ("execution", "working_directory"),
+            ("resource", "cpu_cores"),
+            ("resource", "gpu_count"),
+            ("resource", "memory_mb"),
+            ("resource", "wall_time_seconds"),
+            ("resource", "scientifically_relevant"),
+        }
+    )
+    if isinstance(execution, DvcStageExecution):
+        keys.add(("execution", "target"))
+    else:
+        keys.add(("execution", "argv"))
+    keys.update(("environment", setting.name) for setting in execution.environment)
+    return keys
+
+
+def _require_exact_origins(
+    parameters: tuple[ParameterAssignment, ...],
+    inputs: tuple[RunInput | FrozenRunInput, ...],
+    seeds: tuple[SeedAssignment | SeedSpec, ...],
+    execution: ExecutionSpec,
+    resources: ResourceRequest,
+    origins: tuple[ValueOrigin, ...],
+) -> None:
+    expected = _expected_origin_keys(parameters, inputs, seeds, execution, resources)
+    actual = {(origin.category, origin.name) for origin in origins}
+    missing = expected - actual
+    unexpected = actual - expected
+    if missing:
+        formatted = ", ".join(
+            f"{category}.{name}" for category, name in sorted(missing)
+        )
+        raise ValueError(f"missing value origins: {formatted}")
+    if unexpected:
+        formatted = ", ".join(
+            f"{category}.{name}" for category, name in sorted(unexpected)
+        )
+        raise ValueError(f"unexpected value origins: {formatted}")
+
+
+def _require_ready_plan_structure(plan: RunPlan) -> None:
+    if plan.execution is None:
+        raise ValueError("a validated run plan requires resolved execution")
+    if plan.resources is None:
+        raise ValueError("a validated run plan requires resolved resources")
+
+    required_capability = (
+        "dvc" if isinstance(plan.execution, DvcStageExecution) else "local-executor"
+    )
+    capabilities = {capability.id: capability for capability in plan.capabilities}
+    if required_capability not in capabilities:
+        raise ValueError(f"missing required capability check: {required_capability}")
+    if not capabilities[required_capability].available:
+        raise ValueError(f"required capability is unavailable: {required_capability}")
+
+    _require_exact_origins(
+        plan.parameters,
+        plan.inputs,
+        plan.seeds,
+        plan.execution,
+        plan.resources,
+        plan.value_origins,
+    )
+
+
+def _require_freeze_identities(plan: RunPlan) -> None:
+    unresolved = sorted(
+        input_value.id
+        for input_value in plan.inputs
+        if input_value.resolved_identity is None
+    )
+    if unresolved:
+        raise ValueError(f"unresolved input identities: {', '.join(unresolved)}")
+    if plan.code_identity is None:
+        raise ValueError("freezing a run requires a code identity")
+    if not plan.dependency_identities:
+        raise ValueError("freezing a run requires a dependency identity")
+    if not plan.environment_identities:
+        raise ValueError("freezing a run requires an environment identity")
+
+
+def _validate_plan_against(
+    plan: RunPlan, study: StudySpec, experiment: ExperimentSpec
+) -> None:
+    validate_experiment_membership(study, experiment)
+    if plan.study_id != study.id or plan.study_revision != study.revision:
+        raise ValueError("run plan does not reference the supplied StudySpec revision")
+    if (
+        plan.experiment_id != experiment.id
+        or plan.experiment_revision != experiment.revision
+    ):
+        raise ValueError(
+            "run plan does not reference the supplied ExperimentSpec revision"
+        )
+
+    experiment_parameters = {
+        parameter.id: parameter for parameter in experiment.parameters
+    }
+    plan_parameters = {parameter.id: parameter for parameter in plan.parameters}
+    _require_exact_ids("run-plan parameters", plan_parameters, experiment_parameters)
+    for identifier, assignment in plan_parameters.items():
+        if not experiment_parameters[identifier].domain.allows(assignment.value):
+            raise ValueError(f"run-plan parameter {identifier!r} is outside its domain")
+
+    experiment_inputs = {input_spec.id: input_spec for input_spec in experiment.inputs}
+    plan_inputs = {input_value.id: input_value for input_value in plan.inputs}
+    _require_exact_ids("run-plan inputs", plan_inputs, experiment_inputs)
+    for identifier, input_value in plan_inputs.items():
+        expected = experiment_inputs[identifier]
+        if (
+            input_value.reference != expected.reference
+            or input_value.expected_identity != expected.expected_identity
+        ):
+            raise ValueError(
+                f"run-plan input {identifier!r} does not match the ExperimentSpec"
+            )
+
+    experiment_seeds = {seed.id: seed for seed in experiment.determinism.seeds}
+    plan_seeds = {seed.id: seed for seed in plan.seeds}
+    _require_exact_ids("run-plan seeds", plan_seeds, experiment_seeds)
+
+    if plan.execution is None:
+        raise ValueError("run plan has no resolved execution")
+    _validate_run_execution(plan.execution, experiment.execution, plan_parameters)
+
+
+def _require_exact_ids(
+    label: str, actual: dict[str, object], expected: dict[str, object]
+) -> None:
+    missing = set(expected) - set(actual)
+    unexpected = set(actual) - set(expected)
+    if missing:
+        raise ValueError(f"missing {label}: {', '.join(sorted(missing))}")
+    if unexpected:
+        raise ValueError(f"unexpected {label}: {', '.join(sorted(unexpected))}")
+
+
+def _validate_run_execution(
+    execution: ExecutionSpec,
+    experiment_execution: ExecutionSpec,
+    parameters: dict[str, ParameterAssignment],
+) -> None:
+    if isinstance(experiment_execution, ArgvExecution):
+        if execution != experiment_execution:
+            raise ValueError(
+                "run-plan argv execution does not match the ExperimentSpec"
+            )
+        return
+    if not isinstance(execution, DvcStageExecution):
+        raise ValueError("run-plan execution kind does not match the ExperimentSpec")
+    if (
+        execution.target != experiment_execution.target
+        or execution.working_directory != experiment_execution.working_directory
+        or execution.environment != experiment_execution.environment
+    ):
+        raise ValueError("run-plan DVC execution does not match the ExperimentSpec")
+
+    allowed_overrides = {
+        override.parameter_id: override
+        for override in experiment_execution.parameter_overrides
+    }
+    selected_overrides = {
+        override.parameter_id: override for override in execution.parameter_overrides
+    }
+    _require_exact_ids(
+        "run-plan execution overrides", selected_overrides, allowed_overrides
+    )
+    for identifier, selected in selected_overrides.items():
+        if len(selected.values) != 1:
+            raise ValueError(
+                f"run-plan execution override {identifier!r} must select one value"
+            )
+        value = selected.values[0]
+        if not any(
+            _same_parameter_value(value, allowed)
+            for allowed in allowed_overrides[identifier].values
+        ):
+            raise ValueError(
+                f"run-plan execution override {identifier!r} was not planned"
+            )
+        if identifier not in parameters or not _same_parameter_value(
+            value, parameters[identifier].value
+        ):
+            raise ValueError(
+                f"run-plan execution override {identifier!r} does not match its parameter"
+            )
+
+
+def _validate_frozen_execution(
+    execution: ExecutionSpec, parameters: tuple[ParameterAssignment, ...]
+) -> None:
+    _reject_duplicates(
+        "run execution environment names",
+        tuple(setting.name for setting in execution.environment),
+    )
+    if not isinstance(execution, DvcStageExecution):
+        return
+    overrides = {
+        override.parameter_id: override for override in execution.parameter_overrides
+    }
+    if len(overrides) != len(execution.parameter_overrides):
+        raise ValueError("duplicate run execution parameter overrides")
+    parameter_values = {parameter.id: parameter.value for parameter in parameters}
+    _require_known(
+        "run execution parameter overrides",
+        tuple(overrides),
+        set(parameter_values),
+    )
+    for identifier, override in overrides.items():
+        if len(override.values) != 1:
+            raise ValueError(
+                f"run execution override {identifier!r} must select one value"
+            )
+        if not _same_parameter_value(override.values[0], parameter_values[identifier]):
+            raise ValueError(
+                f"run execution override {identifier!r} does not match its parameter"
+            )
+
+
+def _validate_checks_against_outputs(
+    outputs: tuple[OutputSpec, ...],
+    checks: tuple[ValidationCheck, ...],
+    *,
+    acceptance_label: str,
+) -> None:
+    if not any(check.required_for_acceptance for check in checks):
+        article = "an" if acceptance_label[0].lower() in "aeiou" else "a"
+        raise ValueError(
+            f"{article} {acceptance_label} requires an acceptance validation check"
+        )
+    outputs_by_id = {output.id: output for output in outputs}
+    for check in checks:
+        if isinstance(check, ExpectedExitStatusCheck):
+            continue
+        _require_known(
+            f"output for validation check {check.id!r}",
+            (check.output_id,),
+            set(outputs_by_id),
+        )
+        if (
+            isinstance(
+                check,
+                (
+                    ScalarRangeCheck,
+                    NumericalComparisonCheck,
+                    FiniteValuesCheck,
+                    MonotonicSequenceCheck,
+                    ConvergenceOrderRangeCheck,
+                ),
+            )
+            and outputs_by_id[check.output_id].kind != "metric"
+        ):
+            raise ValueError(f"validation check {check.id!r} requires a metric output")
+
+
+def _specification_reference(
+    specification: StudySpec | ExperimentSpec,
+) -> SpecificationReference:
+    canonical_json = json.dumps(
+        specification.model_dump(mode="json"),
+        ensure_ascii=False,
+        separators=(",", ":"),
+        sort_keys=True,
+    ).encode("utf-8")
+    return SpecificationReference(
+        id=specification.id,
+        revision=specification.revision,
+        schema_version=specification.schema_version,
+        sha256=hashlib.sha256(canonical_json).hexdigest(),
+    )
+
+
+def _require_utc(field_name: str, value: datetime) -> datetime:
+    if value.utcoffset() != timedelta(0):
+        raise ValueError(f"{field_name} must use UTC")
+    return value

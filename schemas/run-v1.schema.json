@@ -1,0 +1,1159 @@
+{
+  "$defs": {
+    "ArgvExecution": {
+      "additionalProperties": false,
+      "description": "Direct execution as an argument vector, never as a shell command.",
+      "properties": {
+        "argv": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Argv",
+          "type": "array"
+        },
+        "environment": {
+          "items": {
+            "$ref": "#/$defs/RuntimeEnvironmentSetting"
+          },
+          "title": "Environment",
+          "type": "array"
+        },
+        "kind": {
+          "const": "argv",
+          "title": "Kind",
+          "type": "string"
+        },
+        "working_directory": {
+          "minLength": 1,
+          "title": "Working Directory",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "argv",
+        "working_directory",
+        "environment"
+      ],
+      "title": "ArgvExecution",
+      "type": "object"
+    },
+    "ArtifactExistsCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "artifact-exists",
+          "title": "Kind",
+          "type": "string"
+        },
+        "output_id": {
+          "minLength": 1,
+          "title": "Output Id",
+          "type": "string"
+        },
+        "required_for_acceptance": {
+          "title": "Required For Acceptance",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "required_for_acceptance",
+        "kind",
+        "output_id"
+      ],
+      "title": "ArtifactExistsCheck",
+      "type": "object"
+    },
+    "ChecksumMatchesCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "sha256",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "expected_digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Expected Digest",
+          "type": "string"
+        },
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "checksum-matches",
+          "title": "Kind",
+          "type": "string"
+        },
+        "output_id": {
+          "minLength": 1,
+          "title": "Output Id",
+          "type": "string"
+        },
+        "required_for_acceptance": {
+          "title": "Required For Acceptance",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "required_for_acceptance",
+        "kind",
+        "output_id",
+        "algorithm",
+        "expected_digest"
+      ],
+      "title": "ChecksumMatchesCheck",
+      "type": "object"
+    },
+    "CodeIdentity": {
+      "additionalProperties": false,
+      "description": "The exact source revision and any recorded dirty-tree content.",
+      "properties": {
+        "dirty": {
+          "title": "Dirty",
+          "type": "boolean"
+        },
+        "dirty_tree_digest": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dirty Tree Digest"
+        },
+        "repository": {
+          "minLength": 1,
+          "title": "Repository",
+          "type": "string"
+        },
+        "revision": {
+          "minLength": 1,
+          "title": "Revision",
+          "type": "string"
+        }
+      },
+      "required": [
+        "repository",
+        "revision",
+        "dirty"
+      ],
+      "title": "CodeIdentity",
+      "type": "object"
+    },
+    "ConvergenceOrderRangeCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "convergence-order-range",
+          "title": "Kind",
+          "type": "string"
+        },
+        "maximum": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Maximum"
+        },
+        "minimum": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Minimum"
+        },
+        "output_id": {
+          "minLength": 1,
+          "title": "Output Id",
+          "type": "string"
+        },
+        "required_for_acceptance": {
+          "title": "Required For Acceptance",
+          "type": "boolean"
+        },
+        "selector": {
+          "minLength": 1,
+          "title": "Selector",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "required_for_acceptance",
+        "kind",
+        "output_id",
+        "selector",
+        "minimum",
+        "maximum"
+      ],
+      "title": "ConvergenceOrderRangeCheck",
+      "type": "object"
+    },
+    "DeterminismSpec": {
+      "additionalProperties": false,
+      "description": "The intended reproducibility level and all known randomness controls.",
+      "properties": {
+        "expectation": {
+          "minLength": 1,
+          "title": "Expectation",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "deterministic",
+            "seeded",
+            "bounded-variability",
+            "nondeterministic"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "seeds": {
+          "items": {
+            "$ref": "#/$defs/SeedSpec"
+          },
+          "title": "Seeds",
+          "type": "array"
+        },
+        "variability_sources": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Variability Sources",
+          "type": "array"
+        }
+      },
+      "required": [
+        "mode",
+        "seeds",
+        "expectation",
+        "variability_sources"
+      ],
+      "title": "DeterminismSpec",
+      "type": "object"
+    },
+    "DvcStageExecution": {
+      "additionalProperties": false,
+      "description": "Execution through a named DVC stage without duplicating its command.",
+      "properties": {
+        "environment": {
+          "items": {
+            "$ref": "#/$defs/RuntimeEnvironmentSetting"
+          },
+          "title": "Environment",
+          "type": "array"
+        },
+        "kind": {
+          "const": "dvc-stage",
+          "title": "Kind",
+          "type": "string"
+        },
+        "parameter_overrides": {
+          "items": {
+            "$ref": "#/$defs/ParameterOverride"
+          },
+          "title": "Parameter Overrides",
+          "type": "array"
+        },
+        "target": {
+          "minLength": 1,
+          "title": "Target",
+          "type": "string"
+        },
+        "working_directory": {
+          "minLength": 1,
+          "title": "Working Directory",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "target",
+        "working_directory",
+        "parameter_overrides",
+        "environment"
+      ],
+      "title": "DvcStageExecution",
+      "type": "object"
+    },
+    "ExpectedExitStatusCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "expected_status": {
+          "minimum": 0,
+          "title": "Expected Status",
+          "type": "integer"
+        },
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "expected-exit-status",
+          "title": "Kind",
+          "type": "string"
+        },
+        "required_for_acceptance": {
+          "title": "Required For Acceptance",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "required_for_acceptance",
+        "kind",
+        "expected_status"
+      ],
+      "title": "ExpectedExitStatusCheck",
+      "type": "object"
+    },
+    "FiniteValuesCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "finite-values",
+          "title": "Kind",
+          "type": "string"
+        },
+        "output_id": {
+          "minLength": 1,
+          "title": "Output Id",
+          "type": "string"
+        },
+        "required_for_acceptance": {
+          "title": "Required For Acceptance",
+          "type": "boolean"
+        },
+        "selector": {
+          "minLength": 1,
+          "title": "Selector",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "required_for_acceptance",
+        "kind",
+        "output_id",
+        "selector"
+      ],
+      "title": "FiniteValuesCheck",
+      "type": "object"
+    },
+    "FrozenRunInput": {
+      "additionalProperties": false,
+      "description": "An input whose concrete identity is part of a frozen run contract.",
+      "properties": {
+        "expected_identity": {
+          "minLength": 1,
+          "title": "Expected Identity",
+          "type": "string"
+        },
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "reference": {
+          "minLength": 1,
+          "title": "Reference",
+          "type": "string"
+        },
+        "resolved_identity": {
+          "$ref": "#/$defs/IdentityValue"
+        }
+      },
+      "required": [
+        "id",
+        "reference",
+        "expected_identity",
+        "resolved_identity"
+      ],
+      "title": "FrozenRunInput",
+      "type": "object"
+    },
+    "IdentityValue": {
+      "additionalProperties": false,
+      "description": "A resolved identity in the namespace declared by ``kind``.",
+      "properties": {
+        "kind": {
+          "minLength": 1,
+          "title": "Kind",
+          "type": "string"
+        },
+        "value": {
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "value"
+      ],
+      "title": "IdentityValue",
+      "type": "object"
+    },
+    "MonotonicSequenceCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "direction": {
+          "enum": [
+            "increasing",
+            "decreasing",
+            "nondecreasing",
+            "nonincreasing"
+          ],
+          "title": "Direction",
+          "type": "string"
+        },
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "monotonic-sequence",
+          "title": "Kind",
+          "type": "string"
+        },
+        "output_id": {
+          "minLength": 1,
+          "title": "Output Id",
+          "type": "string"
+        },
+        "required_for_acceptance": {
+          "title": "Required For Acceptance",
+          "type": "boolean"
+        },
+        "selector": {
+          "minLength": 1,
+          "title": "Selector",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "required_for_acceptance",
+        "kind",
+        "output_id",
+        "selector",
+        "direction"
+      ],
+      "title": "MonotonicSequenceCheck",
+      "type": "object"
+    },
+    "NamedIdentity": {
+      "additionalProperties": false,
+      "description": "A named dependency, toolchain, environment, or hardware identity.",
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "identity": {
+          "$ref": "#/$defs/IdentityValue"
+        }
+      },
+      "required": [
+        "id",
+        "identity"
+      ],
+      "title": "NamedIdentity",
+      "type": "object"
+    },
+    "NumericalComparisonCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "absolute_tolerance": {
+          "minimum": 0.0,
+          "title": "Absolute Tolerance",
+          "type": "number"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "numerical-comparison",
+          "title": "Kind",
+          "type": "string"
+        },
+        "output_id": {
+          "minLength": 1,
+          "title": "Output Id",
+          "type": "string"
+        },
+        "reference_value": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Reference Value"
+        },
+        "relative_tolerance": {
+          "minimum": 0.0,
+          "title": "Relative Tolerance",
+          "type": "number"
+        },
+        "required_for_acceptance": {
+          "title": "Required For Acceptance",
+          "type": "boolean"
+        },
+        "selector": {
+          "minLength": 1,
+          "title": "Selector",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "required_for_acceptance",
+        "kind",
+        "output_id",
+        "selector",
+        "reference_value",
+        "absolute_tolerance",
+        "relative_tolerance"
+      ],
+      "title": "NumericalComparisonCheck",
+      "type": "object"
+    },
+    "OutputSpec": {
+      "additionalProperties": false,
+      "description": "An expected output and the single backend that will own it.",
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "artifact",
+            "metric",
+            "plot"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "observed_variable_ids": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Observed Variable Ids",
+          "type": "array"
+        },
+        "owning_backend": {
+          "minLength": 1,
+          "title": "Owning Backend",
+          "type": "string"
+        },
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "kind",
+        "path",
+        "owning_backend",
+        "observed_variable_ids"
+      ],
+      "title": "OutputSpec",
+      "type": "object"
+    },
+    "ParameterAssignment": {
+      "additionalProperties": false,
+      "description": "One concrete value selected for an experiment parameter.",
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "id",
+        "value"
+      ],
+      "title": "ParameterAssignment",
+      "type": "object"
+    },
+    "ParameterOverride": {
+      "additionalProperties": false,
+      "description": "Values supplied to a parameterized DVC-stage execution.",
+      "properties": {
+        "parameter_id": {
+          "minLength": 1,
+          "title": "Parameter Id",
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Values",
+          "type": "array"
+        }
+      },
+      "required": [
+        "parameter_id",
+        "values"
+      ],
+      "title": "ParameterOverride",
+      "type": "object"
+    },
+    "ResourceRequest": {
+      "additionalProperties": false,
+      "description": "Bounded resources requested for each execution attempt.",
+      "properties": {
+        "cpu_cores": {
+          "minimum": 1,
+          "title": "Cpu Cores",
+          "type": "integer"
+        },
+        "gpu_count": {
+          "minimum": 0,
+          "title": "Gpu Count",
+          "type": "integer"
+        },
+        "memory_mb": {
+          "minimum": 1,
+          "title": "Memory Mb",
+          "type": "integer"
+        },
+        "scientifically_relevant": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Scientifically Relevant",
+          "type": "array"
+        },
+        "wall_time_seconds": {
+          "minimum": 1,
+          "title": "Wall Time Seconds",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "cpu_cores",
+        "gpu_count",
+        "memory_mb",
+        "wall_time_seconds",
+        "scientifically_relevant"
+      ],
+      "title": "ResourceRequest",
+      "type": "object"
+    },
+    "RuntimeEnvironmentSetting": {
+      "additionalProperties": false,
+      "description": "An explicitly declared environment setting used during execution.",
+      "properties": {
+        "impact": {
+          "enum": [
+            "correctness",
+            "performance",
+            "operations"
+          ],
+          "title": "Impact",
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "value",
+        "impact"
+      ],
+      "title": "RuntimeEnvironmentSetting",
+      "type": "object"
+    },
+    "ScalarRangeCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "scalar-range",
+          "title": "Kind",
+          "type": "string"
+        },
+        "maximum": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maximum"
+        },
+        "minimum": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Minimum"
+        },
+        "output_id": {
+          "minLength": 1,
+          "title": "Output Id",
+          "type": "string"
+        },
+        "required_for_acceptance": {
+          "title": "Required For Acceptance",
+          "type": "boolean"
+        },
+        "selector": {
+          "minLength": 1,
+          "title": "Selector",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "required_for_acceptance",
+        "kind",
+        "output_id",
+        "selector"
+      ],
+      "title": "ScalarRangeCheck",
+      "type": "object"
+    },
+    "SeedSpec": {
+      "additionalProperties": false,
+      "description": "A named random stream seed.",
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "value": {
+          "minimum": 0,
+          "title": "Value",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "value"
+      ],
+      "title": "SeedSpec",
+      "type": "object"
+    },
+    "SpecificationReference": {
+      "additionalProperties": false,
+      "description": "An exact reference to a versioned specification and its canonical content.",
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "revision",
+        "schema_version",
+        "sha256"
+      ],
+      "title": "SpecificationReference",
+      "type": "object"
+    },
+    "ValueOrigin": {
+      "additionalProperties": false,
+      "description": "The precedence layer from which one resolved configuration value came.",
+      "properties": {
+        "category": {
+          "enum": [
+            "parameter",
+            "input",
+            "seed",
+            "execution",
+            "resource",
+            "environment"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detail"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "built-in-default",
+            "project-default",
+            "study-default",
+            "experiment",
+            "run-override"
+          ],
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "category",
+        "name",
+        "source"
+      ],
+      "title": "ValueOrigin",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "An immutable scientific execution contract produced by freezing a plan.\n\nRuntime and evidence status deliberately live in append-only events rather\nthan this contract.",
+  "properties": {
+    "code_identity": {
+      "$ref": "#/$defs/CodeIdentity"
+    },
+    "dependency_identities": {
+      "items": {
+        "$ref": "#/$defs/NamedIdentity"
+      },
+      "minItems": 1,
+      "title": "Dependency Identities",
+      "type": "array"
+    },
+    "determinism": {
+      "$ref": "#/$defs/DeterminismSpec"
+    },
+    "environment_identities": {
+      "items": {
+        "$ref": "#/$defs/NamedIdentity"
+      },
+      "minItems": 1,
+      "title": "Environment Identities",
+      "type": "array"
+    },
+    "execution": {
+      "discriminator": {
+        "mapping": {
+          "argv": "#/$defs/ArgvExecution",
+          "dvc-stage": "#/$defs/DvcStageExecution"
+        },
+        "propertyName": "kind"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/DvcStageExecution"
+        },
+        {
+          "$ref": "#/$defs/ArgvExecution"
+        }
+      ],
+      "title": "Execution"
+    },
+    "expected_outputs": {
+      "items": {
+        "$ref": "#/$defs/OutputSpec"
+      },
+      "minItems": 1,
+      "title": "Expected Outputs",
+      "type": "array"
+    },
+    "experiment_spec": {
+      "$ref": "#/$defs/SpecificationReference"
+    },
+    "frozen_at": {
+      "format": "date-time",
+      "title": "Frozen At",
+      "type": "string"
+    },
+    "id": {
+      "minLength": 1,
+      "title": "Id",
+      "type": "string"
+    },
+    "inputs": {
+      "items": {
+        "$ref": "#/$defs/FrozenRunInput"
+      },
+      "title": "Inputs",
+      "type": "array"
+    },
+    "parameters": {
+      "items": {
+        "$ref": "#/$defs/ParameterAssignment"
+      },
+      "title": "Parameters",
+      "type": "array"
+    },
+    "plan_id": {
+      "minLength": 1,
+      "title": "Plan Id",
+      "type": "string"
+    },
+    "resources": {
+      "$ref": "#/$defs/ResourceRequest"
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "study_spec": {
+      "$ref": "#/$defs/SpecificationReference"
+    },
+    "validation_checks": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "artifact-exists": "#/$defs/ArtifactExistsCheck",
+            "checksum-matches": "#/$defs/ChecksumMatchesCheck",
+            "convergence-order-range": "#/$defs/ConvergenceOrderRangeCheck",
+            "expected-exit-status": "#/$defs/ExpectedExitStatusCheck",
+            "finite-values": "#/$defs/FiniteValuesCheck",
+            "monotonic-sequence": "#/$defs/MonotonicSequenceCheck",
+            "numerical-comparison": "#/$defs/NumericalComparisonCheck",
+            "scalar-range": "#/$defs/ScalarRangeCheck"
+          },
+          "propertyName": "kind"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/ArtifactExistsCheck"
+          },
+          {
+            "$ref": "#/$defs/ChecksumMatchesCheck"
+          },
+          {
+            "$ref": "#/$defs/ScalarRangeCheck"
+          },
+          {
+            "$ref": "#/$defs/NumericalComparisonCheck"
+          },
+          {
+            "$ref": "#/$defs/FiniteValuesCheck"
+          },
+          {
+            "$ref": "#/$defs/ExpectedExitStatusCheck"
+          },
+          {
+            "$ref": "#/$defs/MonotonicSequenceCheck"
+          },
+          {
+            "$ref": "#/$defs/ConvergenceOrderRangeCheck"
+          }
+        ]
+      },
+      "minItems": 1,
+      "title": "Validation Checks",
+      "type": "array"
+    },
+    "value_origins": {
+      "items": {
+        "$ref": "#/$defs/ValueOrigin"
+      },
+      "title": "Value Origins",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "plan_id",
+    "study_spec",
+    "experiment_spec",
+    "parameters",
+    "inputs",
+    "determinism",
+    "execution",
+    "resources",
+    "value_origins",
+    "code_identity",
+    "dependency_identities",
+    "environment_identities",
+    "expected_outputs",
+    "validation_checks",
+    "frozen_at"
+  ],
+  "title": "Run",
+  "type": "object"
+}
