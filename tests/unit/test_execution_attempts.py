@@ -1,0 +1,398 @@
+"""Tests for immutable, append-only ExecutionAttempt records."""
+
+from __future__ import annotations
+
+import json
+from datetime import UTC, datetime, timedelta, timezone
+from pathlib import Path
+
+import pytest
+from pydantic import ValidationError
+
+from agentic_researcher.domain import (
+    ArtifactRef,
+    ExecutionAttempt,
+    ExecutorDescriptor,
+    IdentityValue,
+    NamedIdentity,
+    Run,
+    RunReference,
+    TerminationReason,
+    validate_attempt_sequence,
+)
+
+REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+SCHEMA_PATH = REPOSITORY_ROOT / "schemas" / "execution-attempt-v1.schema.json"
+STAGED_AT = datetime(2026, 9, 2, 12, 0, tzinfo=UTC)
+
+
+@pytest.fixture
+def run() -> Run:
+    origins = [
+        {"category": "execution", "name": "kind", "source": "experiment"},
+        {"category": "execution", "name": "argv", "source": "experiment"},
+        {
+            "category": "execution",
+            "name": "working_directory",
+            "source": "experiment",
+        },
+        {"category": "resource", "name": "cpu_cores", "source": "experiment"},
+        {"category": "resource", "name": "gpu_count", "source": "experiment"},
+        {"category": "resource", "name": "memory_mb", "source": "experiment"},
+        {
+            "category": "resource",
+            "name": "wall_time_seconds",
+            "source": "experiment",
+        },
+        {
+            "category": "resource",
+            "name": "scientifically_relevant",
+            "source": "experiment",
+        },
+    ]
+    return Run.model_validate(
+        {
+            "schema_version": 1,
+            "id": "run-1",
+            "plan_id": "plan-1",
+            "study_spec": {
+                "id": "study-1",
+                "revision": 1,
+                "schema_version": 1,
+                "sha256": "0" * 64,
+            },
+            "experiment_spec": {
+                "id": "experiment-1",
+                "revision": 1,
+                "schema_version": 1,
+                "sha256": "1" * 64,
+            },
+            "parameters": [],
+            "inputs": [],
+            "determinism": {
+                "mode": "deterministic",
+                "seeds": [],
+                "expectation": "Repeated execution has the same outputs.",
+                "variability_sources": [],
+            },
+            "execution": {
+                "kind": "argv",
+                "argv": ["python", "solve.py"],
+                "working_directory": ".",
+                "environment": [],
+            },
+            "resources": {
+                "cpu_cores": 1,
+                "gpu_count": 0,
+                "memory_mb": 512,
+                "wall_time_seconds": 60,
+                "scientifically_relevant": [],
+            },
+            "value_origins": origins,
+            "code_identity": {
+                "repository": ".",
+                "revision": "0123456789abcdef0123456789abcdef01234567",
+                "dirty": False,
+            },
+            "dependency_identities": [
+                {
+                    "id": "python-environment",
+                    "identity": {"kind": "lockfile-sha256", "value": "lock-digest"},
+                }
+            ],
+            "environment_identities": [
+                {
+                    "id": "python",
+                    "identity": {"kind": "interpreter", "value": "CPython 3.11"},
+                }
+            ],
+            "expected_outputs": [
+                {
+                    "id": "result",
+                    "description": "Computed result",
+                    "kind": "artifact",
+                    "path": "results/result.json",
+                    "owning_backend": "local",
+                    "observed_variable_ids": [],
+                }
+            ],
+            "validation_checks": [
+                {
+                    "kind": "expected-exit-status",
+                    "id": "process-succeeded",
+                    "description": "The process exits successfully.",
+                    "required_for_acceptance": True,
+                    "expected_status": 0,
+                }
+            ],
+            "frozen_at": STAGED_AT - timedelta(minutes=1),
+        }
+    )
+
+
+@pytest.fixture
+def executor() -> ExecutorDescriptor:
+    return ExecutorDescriptor(kind="local", name="subprocess", version="3.11")
+
+
+def _stage(
+    run: Run,
+    executor: ExecutorDescriptor,
+    *,
+    attempt_id: str = "attempt-1",
+    ordinal: int = 1,
+    purpose: str = "initial",
+) -> ExecutionAttempt:
+    return ExecutionAttempt.stage(
+        attempt_id=attempt_id,
+        run=run,
+        ordinal=ordinal,
+        purpose=purpose,  # type: ignore[arg-type]
+        executor=executor,
+        assigned_resources=run.resources,
+        occurred_at=STAGED_AT,
+        idempotency_key=f"{attempt_id}:staged",
+    )
+
+
+def _artifact(identifier: str, role: str) -> ArtifactRef:
+    return ArtifactRef.model_validate(
+        {
+            "id": identifier,
+            "uri": f"file:///results/{identifier}",
+            "digest": {"kind": "sha256", "value": "a" * 64},
+            "size_bytes": 12,
+            "media_type": "application/octet-stream",
+            "role": role,
+            "owning_backend": "local",
+        }
+    )
+
+
+def _run_to_failure(attempt: ExecutionAttempt) -> ExecutionAttempt:
+    submitted = attempt.transition(
+        "submitted",
+        occurred_at=STAGED_AT + timedelta(seconds=1),
+        idempotency_key=f"{attempt.id}:submitted",
+        identities=(
+            NamedIdentity(
+                id="process",
+                identity=IdentityValue(kind="pid", value="1234"),
+            ),
+        ),
+    )
+    running = submitted.transition(
+        "running",
+        occurred_at=STAGED_AT + timedelta(seconds=2),
+        idempotency_key=f"{attempt.id}:running",
+    )
+    return running.transition(
+        "failed",
+        occurred_at=STAGED_AT + timedelta(seconds=3),
+        idempotency_key=f"{attempt.id}:failed",
+        exit_status=2,
+        termination=TerminationReason(
+            kind="exit-status", message="process returned status 2"
+        ),
+    )
+
+
+def _run_to_success(attempt: ExecutionAttempt) -> ExecutionAttempt:
+    submitted = attempt.transition(
+        "submitted",
+        occurred_at=STAGED_AT + timedelta(seconds=1),
+        idempotency_key=f"{attempt.id}:submitted",
+    )
+    running = submitted.transition(
+        "running",
+        occurred_at=STAGED_AT + timedelta(seconds=2),
+        idempotency_key=f"{attempt.id}:running",
+    )
+    return running.transition(
+        "succeeded",
+        occurred_at=STAGED_AT + timedelta(seconds=3),
+        idempotency_key=f"{attempt.id}:succeeded",
+        exit_status=0,
+        artifacts=(
+            _artifact("stdout", "stdout"),
+            _artifact("stderr", "stderr"),
+            _artifact("result", "output"),
+        ),
+    )
+
+
+def test_staging_binds_attempt_to_exact_frozen_run(
+    run: Run, executor: ExecutorDescriptor
+) -> None:
+    attempt = _stage(run, executor)
+
+    assert attempt.run == RunReference.from_run(run)
+    assert attempt.state == "staged"
+    assert attempt.submitted_at is None
+    with pytest.raises(ValidationError, match="Instance is frozen"):
+        attempt.ordinal = 2
+
+
+def test_attempt_lifecycle_projects_times_identities_and_outputs(
+    run: Run, executor: ExecutorDescriptor
+) -> None:
+    staged = _stage(run, executor)
+    succeeded = _run_to_success(staged)
+
+    assert staged.state == "staged"
+    assert succeeded.state == "succeeded"
+    assert succeeded.submitted_at == STAGED_AT + timedelta(seconds=1)
+    assert succeeded.started_at == STAGED_AT + timedelta(seconds=2)
+    assert succeeded.ended_at == STAGED_AT + timedelta(seconds=3)
+    assert succeeded.exit_status == 0
+    assert tuple(artifact.role for artifact in succeeded.artifacts) == (
+        "stdout",
+        "stderr",
+        "output",
+    )
+    assert run.validation_checks[0].required_for_acceptance is True
+
+
+def test_transition_is_idempotent_but_rejects_conflicting_reuse(
+    run: Run, executor: ExecutorDescriptor
+) -> None:
+    staged = _stage(run, executor)
+    occurred_at = STAGED_AT + timedelta(seconds=1)
+    submitted = staged.transition(
+        "submitted",
+        occurred_at=occurred_at,
+        idempotency_key="submit-request",
+    )
+
+    assert (
+        submitted.transition(
+            "submitted",
+            occurred_at=occurred_at,
+            idempotency_key="submit-request",
+        )
+        is submitted
+    )
+    with pytest.raises(ValueError, match="different events"):
+        submitted.transition(
+            "submitted",
+            occurred_at=occurred_at,
+            idempotency_key="submit-request",
+            detail="conflicting detail",
+        )
+
+
+def test_attempt_rejects_illegal_or_non_monotonic_transitions(
+    run: Run, executor: ExecutorDescriptor
+) -> None:
+    staged = _stage(run, executor)
+
+    with pytest.raises(ValidationError, match="staged -> running"):
+        staged.transition(
+            "running",
+            occurred_at=STAGED_AT + timedelta(seconds=1),
+            idempotency_key="skip-submission",
+        )
+    with pytest.raises(ValidationError, match="nondecreasing"):
+        staged.transition(
+            "submitted",
+            occurred_at=STAGED_AT - timedelta(seconds=1),
+            idempotency_key="backdated",
+        )
+
+
+def test_attempt_rejects_invalid_terminal_outcomes(
+    run: Run, executor: ExecutorDescriptor
+) -> None:
+    staged = _stage(run, executor)
+    submitted = staged.transition(
+        "submitted",
+        occurred_at=STAGED_AT,
+        idempotency_key="submitted",
+    )
+    running = submitted.transition(
+        "running", occurred_at=STAGED_AT, idempotency_key="running"
+    )
+
+    with pytest.raises(ValidationError, match="requires exit status 0"):
+        running.transition(
+            "succeeded",
+            occurred_at=STAGED_AT,
+            idempotency_key="bad-success",
+            exit_status=1,
+        )
+    with pytest.raises(ValidationError, match="requires a termination reason"):
+        running.transition(
+            "failed",
+            occurred_at=STAGED_AT,
+            idempotency_key="bad-failure",
+            exit_status=1,
+        )
+
+
+def test_attempt_times_must_be_utc(run: Run, executor: ExecutorDescriptor) -> None:
+    non_utc = datetime(2026, 9, 2, 14, 0, tzinfo=timezone(timedelta(hours=2)))
+
+    with pytest.raises(ValidationError, match="must use UTC"):
+        ExecutionAttempt.stage(
+            attempt_id="attempt-1",
+            run=run,
+            ordinal=1,
+            purpose="initial",
+            executor=executor,
+            assigned_resources=run.resources,
+            occurred_at=non_utc,
+            idempotency_key="staged",
+        )
+
+
+def test_retry_sequence_references_same_run_contract(
+    run: Run, executor: ExecutorDescriptor
+) -> None:
+    failed = _run_to_failure(_stage(run, executor))
+    retry = _stage(
+        run,
+        executor,
+        attempt_id="attempt-2",
+        ordinal=2,
+        purpose="retry",
+    )
+
+    validate_attempt_sequence(run, (failed, retry))
+
+    changed_run = run.model_copy(update={"id": "run-2"})
+    wrong_attempt = _stage(changed_run, executor)
+    with pytest.raises(ValueError, match="does not reference"):
+        validate_attempt_sequence(run, (wrong_attempt,))
+
+
+def test_retry_cannot_follow_success(run: Run, executor: ExecutorDescriptor) -> None:
+    succeeded = _run_to_success(_stage(run, executor))
+    retry = _stage(
+        run,
+        executor,
+        attempt_id="attempt-2",
+        ordinal=2,
+        purpose="retry",
+    )
+
+    with pytest.raises(ValueError, match="retry must follow"):
+        validate_attempt_sequence(run, (succeeded, retry))
+
+
+def test_attempt_round_trips_and_committed_schema_matches(
+    run: Run, executor: ExecutorDescriptor
+) -> None:
+    attempt = _run_to_success(_stage(run, executor))
+
+    assert ExecutionAttempt.model_validate_json(attempt.model_dump_json()) == attempt
+    assert json.loads(SCHEMA_PATH.read_text(encoding="utf-8")) == (
+        ExecutionAttempt.model_json_schema()
+    )
+
+
+def test_attempt_rejects_unknown_fields(run: Run, executor: ExecutorDescriptor) -> None:
+    data = _stage(run, executor).model_dump(mode="python")
+    data["scientific_verdict"] = "passed"
+
+    with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
+        ExecutionAttempt.model_validate(data)

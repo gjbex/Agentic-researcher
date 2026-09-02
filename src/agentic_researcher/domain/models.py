@@ -918,6 +918,328 @@ class Run(_SpecModel):
         return self
 
 
+class RunReference(_SpecModel):
+    """An exact reference to the canonical content of one frozen run."""
+
+    id: NonEmptyString
+    schema_version: Literal[1]
+    sha256: DigestString
+
+    @classmethod
+    def from_run(cls, run: Run) -> Self:
+        """Create a reference that changes whenever the frozen run changes."""
+        return cls(
+            id=run.id,
+            schema_version=run.schema_version,
+            sha256=_canonical_model_sha256(run),
+        )
+
+
+class ExecutorDescriptor(_SpecModel):
+    """Backend-neutral identity of the executor handling an attempt."""
+
+    kind: Literal["local", "dvc", "scheduler", "workflow"]
+    name: NonEmptyString
+    version: NonEmptyString | None = None
+
+
+class ArtifactRef(_SpecModel):
+    """A content-identified artifact owned by exactly one storage backend."""
+
+    id: NonEmptyString
+    uri: NonEmptyString
+    digest: IdentityValue
+    size_bytes: NonNegativeInt
+    media_type: NonEmptyString
+    role: Literal["input", "output", "stdout", "stderr", "diagnostic"]
+    owning_backend: NonEmptyString
+
+
+class TerminationReason(_SpecModel):
+    """Structured explanation for an attempt that did not succeed."""
+
+    kind: Literal[
+        "exit-status",
+        "signal",
+        "timeout",
+        "cancelled",
+        "executor-error",
+        "lost",
+        "unknown",
+    ]
+    message: NonEmptyString
+
+
+AttemptState: TypeAlias = Literal[
+    "staged", "submitted", "running", "succeeded", "failed", "cancelled", "lost"
+]
+AttemptPurpose: TypeAlias = Literal["initial", "retry", "reproduction"]
+_TERMINAL_ATTEMPT_STATES = frozenset({"succeeded", "failed", "cancelled", "lost"})
+_UNSUCCESSFUL_ATTEMPT_STATES = frozenset({"failed", "cancelled", "lost"})
+_ATTEMPT_TRANSITIONS = {
+    "staged": frozenset({"submitted"}),
+    "submitted": frozenset({"running"}),
+    "running": _TERMINAL_ATTEMPT_STATES,
+}
+
+
+class AttemptEvent(_SpecModel):
+    """One append-only, idempotently identifiable attempt transition."""
+
+    sequence: PositiveInt
+    state: AttemptState
+    occurred_at: AwareDatetime
+    idempotency_key: NonEmptyString
+    detail: NonEmptyString | None = None
+    identities: tuple[NamedIdentity, ...]
+    exit_status: StrictInt | None = None
+    termination: TerminationReason | None = None
+    artifacts: tuple[ArtifactRef, ...]
+
+    @field_validator("occurred_at")
+    @classmethod
+    def require_utc_occurred_at(cls, value: datetime) -> datetime:
+        return _require_utc("occurred_at", value)
+
+    @model_validator(mode="after")
+    def validate_transition_payload(self) -> Self:
+        _unique_ids("attempt-event identity", self.identities)
+        _unique_ids("attempt-event artifact", self.artifacts)
+
+        if any(artifact.role == "input" for artifact in self.artifacts):
+            raise ValueError("attempt events cannot produce input artifacts")
+        for role in ("stdout", "stderr"):
+            matching = [
+                artifact for artifact in self.artifacts if artifact.role == role
+            ]
+            if len(matching) > 1:
+                raise ValueError(f"an attempt event can reference at most one {role}")
+
+        terminal = self.state in _TERMINAL_ATTEMPT_STATES
+        if not terminal and (
+            self.exit_status is not None
+            or self.termination is not None
+            or self.artifacts
+        ):
+            raise ValueError("only terminal attempt events may record outcomes")
+
+        if self.state == "succeeded":
+            if self.exit_status != 0:
+                raise ValueError("a succeeded attempt requires exit status 0")
+            if self.termination is not None:
+                raise ValueError("a succeeded attempt cannot have a termination reason")
+        elif self.state in _UNSUCCESSFUL_ATTEMPT_STATES:
+            if self.termination is None:
+                raise ValueError(
+                    f"a {self.state} attempt requires a termination reason"
+                )
+            if self.exit_status == 0:
+                raise ValueError(f"a {self.state} attempt cannot record exit status 0")
+        return self
+
+
+class ExecutionAttempt(_SpecModel):
+    """One invocation of an exact frozen run, represented by its event history."""
+
+    schema_version: Literal[1]
+    id: NonEmptyString
+    run: RunReference
+    ordinal: PositiveInt
+    purpose: AttemptPurpose
+    executor: ExecutorDescriptor
+    assigned_resources: ResourceRequest
+    events: tuple[AttemptEvent, ...] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def validate_history(self) -> Self:
+        if self.ordinal == 1 and self.purpose != "initial":
+            raise ValueError("attempt ordinal 1 must have purpose 'initial'")
+        if self.ordinal > 1 and self.purpose == "initial":
+            raise ValueError("only attempt ordinal 1 may have purpose 'initial'")
+
+        expected_sequences = tuple(range(1, len(self.events) + 1))
+        actual_sequences = tuple(event.sequence for event in self.events)
+        if actual_sequences != expected_sequences:
+            raise ValueError("attempt event sequences must be consecutive from 1")
+        if self.events[0].state != "staged":
+            raise ValueError("an attempt history must begin in the staged state")
+
+        _reject_duplicates(
+            "attempt event idempotency keys",
+            tuple(event.idempotency_key for event in self.events),
+        )
+        _reject_duplicates(
+            "attempt identity identifiers",
+            tuple(
+                identity.id for event in self.events for identity in event.identities
+            ),
+        )
+        _reject_duplicates(
+            "attempt artifact identifiers",
+            tuple(artifact.id for event in self.events for artifact in event.artifacts),
+        )
+
+        for previous, current in zip(self.events, self.events[1:], strict=False):
+            if current.occurred_at < previous.occurred_at:
+                raise ValueError("attempt event times must be nondecreasing")
+            allowed = _ATTEMPT_TRANSITIONS.get(previous.state, frozenset())
+            if current.state not in allowed:
+                raise ValueError(
+                    f"invalid attempt transition: {previous.state} -> {current.state}"
+                )
+        return self
+
+    @classmethod
+    def stage(
+        cls,
+        *,
+        attempt_id: str,
+        run: Run,
+        ordinal: int,
+        purpose: AttemptPurpose,
+        executor: ExecutorDescriptor,
+        assigned_resources: ResourceRequest,
+        occurred_at: datetime,
+        idempotency_key: str,
+        detail: str | None = None,
+    ) -> Self:
+        """Create the first immutable snapshot of an invocation."""
+        return cls(
+            schema_version=1,
+            id=attempt_id,
+            run=RunReference.from_run(run),
+            ordinal=ordinal,
+            purpose=purpose,
+            executor=executor,
+            assigned_resources=assigned_resources,
+            events=(
+                AttemptEvent(
+                    sequence=1,
+                    state="staged",
+                    occurred_at=occurred_at,
+                    idempotency_key=idempotency_key,
+                    detail=detail,
+                    identities=(),
+                    artifacts=(),
+                ),
+            ),
+        )
+
+    def transition(
+        self,
+        state: AttemptState,
+        *,
+        occurred_at: datetime,
+        idempotency_key: str,
+        detail: str | None = None,
+        identities: tuple[NamedIdentity, ...] = (),
+        exit_status: int | None = None,
+        termination: TerminationReason | None = None,
+        artifacts: tuple[ArtifactRef, ...] = (),
+    ) -> Self:
+        """Return a validated snapshot with one event appended.
+
+        Repeating exactly the same request with an existing idempotency key is
+        a no-op. Reusing that key for different facts is rejected.
+        """
+        existing = next(
+            (
+                event
+                for event in self.events
+                if event.idempotency_key == idempotency_key
+            ),
+            None,
+        )
+        sequence = existing.sequence if existing is not None else len(self.events) + 1
+        event = AttemptEvent(
+            sequence=sequence,
+            state=state,
+            occurred_at=occurred_at,
+            idempotency_key=idempotency_key,
+            detail=detail,
+            identities=identities,
+            exit_status=exit_status,
+            termination=termination,
+            artifacts=artifacts,
+        )
+        if existing is not None:
+            if event == existing:
+                return self
+            raise ValueError("an idempotency key cannot identify different events")
+
+        data = self.model_dump(mode="python")
+        data["events"] = self.events + (event,)
+        return type(self).model_validate(data)
+
+    @property
+    def state(self) -> AttemptState:
+        """Return the current operational state projected from the event log."""
+        return self.events[-1].state
+
+    @property
+    def submitted_at(self) -> datetime | None:
+        return self._time_for("submitted")
+
+    @property
+    def started_at(self) -> datetime | None:
+        return self._time_for("running")
+
+    @property
+    def ended_at(self) -> datetime | None:
+        event = self.events[-1]
+        return event.occurred_at if event.state in _TERMINAL_ATTEMPT_STATES else None
+
+    @property
+    def exit_status(self) -> int | None:
+        return self.events[-1].exit_status
+
+    @property
+    def termination(self) -> TerminationReason | None:
+        return self.events[-1].termination
+
+    @property
+    def artifacts(self) -> tuple[ArtifactRef, ...]:
+        return tuple(artifact for event in self.events for artifact in event.artifacts)
+
+    @property
+    def identities(self) -> tuple[NamedIdentity, ...]:
+        return tuple(identity for event in self.events for identity in event.identities)
+
+    def _time_for(self, state: AttemptState) -> datetime | None:
+        return next(
+            (event.occurred_at for event in self.events if event.state == state),
+            None,
+        )
+
+
+def validate_attempt_sequence(run: Run, attempts: tuple[ExecutionAttempt, ...]) -> None:
+    """Validate a complete ordinal sequence of attempts for one frozen run."""
+    if not attempts:
+        raise ValueError("an attempt sequence cannot be empty")
+
+    expected_run = RunReference.from_run(run)
+    _reject_duplicates("execution attempt identifiers", tuple(a.id for a in attempts))
+    by_ordinal = sorted(attempts, key=lambda attempt: attempt.ordinal)
+    ordinals = tuple(attempt.ordinal for attempt in by_ordinal)
+    if ordinals != tuple(range(1, len(by_ordinal) + 1)):
+        raise ValueError("attempt ordinals must be consecutive from 1")
+
+    for attempt in by_ordinal:
+        if attempt.run != expected_run:
+            raise ValueError(
+                f"attempt {attempt.id!r} does not reference the supplied frozen run"
+            )
+
+    for previous, current in zip(by_ordinal, by_ordinal[1:], strict=False):
+        if previous.state not in _TERMINAL_ATTEMPT_STATES:
+            raise ValueError("a later attempt requires the previous attempt to end")
+        if (
+            current.purpose == "retry"
+            and previous.state not in _UNSUCCESSFUL_ATTEMPT_STATES
+        ):
+            raise ValueError("a retry must follow an unsuccessful attempt")
+
+
 def validate_experiment_membership(
     study: StudySpec, experiment: ExperimentSpec
 ) -> None:
@@ -1288,18 +1610,22 @@ def _validate_checks_against_outputs(
 def _specification_reference(
     specification: StudySpec | ExperimentSpec,
 ) -> SpecificationReference:
-    canonical_json = json.dumps(
-        specification.model_dump(mode="json"),
-        ensure_ascii=False,
-        separators=(",", ":"),
-        sort_keys=True,
-    ).encode("utf-8")
     return SpecificationReference(
         id=specification.id,
         revision=specification.revision,
         schema_version=specification.schema_version,
-        sha256=hashlib.sha256(canonical_json).hexdigest(),
+        sha256=_canonical_model_sha256(specification),
     )
+
+
+def _canonical_model_sha256(model: BaseModel) -> str:
+    canonical_json = json.dumps(
+        model.model_dump(mode="json"),
+        ensure_ascii=False,
+        separators=(",", ":"),
+        sort_keys=True,
+    ).encode("utf-8")
+    return hashlib.sha256(canonical_json).hexdigest()
 
 
 def _require_utc(field_name: str, value: datetime) -> datetime:

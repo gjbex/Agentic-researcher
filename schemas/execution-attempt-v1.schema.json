@@ -1,0 +1,394 @@
+{
+  "$defs": {
+    "ArtifactRef": {
+      "additionalProperties": false,
+      "description": "A content-identified artifact owned by exactly one storage backend.",
+      "properties": {
+        "digest": {
+          "$ref": "#/$defs/IdentityValue"
+        },
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "media_type": {
+          "minLength": 1,
+          "title": "Media Type",
+          "type": "string"
+        },
+        "owning_backend": {
+          "minLength": 1,
+          "title": "Owning Backend",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "input",
+            "output",
+            "stdout",
+            "stderr",
+            "diagnostic"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        },
+        "uri": {
+          "minLength": 1,
+          "title": "Uri",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "uri",
+        "digest",
+        "size_bytes",
+        "media_type",
+        "role",
+        "owning_backend"
+      ],
+      "title": "ArtifactRef",
+      "type": "object"
+    },
+    "AttemptEvent": {
+      "additionalProperties": false,
+      "description": "One append-only, idempotently identifiable attempt transition.",
+      "properties": {
+        "artifacts": {
+          "items": {
+            "$ref": "#/$defs/ArtifactRef"
+          },
+          "title": "Artifacts",
+          "type": "array"
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detail"
+        },
+        "exit_status": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exit Status"
+        },
+        "idempotency_key": {
+          "minLength": 1,
+          "title": "Idempotency Key",
+          "type": "string"
+        },
+        "identities": {
+          "items": {
+            "$ref": "#/$defs/NamedIdentity"
+          },
+          "title": "Identities",
+          "type": "array"
+        },
+        "occurred_at": {
+          "format": "date-time",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "sequence": {
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "state": {
+          "enum": [
+            "staged",
+            "submitted",
+            "running",
+            "succeeded",
+            "failed",
+            "cancelled",
+            "lost"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "termination": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TerminationReason"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "sequence",
+        "state",
+        "occurred_at",
+        "idempotency_key",
+        "identities",
+        "artifacts"
+      ],
+      "title": "AttemptEvent",
+      "type": "object"
+    },
+    "ExecutorDescriptor": {
+      "additionalProperties": false,
+      "description": "Backend-neutral identity of the executor handling an attempt.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "local",
+            "dvc",
+            "scheduler",
+            "workflow"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        }
+      },
+      "required": [
+        "kind",
+        "name"
+      ],
+      "title": "ExecutorDescriptor",
+      "type": "object"
+    },
+    "IdentityValue": {
+      "additionalProperties": false,
+      "description": "A resolved identity in the namespace declared by ``kind``.",
+      "properties": {
+        "kind": {
+          "minLength": 1,
+          "title": "Kind",
+          "type": "string"
+        },
+        "value": {
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "value"
+      ],
+      "title": "IdentityValue",
+      "type": "object"
+    },
+    "NamedIdentity": {
+      "additionalProperties": false,
+      "description": "A named dependency, toolchain, environment, or hardware identity.",
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "identity": {
+          "$ref": "#/$defs/IdentityValue"
+        }
+      },
+      "required": [
+        "id",
+        "identity"
+      ],
+      "title": "NamedIdentity",
+      "type": "object"
+    },
+    "ResourceRequest": {
+      "additionalProperties": false,
+      "description": "Bounded resources requested for each execution attempt.",
+      "properties": {
+        "cpu_cores": {
+          "minimum": 1,
+          "title": "Cpu Cores",
+          "type": "integer"
+        },
+        "gpu_count": {
+          "minimum": 0,
+          "title": "Gpu Count",
+          "type": "integer"
+        },
+        "memory_mb": {
+          "minimum": 1,
+          "title": "Memory Mb",
+          "type": "integer"
+        },
+        "scientifically_relevant": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Scientifically Relevant",
+          "type": "array"
+        },
+        "wall_time_seconds": {
+          "minimum": 1,
+          "title": "Wall Time Seconds",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "cpu_cores",
+        "gpu_count",
+        "memory_mb",
+        "wall_time_seconds",
+        "scientifically_relevant"
+      ],
+      "title": "ResourceRequest",
+      "type": "object"
+    },
+    "RunReference": {
+      "additionalProperties": false,
+      "description": "An exact reference to the canonical content of one frozen run.",
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "schema_version",
+        "sha256"
+      ],
+      "title": "RunReference",
+      "type": "object"
+    },
+    "TerminationReason": {
+      "additionalProperties": false,
+      "description": "Structured explanation for an attempt that did not succeed.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "exit-status",
+            "signal",
+            "timeout",
+            "cancelled",
+            "executor-error",
+            "lost",
+            "unknown"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "message": {
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "message"
+      ],
+      "title": "TerminationReason",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One invocation of an exact frozen run, represented by its event history.",
+  "properties": {
+    "assigned_resources": {
+      "$ref": "#/$defs/ResourceRequest"
+    },
+    "events": {
+      "items": {
+        "$ref": "#/$defs/AttemptEvent"
+      },
+      "minItems": 1,
+      "title": "Events",
+      "type": "array"
+    },
+    "executor": {
+      "$ref": "#/$defs/ExecutorDescriptor"
+    },
+    "id": {
+      "minLength": 1,
+      "title": "Id",
+      "type": "string"
+    },
+    "ordinal": {
+      "minimum": 1,
+      "title": "Ordinal",
+      "type": "integer"
+    },
+    "purpose": {
+      "enum": [
+        "initial",
+        "retry",
+        "reproduction"
+      ],
+      "title": "Purpose",
+      "type": "string"
+    },
+    "run": {
+      "$ref": "#/$defs/RunReference"
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "run",
+    "ordinal",
+    "purpose",
+    "executor",
+    "assigned_resources",
+    "events"
+  ],
+  "title": "ExecutionAttempt",
+  "type": "object"
+}

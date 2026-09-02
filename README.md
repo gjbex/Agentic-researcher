@@ -5,9 +5,9 @@ executing, validating, comparing, and reproducing computational studies. It is
 intended to support direct researcher workflows and bounded autonomous use.
 
 The project is in its domain-model milestone. Versioned `StudySpec`,
-`ExperimentSpec`, `RunPlan`, and immutable `Run` models and schemas are
-implemented; there is no usable CLI, MCP server, executor, or DVC integration
-yet.
+`ExperimentSpec`, `RunPlan`, immutable `Run`, and append-only
+`ExecutionAttempt` models and schemas are implemented; there is no usable CLI,
+MCP server, executor, or DVC integration yet.
 
 ## Design documents
 

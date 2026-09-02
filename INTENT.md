@@ -262,24 +262,38 @@ study:
 ### ArtifactRef
 
 Refers to an input or output without assuming a storage implementation. It
-should include a URI, digest, size, media type, role, and storage backend when
-known.
+includes a URI, digest, size, media type, role, and exactly one owning storage
+backend.
 
 ### Run
 
-An immutable resolved execution record containing:
+An immutable resolved scientific execution contract containing:
 
 - the source `ExperimentSpec` identity;
 - resolved parameters and inputs;
 - code revision and dirty-worktree state;
 - command and working directory;
 - environment and dependency identities;
-- executor, resources, hardware, and scheduler information;
-- start, end, and status transitions;
+- requested resources;
+- expected outputs and validation checks; and
+- the time at which the contract was frozen.
+
+Runtime state and scientific evidence do not mutate this contract.
+
+### ExecutionAttempt
+
+One concrete invocation of an exact `Run` contract containing:
+
+- attempt identity, ordinal, and purpose;
+- executor and assigned runtime resources;
+- submission, start, end, and status transitions;
 - logs and output artifact references;
-- observations and validation results;
-- external identifiers such as a DVC experiment revision, scheduler job ID, or
-  optional MLflow run ID.
+- process, DVC, workflow, or scheduler identities; and
+- exit status or a structured termination reason.
+
+Its lifecycle history is append-only and idempotently identifiable. Successful
+execution records a process outcome only; observations and validation results
+remain separate evidence records.
 
 ### Observation
 
