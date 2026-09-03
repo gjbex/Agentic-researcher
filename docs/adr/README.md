@@ -26,4 +26,6 @@ sections:
 - [ADR 0002: Storage and state ownership](0002-storage-and-state-ownership.md)
   — accepted
 - [ADR 0003: DVC stage references and direct execution](0003-dvc-stage-and-direct-execution.md)
+  — accepted
+- [ADR 0004: Identifiers, revisions, and exact references](0004-identifiers-and-revisions.md)
   — proposed
