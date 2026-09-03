@@ -1,0 +1,492 @@
+{
+  "$defs": {
+    "AdapterSpec": {
+      "additionalProperties": false,
+      "description": "A named backend adapter and the capabilities it may provide.",
+      "properties": {
+        "capabilities": {
+          "items": {
+            "enum": [
+              "version-control",
+              "artifact-store",
+              "execution",
+              "pipeline",
+              "metrics"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Capabilities",
+          "type": "array"
+        },
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "minLength": 1,
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "enabled",
+        "capabilities"
+      ],
+      "title": "AdapterSpec",
+      "type": "object"
+    },
+    "ApprovalPolicy": {
+      "additionalProperties": false,
+      "description": "A complete policy through explicit rules and a declared fallback.",
+      "properties": {
+        "default_decision": {
+          "enum": [
+            "allow",
+            "require-approval",
+            "deny"
+          ],
+          "title": "Default Decision",
+          "type": "string"
+        },
+        "rules": {
+          "items": {
+            "$ref": "#/$defs/ApprovalRule"
+          },
+          "title": "Rules",
+          "type": "array"
+        }
+      },
+      "required": [
+        "default_decision",
+        "rules"
+      ],
+      "title": "ApprovalPolicy",
+      "type": "object"
+    },
+    "ApprovalRule": {
+      "additionalProperties": false,
+      "description": "A project-specific decision for one class of action.",
+      "properties": {
+        "action": {
+          "enum": [
+            "inspect",
+            "plan",
+            "execute",
+            "network-access",
+            "artifact-promotion",
+            "data-replacement",
+            "destructive-cleanup",
+            "budget-increase",
+            "study-completion",
+            "publication"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "decision": {
+          "enum": [
+            "allow",
+            "require-approval",
+            "deny"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "decision",
+        "reason"
+      ],
+      "title": "ApprovalRule",
+      "type": "object"
+    },
+    "ArtifactStorageRule": {
+      "additionalProperties": false,
+      "description": "The single default owning backend for one artifact role.",
+      "properties": {
+        "owning_backend": {
+          "minLength": 1,
+          "title": "Owning Backend",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "input",
+            "output",
+            "stdout",
+            "stderr",
+            "diagnostic"
+          ],
+          "title": "Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "role",
+        "owning_backend"
+      ],
+      "title": "ArtifactStorageRule",
+      "type": "object"
+    },
+    "ExecutorPolicy": {
+      "additionalProperties": false,
+      "description": "One executor that project policy may enable or explicitly disable.",
+      "properties": {
+        "adapter_id": {
+          "minLength": 1,
+          "title": "Adapter Id",
+          "type": "string"
+        },
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "local",
+            "dvc",
+            "scheduler",
+            "workflow"
+          ],
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "adapter_id",
+        "enabled"
+      ],
+      "title": "ExecutorPolicy",
+      "type": "object"
+    },
+    "ProjectPaths": {
+      "additionalProperties": false,
+      "description": "Portable, repository-relative boundaries for project file access.",
+      "properties": {
+        "generated_state_root": {
+          "minLength": 1,
+          "title": "Generated State Root",
+          "type": "string"
+        },
+        "readable_roots": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Readable Roots",
+          "type": "array"
+        },
+        "repository_root": {
+          "minLength": 1,
+          "title": "Repository Root",
+          "type": "string"
+        },
+        "results_root": {
+          "minLength": 1,
+          "title": "Results Root",
+          "type": "string"
+        },
+        "writable_roots": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Writable Roots",
+          "type": "array"
+        }
+      },
+      "required": [
+        "repository_root",
+        "readable_roots",
+        "writable_roots",
+        "generated_state_root",
+        "results_root"
+      ],
+      "title": "ProjectPaths",
+      "type": "object"
+    },
+    "ProjectResourcePolicy": {
+      "additionalProperties": false,
+      "description": "Inherited execution defaults bounded by hard project limits.",
+      "properties": {
+        "defaults": {
+          "$ref": "#/$defs/ResourceRequest"
+        },
+        "limits": {
+          "$ref": "#/$defs/ResourceLimits"
+        }
+      },
+      "required": [
+        "defaults",
+        "limits"
+      ],
+      "title": "ProjectResourcePolicy",
+      "type": "object"
+    },
+    "ResourceLimits": {
+      "additionalProperties": false,
+      "description": "Hard per-attempt and project-wide resource ceilings.",
+      "properties": {
+        "automatic_retries": {
+          "minimum": 0,
+          "title": "Automatic Retries",
+          "type": "integer"
+        },
+        "concurrent_attempts": {
+          "minimum": 1,
+          "title": "Concurrent Attempts",
+          "type": "integer"
+        },
+        "cpu_cores": {
+          "minimum": 1,
+          "title": "Cpu Cores",
+          "type": "integer"
+        },
+        "gpu_count": {
+          "minimum": 0,
+          "title": "Gpu Count",
+          "type": "integer"
+        },
+        "memory_mb": {
+          "minimum": 1,
+          "title": "Memory Mb",
+          "type": "integer"
+        },
+        "storage_mb": {
+          "minimum": 1,
+          "title": "Storage Mb",
+          "type": "integer"
+        },
+        "wall_time_seconds": {
+          "minimum": 1,
+          "title": "Wall Time Seconds",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "cpu_cores",
+        "gpu_count",
+        "memory_mb",
+        "wall_time_seconds",
+        "storage_mb",
+        "concurrent_attempts",
+        "automatic_retries"
+      ],
+      "title": "ResourceLimits",
+      "type": "object"
+    },
+    "ResourceRequest": {
+      "additionalProperties": false,
+      "description": "Bounded resources requested for each execution attempt.",
+      "properties": {
+        "cpu_cores": {
+          "minimum": 1,
+          "title": "Cpu Cores",
+          "type": "integer"
+        },
+        "gpu_count": {
+          "minimum": 0,
+          "title": "Gpu Count",
+          "type": "integer"
+        },
+        "memory_mb": {
+          "minimum": 1,
+          "title": "Memory Mb",
+          "type": "integer"
+        },
+        "scientifically_relevant": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Scientifically Relevant",
+          "type": "array"
+        },
+        "wall_time_seconds": {
+          "minimum": 1,
+          "title": "Wall Time Seconds",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "cpu_cores",
+        "gpu_count",
+        "memory_mb",
+        "wall_time_seconds",
+        "scientifically_relevant"
+      ],
+      "title": "ResourceRequest",
+      "type": "object"
+    },
+    "StorageBackendSpec": {
+      "additionalProperties": false,
+      "description": "A named artifact location served by one configured adapter.",
+      "properties": {
+        "adapter_id": {
+          "minLength": 1,
+          "title": "Adapter Id",
+          "type": "string"
+        },
+        "durability": {
+          "enum": [
+            "transient",
+            "durable"
+          ],
+          "title": "Durability",
+          "type": "string"
+        },
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "uri": {
+          "minLength": 1,
+          "title": "Uri",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "adapter_id",
+        "uri",
+        "durability"
+      ],
+      "title": "StorageBackendSpec",
+      "type": "object"
+    },
+    "StoragePolicy": {
+      "additionalProperties": false,
+      "description": "Configured artifact stores and unambiguous default role ownership.",
+      "properties": {
+        "backends": {
+          "items": {
+            "$ref": "#/$defs/StorageBackendSpec"
+          },
+          "minItems": 1,
+          "title": "Backends",
+          "type": "array"
+        },
+        "rules": {
+          "items": {
+            "$ref": "#/$defs/ArtifactStorageRule"
+          },
+          "minItems": 1,
+          "title": "Rules",
+          "type": "array"
+        }
+      },
+      "required": [
+        "backends",
+        "rules"
+      ],
+      "title": "StoragePolicy",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "An immutable revision of a project's operational boundaries and policy.",
+  "properties": {
+    "adapters": {
+      "items": {
+        "$ref": "#/$defs/AdapterSpec"
+      },
+      "minItems": 1,
+      "title": "Adapters",
+      "type": "array"
+    },
+    "approvals": {
+      "$ref": "#/$defs/ApprovalPolicy"
+    },
+    "default_executor_id": {
+      "minLength": 1,
+      "title": "Default Executor Id",
+      "type": "string"
+    },
+    "executors": {
+      "items": {
+        "$ref": "#/$defs/ExecutorPolicy"
+      },
+      "minItems": 1,
+      "title": "Executors",
+      "type": "array"
+    },
+    "id": {
+      "minLength": 1,
+      "title": "Id",
+      "type": "string"
+    },
+    "owners": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Owners",
+      "type": "array"
+    },
+    "paths": {
+      "$ref": "#/$defs/ProjectPaths"
+    },
+    "resources": {
+      "$ref": "#/$defs/ProjectResourcePolicy"
+    },
+    "revision": {
+      "minimum": 1,
+      "title": "Revision",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "storage": {
+      "$ref": "#/$defs/StoragePolicy"
+    },
+    "title": {
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "revision",
+    "title",
+    "owners",
+    "paths",
+    "adapters",
+    "executors",
+    "default_executor_id",
+    "storage",
+    "resources",
+    "approvals"
+  ],
+  "title": "ProjectSpec",
+  "type": "object"
+}

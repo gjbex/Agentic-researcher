@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from datetime import datetime, timedelta
+from pathlib import PurePosixPath
 from typing import Annotated, Literal, Self, TypeAlias
 
 from pydantic import (
@@ -42,6 +43,8 @@ EnvironmentName = Annotated[
 ]
 NumericValue: TypeAlias = StrictInt | FiniteFloat
 ParameterValue: TypeAlias = StrictBool | StrictInt | FiniteFloat | StrictStr
+ArtifactRole: TypeAlias = Literal["input", "output", "stdout", "stderr", "diagnostic"]
+ExecutorKind: TypeAlias = Literal["local", "dvc", "scheduler", "workflow"]
 _FREEZE_RESOLUTION_FIELDS = frozenset(
     {"inputs", "code_identity", "dependency_identities", "environment_identities"}
 )
@@ -423,6 +426,276 @@ class ResourceRequest(_SpecModel):
     memory_mb: PositiveInt
     wall_time_seconds: PositiveInt
     scientifically_relevant: tuple[NonEmptyString, ...]
+
+
+class ProjectPaths(_SpecModel):
+    """Portable, repository-relative boundaries for project file access."""
+
+    repository_root: NonEmptyString
+    readable_roots: tuple[NonEmptyString, ...] = Field(min_length=1)
+    writable_roots: tuple[NonEmptyString, ...] = Field(min_length=1)
+    generated_state_root: NonEmptyString
+    results_root: NonEmptyString
+
+    @model_validator(mode="after")
+    def validate_boundaries(self) -> Self:
+        values = (
+            self.repository_root,
+            *self.readable_roots,
+            *self.writable_roots,
+            self.generated_state_root,
+            self.results_root,
+        )
+        for value in values:
+            _require_portable_project_path(value)
+        _reject_duplicates("readable project roots", self.readable_roots)
+        _reject_duplicates("writable project roots", self.writable_roots)
+
+        for writable_root in self.writable_roots:
+            if not _path_is_within_any(writable_root, self.readable_roots):
+                raise ValueError(
+                    f"writable root {writable_root!r} is outside readable roots"
+                )
+        for label, path in (
+            ("generated state root", self.generated_state_root),
+            ("results root", self.results_root),
+        ):
+            if not _path_is_within_any(path, self.writable_roots):
+                raise ValueError(f"{label} {path!r} is outside writable roots")
+        return self
+
+
+class AdapterSpec(_SpecModel):
+    """A named backend adapter and the capabilities it may provide."""
+
+    id: NonEmptyString
+    kind: NonEmptyString
+    enabled: StrictBool
+    capabilities: tuple[
+        Literal[
+            "version-control",
+            "artifact-store",
+            "execution",
+            "pipeline",
+            "metrics",
+        ],
+        ...,
+    ] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def require_unique_capabilities(self) -> Self:
+        _reject_duplicates(f"capabilities for adapter {self.id!r}", self.capabilities)
+        return self
+
+
+class StorageBackendSpec(_SpecModel):
+    """A named artifact location served by one configured adapter."""
+
+    id: NonEmptyString
+    adapter_id: NonEmptyString
+    uri: NonEmptyString
+    durability: Literal["transient", "durable"]
+
+
+class ArtifactStorageRule(_SpecModel):
+    """The single default owning backend for one artifact role."""
+
+    role: ArtifactRole
+    owning_backend: NonEmptyString
+
+
+class StoragePolicy(_SpecModel):
+    """Configured artifact stores and unambiguous default role ownership."""
+
+    backends: tuple[StorageBackendSpec, ...] = Field(min_length=1)
+    rules: tuple[ArtifactStorageRule, ...] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def validate_ownership(self) -> Self:
+        backend_ids = _unique_ids("storage backend", self.backends)
+        roles = tuple(rule.role for rule in self.rules)
+        _reject_duplicates("artifact storage roles", roles)
+        required_roles = {"input", "output", "stdout", "stderr", "diagnostic"}
+        missing_roles = required_roles - set(roles)
+        if missing_roles:
+            raise ValueError(
+                "missing artifact storage roles: " + ", ".join(sorted(missing_roles))
+            )
+        _require_known(
+            "artifact storage backends",
+            tuple(rule.owning_backend for rule in self.rules),
+            backend_ids,
+        )
+        return self
+
+
+class ExecutorPolicy(_SpecModel):
+    """One executor that project policy may enable or explicitly disable."""
+
+    id: NonEmptyString
+    kind: ExecutorKind
+    adapter_id: NonEmptyString
+    enabled: StrictBool
+
+
+class ResourceLimits(_SpecModel):
+    """Hard per-attempt and project-wide resource ceilings."""
+
+    cpu_cores: PositiveInt
+    gpu_count: NonNegativeInt
+    memory_mb: PositiveInt
+    wall_time_seconds: PositiveInt
+    storage_mb: PositiveInt
+    concurrent_attempts: PositiveInt
+    automatic_retries: NonNegativeInt
+
+
+class ProjectResourcePolicy(_SpecModel):
+    """Inherited execution defaults bounded by hard project limits."""
+
+    defaults: ResourceRequest
+    limits: ResourceLimits
+
+    @model_validator(mode="after")
+    def require_defaults_within_limits(self) -> Self:
+        for field_name in (
+            "cpu_cores",
+            "gpu_count",
+            "memory_mb",
+            "wall_time_seconds",
+        ):
+            default = getattr(self.defaults, field_name)
+            maximum = getattr(self.limits, field_name)
+            if default > maximum:
+                raise ValueError(
+                    f"default {field_name} cannot exceed its project limit"
+                )
+        return self
+
+
+ApprovalAction: TypeAlias = Literal[
+    "inspect",
+    "plan",
+    "execute",
+    "network-access",
+    "artifact-promotion",
+    "data-replacement",
+    "destructive-cleanup",
+    "budget-increase",
+    "study-completion",
+    "publication",
+]
+ApprovalDecision: TypeAlias = Literal["allow", "require-approval", "deny"]
+
+
+class ApprovalRule(_SpecModel):
+    """A project-specific decision for one class of action."""
+
+    action: ApprovalAction
+    decision: ApprovalDecision
+    reason: NonEmptyString
+
+
+class ApprovalPolicy(_SpecModel):
+    """A complete policy through explicit rules and a declared fallback."""
+
+    default_decision: ApprovalDecision
+    rules: tuple[ApprovalRule, ...]
+
+    @model_validator(mode="after")
+    def require_unique_actions(self) -> Self:
+        _reject_duplicates(
+            "approval actions", tuple(rule.action for rule in self.rules)
+        )
+        return self
+
+    def decision_for(self, action: ApprovalAction) -> ApprovalDecision:
+        """Return the explicit decision for an action or the declared fallback."""
+        return next(
+            (rule.decision for rule in self.rules if rule.action == action),
+            self.default_decision,
+        )
+
+
+class ProjectSpec(_SpecModel):
+    """An immutable revision of a project's operational boundaries and policy."""
+
+    schema_version: Literal[1]
+    id: NonEmptyString
+    revision: PositiveRevision
+    title: NonEmptyString
+    owners: tuple[NonEmptyString, ...] = Field(min_length=1)
+    paths: ProjectPaths
+    adapters: tuple[AdapterSpec, ...] = Field(min_length=1)
+    executors: tuple[ExecutorPolicy, ...] = Field(min_length=1)
+    default_executor_id: NonEmptyString
+    storage: StoragePolicy
+    resources: ProjectResourcePolicy
+    approvals: ApprovalPolicy
+
+    @model_validator(mode="after")
+    def validate_policy_references(self) -> Self:
+        _reject_duplicates("project owners", self.owners)
+        adapter_ids = _unique_ids("project adapter", self.adapters)
+        executor_ids = _unique_ids("project executor", self.executors)
+        adapters = {adapter.id: adapter for adapter in self.adapters}
+
+        enabled_version_control = [
+            adapter
+            for adapter in self.adapters
+            if adapter.enabled and "version-control" in adapter.capabilities
+        ]
+        if not enabled_version_control:
+            raise ValueError("a project requires an enabled version-control adapter")
+
+        _require_known(
+            "executor adapter references",
+            tuple(executor.adapter_id for executor in self.executors),
+            adapter_ids,
+        )
+        for executor in self.executors:
+            adapter = adapters[executor.adapter_id]
+            if executor.enabled and not adapter.enabled:
+                raise ValueError(
+                    f"enabled executor {executor.id!r} uses a disabled adapter"
+                )
+            if "execution" not in adapter.capabilities:
+                raise ValueError(
+                    f"executor {executor.id!r} adapter lacks execution capability"
+                )
+            if executor.kind in {"dvc", "workflow"} and (
+                "pipeline" not in adapter.capabilities
+            ):
+                raise ValueError(
+                    f"executor {executor.id!r} adapter lacks pipeline capability"
+                )
+
+        _require_known(
+            "default executor",
+            (self.default_executor_id,),
+            executor_ids,
+        )
+        executors = {executor.id: executor for executor in self.executors}
+        if not executors[self.default_executor_id].enabled:
+            raise ValueError("the default executor must be enabled")
+
+        _require_known(
+            "storage adapter references",
+            tuple(backend.adapter_id for backend in self.storage.backends),
+            adapter_ids,
+        )
+        for backend in self.storage.backends:
+            adapter = adapters[backend.adapter_id]
+            if not adapter.enabled:
+                raise ValueError(
+                    f"storage backend {backend.id!r} uses a disabled adapter"
+                )
+            if "artifact-store" not in adapter.capabilities:
+                raise ValueError(
+                    f"storage backend {backend.id!r} adapter lacks "
+                    "artifact-store capability"
+                )
+        return self
 
 
 class OutputSpec(_SpecModel):
@@ -938,7 +1211,7 @@ class RunReference(_SpecModel):
 class ExecutorDescriptor(_SpecModel):
     """Backend-neutral identity of the executor handling an attempt."""
 
-    kind: Literal["local", "dvc", "scheduler", "workflow"]
+    kind: ExecutorKind
     name: NonEmptyString
     version: NonEmptyString | None = None
 
@@ -951,7 +1224,7 @@ class ArtifactRef(_SpecModel):
     digest: IdentityValue
     size_bytes: NonNegativeInt
     media_type: NonEmptyString
-    role: Literal["input", "output", "stdout", "stderr", "diagnostic"]
+    role: ArtifactRole
     owning_backend: NonEmptyString
 
 
@@ -1238,6 +1511,50 @@ def validate_attempt_sequence(run: Run, attempts: tuple[ExecutionAttempt, ...]) 
             and previous.state not in _UNSUCCESSFUL_ATTEMPT_STATES
         ):
             raise ValueError("a retry must follow an unsuccessful attempt")
+
+
+def validate_study_membership(project: ProjectSpec, study: StudySpec) -> None:
+    """Validate the first-release one-project ownership rule for a study."""
+    if study.project_id != project.id:
+        raise ValueError(
+            f"study belongs to project {study.project_id!r}, not {project.id!r}"
+        )
+
+
+def validate_experiment_policy(
+    project: ProjectSpec, experiment: ExperimentSpec
+) -> None:
+    """Validate an experiment against its project's operational policy."""
+    required_executor_kind = (
+        "dvc" if isinstance(experiment.execution, DvcStageExecution) else "local"
+    )
+    if not any(
+        executor.enabled and executor.kind == required_executor_kind
+        for executor in project.executors
+    ):
+        raise ValueError(
+            f"project does not enable a {required_executor_kind!r} executor"
+        )
+
+    for field_name in (
+        "cpu_cores",
+        "gpu_count",
+        "memory_mb",
+        "wall_time_seconds",
+    ):
+        requested = getattr(experiment.resources, field_name)
+        maximum = getattr(project.resources.limits, field_name)
+        if requested > maximum:
+            raise ValueError(
+                f"experiment {field_name} request exceeds the project limit"
+            )
+
+    backend_ids = {backend.id for backend in project.storage.backends}
+    _require_known(
+        "experiment output storage backends",
+        tuple(output.owning_backend for output in experiment.expected_outputs),
+        backend_ids,
+    )
 
 
 def validate_experiment_membership(
@@ -1626,6 +1943,25 @@ def _canonical_model_sha256(model: BaseModel) -> str:
         sort_keys=True,
     ).encode("utf-8")
     return hashlib.sha256(canonical_json).hexdigest()
+
+
+def _require_portable_project_path(value: str) -> None:
+    path = PurePosixPath(value)
+    if path.is_absolute():
+        raise ValueError(f"project path {value!r} must be repository-relative")
+    if ".." in path.parts:
+        raise ValueError(f"project path {value!r} cannot contain '..'")
+    if value != "." and str(path) != value:
+        raise ValueError(f"project path {value!r} must use canonical POSIX syntax")
+
+
+def _path_is_within_any(path: str, roots: tuple[str, ...]) -> bool:
+    path_parts = PurePosixPath(path).parts
+    return any(
+        root == "."
+        or path_parts[: len(PurePosixPath(root).parts)] == PurePosixPath(root).parts
+        for root in roots
+    )
 
 
 def _require_utc(field_name: str, value: datetime) -> datetime:

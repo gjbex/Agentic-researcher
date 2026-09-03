@@ -1,0 +1,135 @@
+schema_version = 1
+id = "tiny-study"
+revision = 1
+title = "Tiny finite-difference study project"
+owners = ["Numerical methods training team"]
+default_executor_id = "dvc"
+
+[paths]
+repository_root = "."
+readable_roots = ["."]
+writable_roots = [".research", "results"]
+generated_state_root = ".research"
+results_root = "results"
+
+[[adapters]]
+id = "git"
+kind = "git"
+enabled = true
+capabilities = ["version-control"]
+
+[[adapters]]
+id = "local-files"
+kind = "filesystem"
+enabled = true
+capabilities = ["artifact-store"]
+
+[[adapters]]
+id = "local-process"
+kind = "subprocess"
+enabled = true
+capabilities = ["execution"]
+
+[[adapters]]
+id = "dvc"
+kind = "dvc"
+enabled = true
+capabilities = ["artifact-store", "execution", "pipeline", "metrics"]
+
+[[executors]]
+id = "dvc"
+kind = "dvc"
+adapter_id = "dvc"
+enabled = true
+
+[[executors]]
+id = "local"
+kind = "local"
+adapter_id = "local-process"
+enabled = true
+
+[[storage.backends]]
+id = "dvc"
+adapter_id = "dvc"
+uri = "dvc://default"
+durability = "durable"
+
+[[storage.backends]]
+id = "attempt-logs"
+adapter_id = "local-files"
+uri = "file:.research/attempts"
+durability = "transient"
+
+[[storage.rules]]
+role = "input"
+owning_backend = "dvc"
+
+[[storage.rules]]
+role = "output"
+owning_backend = "dvc"
+
+[[storage.rules]]
+role = "stdout"
+owning_backend = "attempt-logs"
+
+[[storage.rules]]
+role = "stderr"
+owning_backend = "attempt-logs"
+
+[[storage.rules]]
+role = "diagnostic"
+owning_backend = "attempt-logs"
+
+[resources.defaults]
+cpu_cores = 1
+gpu_count = 0
+memory_mb = 256
+wall_time_seconds = 60
+scientifically_relevant = []
+
+[resources.limits]
+cpu_cores = 4
+gpu_count = 0
+memory_mb = 4096
+wall_time_seconds = 3600
+storage_mb = 1024
+concurrent_attempts = 2
+automatic_retries = 1
+
+[approvals]
+default_decision = "require-approval"
+
+[[approvals.rules]]
+action = "inspect"
+decision = "allow"
+reason = "Read-only inspection does not change project state"
+
+[[approvals.rules]]
+action = "plan"
+decision = "allow"
+reason = "Planning creates no execution or external side effect"
+
+[[approvals.rules]]
+action = "execute"
+decision = "allow"
+reason = "Bounded local execution is permitted within declared limits"
+
+[[approvals.rules]]
+action = "network-access"
+decision = "deny"
+reason = "The tiny study is completely local"
+
+[[approvals.rules]]
+action = "artifact-promotion"
+decision = "require-approval"
+reason = "Durable evidence selection requires researcher review"
+
+[[approvals.rules]]
+action = "study-completion"
+decision = "require-approval"
+reason = "Study completion requires deliberate synthesis review"
+
+[[approvals.rules]]
+action = "publication"
+decision = "require-approval"
+reason = "Publication is externally visible"

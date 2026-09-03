@@ -8,6 +8,7 @@ from pathlib import Path
 from agentic_researcher.domain import (
     ExecutionAttempt,
     ExperimentSpec,
+    ProjectSpec,
     Run,
     RunPlan,
     StudySpec,
@@ -19,6 +20,7 @@ def main() -> None:
     schemas = {
         "execution-attempt-v1.schema.json": ExecutionAttempt,
         "experiment-spec-v1.schema.json": ExperimentSpec,
+        "project-spec-v1.schema.json": ProjectSpec,
         "run-plan-v1.schema.json": RunPlan,
         "run-v1.schema.json": Run,
         "study-spec-v1.schema.json": StudySpec,

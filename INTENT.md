@@ -218,11 +218,12 @@ experiment is a designed test, and a run is one resolved execution. This keeps
 repository configuration separate from the scientific question and prevents a
 single run from being mistaken for a complete body of evidence.
 
-### Project
+### ProjectSpec
 
-Defines the operational and administrative boundary: repository roots, enabled
-adapters, storage policy, allowed executors, default resource limits, and
-approval rules. A project may contain several related or independent studies.
+Defines an immutable revision of the operational and administrative boundary:
+repository-relative read and write roots, enabled adapter capabilities, storage
+ownership, allowed executors, resource defaults and hard limits, and approval
+rules. A project may contain several related or independent studies.
 
 ### StudySpec
 
