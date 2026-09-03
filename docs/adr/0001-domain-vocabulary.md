@@ -1,7 +1,7 @@
 # ADR 0001: Domain hierarchy and execution identity
 
-- Status: proposed
-- Date: 2026-09-02
+- Status: accepted
+- Date: 2026-09-03
 
 ## Context
 
