@@ -22,4 +22,8 @@ sections:
 ## Decision index
 
 - [ADR 0001: Domain hierarchy and execution identity](0001-domain-vocabulary.md)
+  — accepted
+- [ADR 0002: Storage and state ownership](0002-storage-and-state-ownership.md)
+  — accepted
+- [ADR 0003: DVC stage references and direct execution](0003-dvc-stage-and-direct-execution.md)
   — proposed
