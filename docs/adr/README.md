@@ -29,3 +29,5 @@ sections:
   — accepted
 - [ADR 0004: Identifiers, revisions, and exact references](0004-identifiers-and-revisions.md)
   — proposed
+- [ADR 0005: Promotion, retention, and deletion](0005-promotion-retention-and-deletion.md)
+  — proposed
