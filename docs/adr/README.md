@@ -31,3 +31,5 @@ sections:
   — proposed
 - [ADR 0005: Promotion, retention, and deletion](0005-promotion-retention-and-deletion.md)
   — proposed
+- [ADR 0006: Path confinement and symlink handling](0006-path-confinement-and-symlinks.md)
+  — proposed
