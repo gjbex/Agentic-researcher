@@ -33,3 +33,5 @@ sections:
   — proposed
 - [ADR 0006: Path confinement and symlink handling](0006-path-confinement-and-symlinks.md)
   — proposed
+- [ADR 0007: Error taxonomy and interface semantics](0007-error-taxonomy-and-interface-semantics.md)
+  — proposed
