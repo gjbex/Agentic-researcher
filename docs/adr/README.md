@@ -35,3 +35,5 @@ sections:
   — proposed
 - [ADR 0007: Error taxonomy and interface semantics](0007-error-taxonomy-and-interface-semantics.md)
   — proposed
+- [ADR 0008: Python and DVC compatibility policy](0008-python-and-dvc-compatibility.md)
+  — proposed
