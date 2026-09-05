@@ -37,3 +37,5 @@ sections:
   — proposed
 - [ADR 0008: Python and DVC compatibility policy](0008-python-and-dvc-compatibility.md)
   — proposed
+- [ADR 0009: TOML configuration resolution and editing](0009-toml-configuration-and-editing.md)
+  — proposed
