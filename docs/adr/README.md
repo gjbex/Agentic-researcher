@@ -39,3 +39,5 @@ sections:
   — proposed
 - [ADR 0009: TOML configuration resolution and editing](0009-toml-configuration-and-editing.md)
   — proposed
+- [ADR 0010: Dependency management and lockfile policy](0010-dependency-management-and-locking.md)
+  — proposed
