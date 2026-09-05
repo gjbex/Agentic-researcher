@@ -47,10 +47,14 @@ mapping must be explicit:
 | Project | Git/DVC repository |
 | Study | Versioned framework `StudySpec`; no native DVC equivalent |
 | Experiment | Framework specification referencing a DVC pipeline or stage |
-| Run | DVC experiment revision plus framework run manifest |
-| Execution attempt | Individual `dvc exp run` process or scheduler job |
+| Run | Framework run manifest referencing its execution attempts; no single DVC experiment revision |
+| Execution attempt | Individual `dvc exp run` process or scheduler job, linked to its resulting DVC experiment revision |
 | Observations | DVC metrics and plots |
 | Large evidence | DVC-tracked artifacts |
+
+A DVC experiment revision is an external identity of the ExecutionAttempt that
+produced or resolved it. Retrying one unchanged Run may create another attempt
+and another DVC revision without changing the immutable Run.
 
 For DVC-backed experiments, the `ExperimentSpec` should reference a named DVC
 stage rather than duplicate its command, dependencies, and outputs:
@@ -390,7 +394,7 @@ arrays rather than importing DVC internals. Capture:
 - working directory;
 - exit status;
 - stdout and stderr;
-- resulting DVC experiment revision;
+- resulting DVC experiment revision linked to the `ExecutionAttempt`;
 - data and output identities.
 
 Initial operations are:
@@ -414,7 +418,8 @@ require network storage.
 ### Exit criteria
 
 - The tiny study runs through a named DVC stage.
-- The resulting DVC revision is linked to the framework `Run`.
+- The resulting DVC revision is linked to the framework `ExecutionAttempt`,
+  which belongs to one immutable `Run`.
 - Input materialization and artifact verification work from a clean temporary
   checkout.
 - Two parameterized runs can be compared through the framework.

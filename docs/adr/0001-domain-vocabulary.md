@@ -217,14 +217,18 @@ versioning where its adapter is enabled.
 | Project | Git/DVC repository |
 | Study | Versioned `StudySpec`; no native DVC equivalent |
 | Experiment | `ExperimentSpec` referencing a DVC stage or pipeline |
-| Run | Framework run manifest linked to a DVC experiment revision |
-| ExecutionAttempt | One `dvc exp run` process or scheduler job |
+| Run | Framework run manifest referencing its execution attempts; no single DVC experiment revision |
+| ExecutionAttempt | One `dvc exp run` process or scheduler job, linked to its resulting DVC experiment revision |
 | Observations | DVC metrics and plots |
 | Large evidence | DVC-tracked artifacts |
 
-A DVC experiment revision represents a framework `Run`, not a framework
-`Experiment`. Framework records store DVC identifiers and references rather
-than copying DVC's metrics, plots, dependency graph, or artifact state.
+A DVC experiment revision is recorded as an external identity of the
+`ExecutionAttempt` that produced or resolved it. It represents neither a
+framework `Experiment` nor the immutable framework `Run`, and it does not
+replace the framework attempt identity. Retrying the same unchanged Run may
+create another attempt and another DVC experiment revision without mutating the
+Run. Framework records store DVC identifiers and references rather than copying
+DVC's metrics, plots, dependency graph, or artifact state.
 
 An `ExperimentSpec` should normally reference a named DVC stage. A direct
 argument-array execution target remains valid when a project does not use a DVC
