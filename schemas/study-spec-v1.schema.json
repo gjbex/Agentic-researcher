@@ -5,7 +5,15 @@
       "description": "A claim whose disposition will be assessed during study synthesis.",
       "properties": {
         "id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Id",
           "type": "string"
         },
@@ -47,7 +55,15 @@
         },
         "required_claim_ids": {
           "items": {
+            "maxLength": 63,
             "minLength": 1,
+            "not": {
+              "enum": [
+                "current",
+                "latest"
+              ]
+            },
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
             "type": "string"
           },
           "minItems": 1,
@@ -72,7 +88,15 @@
           "type": "string"
         },
         "id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Id",
           "type": "string"
         },
@@ -95,7 +119,15 @@
       "description": "Evidence and decision rules required to assess one claim.",
       "properties": {
         "claim_id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Claim Id",
           "type": "string"
         },
@@ -106,14 +138,30 @@
         },
         "experiment_ids": {
           "items": {
+            "maxLength": 63,
             "minLength": 1,
+            "not": {
+              "enum": [
+                "current",
+                "latest"
+              ]
+            },
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
             "type": "string"
           },
           "title": "Experiment Ids",
           "type": "array"
         },
         "id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Id",
           "type": "string"
         },
@@ -127,7 +175,15 @@
         },
         "reference_ids": {
           "items": {
+            "maxLength": 63,
             "minLength": 1,
+            "not": {
+              "enum": [
+                "current",
+                "latest"
+              ]
+            },
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
             "type": "string"
           },
           "title": "Reference Ids",
@@ -171,7 +227,15 @@
       "properties": {
         "depends_on": {
           "items": {
+            "maxLength": 63,
             "minLength": 1,
+            "not": {
+              "enum": [
+                "current",
+                "latest"
+              ]
+            },
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
             "type": "string"
           },
           "title": "Depends On",
@@ -183,7 +247,15 @@
           "type": "string"
         },
         "id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Id",
           "type": "string"
         },
@@ -240,7 +312,15 @@
           "title": "Citation"
         },
         "id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Id",
           "type": "string"
         },
@@ -289,7 +369,15 @@
         },
         "experiment_ids": {
           "items": {
+            "maxLength": 63,
             "minLength": 1,
+            "not": {
+              "enum": [
+                "current",
+                "latest"
+              ]
+            },
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
             "type": "string"
           },
           "minItems": 1,
@@ -389,7 +477,15 @@
       "type": "array"
     },
     "id": {
+      "maxLength": 63,
       "minLength": 1,
+      "not": {
+        "enum": [
+          "current",
+          "latest"
+        ]
+      },
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
       "title": "Id",
       "type": "string"
     },
@@ -426,7 +522,15 @@
       "type": "array"
     },
     "project_id": {
+      "maxLength": 63,
       "minLength": 1,
+      "not": {
+        "enum": [
+          "current",
+          "latest"
+        ]
+      },
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
       "title": "Project Id",
       "type": "string"
     },

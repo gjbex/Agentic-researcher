@@ -251,6 +251,20 @@ def test_illegal_lifecycle_transitions_are_rejected(
         plan.validate_for(study, experiment)
 
 
+def test_plan_and_run_ids_must_be_uuidv4(
+    study: StudySpec, experiment: ExperimentSpec
+) -> None:
+    plan_data = _make_plan(study, experiment).model_dump(mode="python")
+    plan_data["id"] = "plan-1"
+    with pytest.raises(ValidationError):
+        RunPlan.model_validate(plan_data)
+
+    plan = _make_plan(study, experiment)
+    plan.validate_for(study, experiment)
+    with pytest.raises(ValidationError):
+        plan.freeze(study, experiment, run_id="run-1", frozen_at=FROZEN_AT)
+
+
 def test_plan_requires_every_experiment_parameter(
     study: StudySpec, experiment: ExperimentSpec
 ) -> None:

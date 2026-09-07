@@ -49,7 +49,15 @@
           "type": "string"
         },
         "id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Id",
           "type": "string"
         },
@@ -59,7 +67,15 @@
           "type": "string"
         },
         "output_id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Output Id",
           "type": "string"
         },
@@ -97,7 +113,15 @@
           "type": "string"
         },
         "id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Id",
           "type": "string"
         },
@@ -107,7 +131,15 @@
           "type": "string"
         },
         "output_id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Output Id",
           "type": "string"
         },
@@ -175,7 +207,15 @@
           "type": "string"
         },
         "id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Id",
           "type": "string"
         },
@@ -207,7 +247,15 @@
           "title": "Minimum"
         },
         "output_id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Output Id",
           "type": "string"
         },
@@ -336,7 +384,15 @@
           "type": "integer"
         },
         "id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Id",
           "type": "string"
         },
@@ -369,7 +425,15 @@
           "type": "string"
         },
         "id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Id",
           "type": "string"
         },
@@ -379,7 +443,15 @@
           "type": "string"
         },
         "output_id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Output Id",
           "type": "string"
         },
@@ -419,7 +491,15 @@
           "type": "string"
         },
         "id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Id",
           "type": "string"
         },
@@ -468,7 +548,15 @@
           "type": "string"
         },
         "id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Id",
           "type": "string"
         },
@@ -478,7 +566,15 @@
           "type": "string"
         },
         "output_id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Output Id",
           "type": "string"
         },
@@ -568,7 +664,15 @@
           "type": "string"
         },
         "id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Id",
           "type": "string"
         },
@@ -578,7 +682,15 @@
           "type": "string"
         },
         "output_id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Output Id",
           "type": "string"
         },
@@ -632,7 +744,15 @@
           "type": "string"
         },
         "id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Id",
           "type": "string"
         },
@@ -647,14 +767,30 @@
         },
         "observed_variable_ids": {
           "items": {
+            "maxLength": 63,
             "minLength": 1,
+            "not": {
+              "enum": [
+                "current",
+                "latest"
+              ]
+            },
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
             "type": "string"
           },
           "title": "Observed Variable Ids",
           "type": "array"
         },
         "owning_backend": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Owning Backend",
           "type": "string"
         },
@@ -680,7 +816,15 @@
       "description": "Values supplied to a parameterized DVC-stage execution.",
       "properties": {
         "parameter_id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Parameter Id",
           "type": "string"
         },
@@ -758,7 +902,15 @@
           "title": "Domain"
         },
         "id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Id",
           "type": "string"
         },
@@ -776,7 +928,15 @@
           "title": "Unit"
         },
         "variable_id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Variable Id",
           "type": "string"
         }
@@ -874,7 +1034,15 @@
           "type": "string"
         },
         "id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Id",
           "type": "string"
         },
@@ -914,7 +1082,15 @@
           "title": "Minimum"
         },
         "output_id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Output Id",
           "type": "string"
         },
@@ -944,7 +1120,15 @@
       "description": "A named random stream seed.",
       "properties": {
         "id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Id",
           "type": "string"
         },
@@ -971,7 +1155,15 @@
           "type": "string"
         },
         "id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Id",
           "type": "string"
         },
@@ -1012,7 +1204,15 @@
   "properties": {
     "claim_ids": {
       "items": {
+        "maxLength": 63,
         "minLength": 1,
+        "not": {
+          "enum": [
+            "current",
+            "latest"
+          ]
+        },
+        "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
         "type": "string"
       },
       "minItems": 1,
@@ -1059,7 +1259,15 @@
       "type": "string"
     },
     "id": {
+      "maxLength": 63,
       "minLength": 1,
+      "not": {
+        "enum": [
+          "current",
+          "latest"
+        ]
+      },
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
       "title": "Id",
       "type": "string"
     },
@@ -1099,7 +1307,15 @@
       "type": "integer"
     },
     "study_id": {
+      "maxLength": 63,
       "minLength": 1,
+      "not": {
+        "enum": [
+          "current",
+          "latest"
+        ]
+      },
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
       "title": "Study Id",
       "type": "string"
     },

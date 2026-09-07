@@ -174,6 +174,15 @@ def _artifact(identifier: str, role: str) -> ArtifactRef:
     )
 
 
+def test_attempt_and_artifact_ids_must_be_uuidv4(
+    run: Run, executor: ExecutorDescriptor
+) -> None:
+    with pytest.raises(ValidationError):
+        _stage(run, executor, attempt_id="attempt-1")
+    with pytest.raises(ValidationError):
+        _artifact("artifact-1", "output")
+
+
 def _run_to_failure(attempt: ExecutionAttempt) -> ExecutionAttempt:
     submitted = attempt.transition(
         "submitted",

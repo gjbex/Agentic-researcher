@@ -83,6 +83,23 @@ def test_unknown_keys_and_omitted_required_sections_are_rejected(
         ProjectSpec.model_validate(omitted)
 
 
+@pytest.mark.parametrize("identifier", ["current", "latest", "Uppercase", "a_b"])
+def test_project_and_named_member_ids_must_be_slugs(
+    project_data: dict[str, object], identifier: str
+) -> None:
+    changed_project = deepcopy(project_data)
+    changed_project["id"] = identifier
+    with pytest.raises(ValidationError):
+        ProjectSpec.model_validate(changed_project)
+
+    changed_adapter = deepcopy(project_data)
+    adapters = changed_adapter["adapters"]
+    assert isinstance(adapters, list)
+    adapters[0]["id"] = identifier
+    with pytest.raises(ValidationError):
+        ProjectSpec.model_validate(changed_adapter)
+
+
 @pytest.mark.parametrize("unsafe_path", ["/tmp/outside", "../outside", "a//b"])
 def test_project_paths_must_be_canonical_and_repository_relative(
     project_data: dict[str, object], unsafe_path: str

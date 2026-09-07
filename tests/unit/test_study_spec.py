@@ -67,6 +67,22 @@ def test_unknown_keys_are_rejected(study_data: dict[str, object]) -> None:
         StudySpec.model_validate(study_data)
 
 
+def test_study_and_named_member_ids_must_be_slugs(
+    study_data: dict[str, object],
+) -> None:
+    invalid_study = deepcopy(study_data)
+    invalid_study["id"] = "latest"
+    with pytest.raises(ValidationError):
+        StudySpec.model_validate(invalid_study)
+
+    invalid_claim = deepcopy(study_data)
+    claims = invalid_claim["claims"]
+    assert isinstance(claims, list)
+    claims[0]["id"] = "not_a_slug"
+    with pytest.raises(ValidationError):
+        StudySpec.model_validate(invalid_claim)
+
+
 def test_every_claim_requires_evidence(study_data: dict[str, object]) -> None:
     requirements = study_data["evidence_requirements"]
     assert isinstance(requirements, list)

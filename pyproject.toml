@@ -18,6 +18,7 @@ classifiers = [
 ]
 dependencies = [
     "pydantic>=2,<3",
+    "rfc8785>=0.1.4,<0.2",
 ]
 
 [dependency-groups]

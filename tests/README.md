@@ -27,8 +27,8 @@ implementation evidence discoverable.
 | Immutable `Run` contract | ADR 0001, ADR 0003, ADR 0004 | `unit/test_runs.py` | existing, to extend |
 | Append-only `ExecutionAttempt` history | ADR 0001, ADR 0004, ADR 0007 | `unit/test_execution_attempts.py` | existing, to extend |
 | `ArtifactRef` metadata and one owning backend | ADR 0002, ADR 0004, ADR 0006 | `unit/test_evidence_records.py` | planned |
-| Slug, UUIDv4, schema-version, and qualified-digest value types | ADR 0004 | `unit/test_identifiers.py` | planned |
-| `ar-jcs-v1` canonical bytes and structured/raw digest separation | ADR 0004 fixtures | `unit/test_canonicalization.py` | planned |
+| Slug, UUIDv4, schema-version, and qualified-digest value types | ADR 0004 | `unit/test_identifiers.py` | existing |
+| `ar-jcs-v1` canonical bytes and structured/raw digest separation | ADR 0004 fixtures | `unit/test_canonicalization.py` | existing |
 | `SpecificationRef`, `RecordRef`, and specification-member references | ADR 0004 | `unit/test_references.py` | planned |
 | `Observation` | ADR 0001, ADR 0004, ADR 0007 | `unit/test_evidence_records.py` | planned |
 | `ValidationResult` and typed scientific findings | ADR 0001, ADR 0004, ADR 0007 | `unit/test_evidence_records.py` | planned |
@@ -68,8 +68,27 @@ test-data churn.
 
 `conftest.py` exposes the values as the session-scoped `domain_test_values`
 fixture. `unit/test_domain_test_values.py` verifies the examples themselves
-using Python standard-library parsers; it does not claim that the production
-domain constraints are implemented yet.
+using Python standard-library parsers, while `unit/test_identifiers.py` verifies
+the production constraints independently.
+
+## Identity and canonicalization foundations
+
+`domain/identifiers.py` defines the production slug, UUIDv4, positive-revision,
+schema-version, canonicalization-profile, and qualified SHA-256 types. Existing
+Project, Study, Experiment, and named-member fields use the slug type; existing
+generated RunPlan, Run, ExecutionAttempt, and ArtifactRef fields use the UUIDv4
+type. `project_uid` will use the same UUIDv4 type when Deliverable 3 adds that
+accepted field to `ProjectSpec` and the exact specification references.
+
+`domain/canonicalization.py` is the single `ar-jcs-v1` implementation. It
+materializes Pydantic defaults and nulls, projects supported domain values into
+I-JSON, delegates number and Unicode serialization to `rfc8785`, and exposes
+separate structured, raw-octet, and raw-file digest operations. The tests cover
+every committed ADR fixture plus rejected naive timestamps, non-finite and
+unsafe numbers, lone surrogates, unordered or unsupported values, and ambiguous
+object keys. The preliminary reference envelopes still have their pre-M1 field
+shape until Deliverable 3, but their hashes now come from these canonical bytes
+rather than sorted ordinary JSON.
 
 ## Schema-version entry points
 

@@ -83,6 +83,21 @@ def test_unknown_keys_are_rejected(experiment_data: dict[str, object]) -> None:
         ExperimentSpec.model_validate(experiment_data)
 
 
+def test_experiment_and_named_member_ids_must_be_slugs(
+    experiment_data: dict[str, object],
+) -> None:
+    experiment_data["id"] = "current"
+    with pytest.raises(ValidationError):
+        ExperimentSpec.model_validate(experiment_data)
+
+    experiment_data["id"] = "valid-experiment"
+    outputs = experiment_data["expected_outputs"]
+    assert isinstance(outputs, list)
+    outputs[0]["id"] = "Not-A-Slug"
+    with pytest.raises(ValidationError):
+        ExperimentSpec.model_validate(experiment_data)
+
+
 def test_direct_execution_uses_an_argument_vector(
     experiment_data: dict[str, object],
 ) -> None:

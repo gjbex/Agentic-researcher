@@ -24,7 +24,15 @@
           "type": "boolean"
         },
         "id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Id",
           "type": "string"
         },
@@ -119,7 +127,15 @@
       "description": "The single default owning backend for one artifact role.",
       "properties": {
         "owning_backend": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Owning Backend",
           "type": "string"
         },
@@ -147,7 +163,15 @@
       "description": "One executor that project policy may enable or explicitly disable.",
       "properties": {
         "adapter_id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Adapter Id",
           "type": "string"
         },
@@ -156,7 +180,15 @@
           "type": "boolean"
         },
         "id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Id",
           "type": "string"
         },
@@ -346,7 +378,15 @@
       "description": "A named artifact location served by one configured adapter.",
       "properties": {
         "adapter_id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Adapter Id",
           "type": "string"
         },
@@ -359,7 +399,15 @@
           "type": "string"
         },
         "id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Id",
           "type": "string"
         },
@@ -422,7 +470,15 @@
       "$ref": "#/$defs/ApprovalPolicy"
     },
     "default_executor_id": {
+      "maxLength": 63,
       "minLength": 1,
+      "not": {
+        "enum": [
+          "current",
+          "latest"
+        ]
+      },
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
       "title": "Default Executor Id",
       "type": "string"
     },
@@ -435,7 +491,15 @@
       "type": "array"
     },
     "id": {
+      "maxLength": 63,
       "minLength": 1,
+      "not": {
+        "enum": [
+          "current",
+          "latest"
+        ]
+      },
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
       "title": "Id",
       "type": "string"
     },

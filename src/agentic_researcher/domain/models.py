@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 from datetime import datetime, timedelta
 from pathlib import PurePosixPath
 from typing import Annotated, Literal, Self, TypeAlias
@@ -21,11 +19,18 @@ from pydantic import (
     model_validator,
 )
 
+from agentic_researcher.domain.canonicalization import canonical_digest
+from agentic_researcher.domain.identifiers import (
+    HumanSlug,
+    PositiveRevision,
+    SupportedSchemaVersion,
+    UUIDv4String,
+)
+
 NonEmptyString = Annotated[
     str,
     StringConstraints(strip_whitespace=True, min_length=1, strict=True),
 ]
-PositiveRevision = Annotated[int, Field(strict=True, ge=1)]
 PositiveInt = Annotated[int, Field(strict=True, ge=1)]
 NonNegativeInt = Annotated[int, Field(strict=True, ge=0)]
 FiniteFloat = Annotated[float, Field(strict=True, allow_inf_nan=False)]
@@ -65,7 +70,7 @@ class _PlanModel(BaseModel):
 class ClaimSpec(_SpecModel):
     """A claim whose disposition will be assessed during study synthesis."""
 
-    id: NonEmptyString
+    id: HumanSlug
     statement: NonEmptyString
     role: Literal["primary", "secondary", "exploratory"]
 
@@ -73,7 +78,7 @@ class ClaimSpec(_SpecModel):
 class DatasetSpec(_SpecModel):
     """A shared dataset named by the study design."""
 
-    id: NonEmptyString
+    id: HumanSlug
     description: NonEmptyString
     identity: NonEmptyString
 
@@ -88,16 +93,16 @@ class TermDefinition(_SpecModel):
 class PlannedExperiment(_SpecModel):
     """An experiment identity and its relationship to other planned work."""
 
-    id: NonEmptyString
+    id: HumanSlug
     revision: PositiveRevision
     description: NonEmptyString
-    depends_on: tuple[NonEmptyString, ...]
+    depends_on: tuple[HumanSlug, ...]
 
 
 class StudyLink(_SpecModel):
     """A stable link to context outside this StudySpec revision."""
 
-    id: NonEmptyString
+    id: HumanSlug
     relationship: Literal[
         "prior-study", "protocol", "registration", "publication", "other"
     ]
@@ -108,11 +113,11 @@ class StudyLink(_SpecModel):
 class EvidenceRequirement(_SpecModel):
     """Evidence and decision rules required to assess one claim."""
 
-    id: NonEmptyString
-    claim_id: NonEmptyString
+    id: HumanSlug
+    claim_id: HumanSlug
     description: NonEmptyString
-    experiment_ids: tuple[NonEmptyString, ...]
-    reference_ids: tuple[NonEmptyString, ...]
+    experiment_ids: tuple[HumanSlug, ...]
+    reference_ids: tuple[HumanSlug, ...]
     supports_when: tuple[NonEmptyString, ...] = Field(min_length=1)
     rejects_when: tuple[NonEmptyString, ...] = Field(min_length=1)
     limitations: tuple[NonEmptyString, ...]
@@ -130,7 +135,7 @@ class EvidenceRequirement(_SpecModel):
 class SynthesisPlan(_SpecModel):
     """The comparison and synthesis methods chosen before results are known."""
 
-    experiment_ids: tuple[NonEmptyString, ...] = Field(min_length=1)
+    experiment_ids: tuple[HumanSlug, ...] = Field(min_length=1)
     comparison_methods: tuple[NonEmptyString, ...] = Field(min_length=1)
     synthesis_method: NonEmptyString
     conflict_handling: NonEmptyString
@@ -146,7 +151,7 @@ class StoppingCriteria(_SpecModel):
 class CompletionCriteria(_SpecModel):
     """Conditions required before a synthesis may complete the study."""
 
-    required_claim_ids: tuple[NonEmptyString, ...] = Field(min_length=1)
+    required_claim_ids: tuple[HumanSlug, ...] = Field(min_length=1)
     criteria: tuple[NonEmptyString, ...] = Field(min_length=1)
 
 
@@ -158,10 +163,10 @@ class StudySpec(_SpecModel):
     specification revision.
     """
 
-    schema_version: Literal[1]
-    id: NonEmptyString
+    schema_version: SupportedSchemaVersion
+    id: HumanSlug
     revision: PositiveRevision
-    project_id: NonEmptyString
+    project_id: HumanSlug
     title: NonEmptyString
     owners: tuple[NonEmptyString, ...] = Field(min_length=1)
     research_questions: tuple[NonEmptyString, ...] = Field(min_length=1)
@@ -248,7 +253,7 @@ class StudySpec(_SpecModel):
 class InputSpec(_SpecModel):
     """An input and the identity expected when a run is frozen."""
 
-    id: NonEmptyString
+    id: HumanSlug
     description: NonEmptyString
     kind: Literal["study-dataset", "path", "uri", "generated"]
     reference: NonEmptyString
@@ -258,7 +263,7 @@ class InputSpec(_SpecModel):
 class VariableSpec(_SpecModel):
     """A scientific variable and its role in the experiment design."""
 
-    id: NonEmptyString
+    id: HumanSlug
     description: NonEmptyString
     role: Literal["controlled", "independent", "observed"]
     unit: NonEmptyString | None = None
@@ -325,9 +330,9 @@ ParameterDomain: TypeAlias = Annotated[
 class ParameterSpec(_SpecModel):
     """A run parameter, its default value, and its allowed domain."""
 
-    id: NonEmptyString
+    id: HumanSlug
     description: NonEmptyString
-    variable_id: NonEmptyString
+    variable_id: HumanSlug
     default: ParameterValue
     domain: ParameterDomain
     unit: NonEmptyString | None = None
@@ -342,7 +347,7 @@ class ParameterSpec(_SpecModel):
 class SeedSpec(_SpecModel):
     """A named random stream seed."""
 
-    id: NonEmptyString
+    id: HumanSlug
     value: NonNegativeInt
 
 
@@ -379,7 +384,7 @@ class RuntimeEnvironmentSetting(_SpecModel):
 class ParameterOverride(_SpecModel):
     """Values supplied to a parameterized DVC-stage execution."""
 
-    parameter_id: NonEmptyString
+    parameter_id: HumanSlug
     values: tuple[ParameterValue, ...] = Field(min_length=1)
 
     @model_validator(mode="after")
@@ -468,7 +473,7 @@ class ProjectPaths(_SpecModel):
 class AdapterSpec(_SpecModel):
     """A named backend adapter and the capabilities it may provide."""
 
-    id: NonEmptyString
+    id: HumanSlug
     kind: NonEmptyString
     enabled: StrictBool
     capabilities: tuple[
@@ -491,8 +496,8 @@ class AdapterSpec(_SpecModel):
 class StorageBackendSpec(_SpecModel):
     """A named artifact location served by one configured adapter."""
 
-    id: NonEmptyString
-    adapter_id: NonEmptyString
+    id: HumanSlug
+    adapter_id: HumanSlug
     uri: NonEmptyString
     durability: Literal["transient", "durable"]
 
@@ -501,7 +506,7 @@ class ArtifactStorageRule(_SpecModel):
     """The single default owning backend for one artifact role."""
 
     role: ArtifactRole
-    owning_backend: NonEmptyString
+    owning_backend: HumanSlug
 
 
 class StoragePolicy(_SpecModel):
@@ -532,9 +537,9 @@ class StoragePolicy(_SpecModel):
 class ExecutorPolicy(_SpecModel):
     """One executor that project policy may enable or explicitly disable."""
 
-    id: NonEmptyString
+    id: HumanSlug
     kind: ExecutorKind
-    adapter_id: NonEmptyString
+    adapter_id: HumanSlug
     enabled: StrictBool
 
 
@@ -620,15 +625,15 @@ class ApprovalPolicy(_SpecModel):
 class ProjectSpec(_SpecModel):
     """An immutable revision of a project's operational boundaries and policy."""
 
-    schema_version: Literal[1]
-    id: NonEmptyString
+    schema_version: SupportedSchemaVersion
+    id: HumanSlug
     revision: PositiveRevision
     title: NonEmptyString
     owners: tuple[NonEmptyString, ...] = Field(min_length=1)
     paths: ProjectPaths
     adapters: tuple[AdapterSpec, ...] = Field(min_length=1)
     executors: tuple[ExecutorPolicy, ...] = Field(min_length=1)
-    default_executor_id: NonEmptyString
+    default_executor_id: HumanSlug
     storage: StoragePolicy
     resources: ProjectResourcePolicy
     approvals: ApprovalPolicy
@@ -701,37 +706,37 @@ class ProjectSpec(_SpecModel):
 class OutputSpec(_SpecModel):
     """An expected output and the single backend that will own it."""
 
-    id: NonEmptyString
+    id: HumanSlug
     description: NonEmptyString
     kind: Literal["artifact", "metric", "plot"]
     path: NonEmptyString
-    owning_backend: NonEmptyString
-    observed_variable_ids: tuple[NonEmptyString, ...]
+    owning_backend: HumanSlug
+    observed_variable_ids: tuple[HumanSlug, ...]
 
 
 class _ValidationCheck(_SpecModel):
     """Fields shared by all structured validation checks."""
 
-    id: NonEmptyString
+    id: HumanSlug
     description: NonEmptyString
     required_for_acceptance: StrictBool
 
 
 class ArtifactExistsCheck(_ValidationCheck):
     kind: Literal["artifact-exists"]
-    output_id: NonEmptyString
+    output_id: HumanSlug
 
 
 class ChecksumMatchesCheck(_ValidationCheck):
     kind: Literal["checksum-matches"]
-    output_id: NonEmptyString
+    output_id: HumanSlug
     algorithm: Literal["sha256"]
     expected_digest: DigestString
 
 
 class ScalarRangeCheck(_ValidationCheck):
     kind: Literal["scalar-range"]
-    output_id: NonEmptyString
+    output_id: HumanSlug
     selector: NonEmptyString
     minimum: NumericValue | None = None
     maximum: NumericValue | None = None
@@ -751,7 +756,7 @@ class ScalarRangeCheck(_ValidationCheck):
 
 class NumericalComparisonCheck(_ValidationCheck):
     kind: Literal["numerical-comparison"]
-    output_id: NonEmptyString
+    output_id: HumanSlug
     selector: NonEmptyString
     reference_value: NumericValue
     absolute_tolerance: NonNegativeFloat
@@ -766,7 +771,7 @@ class NumericalComparisonCheck(_ValidationCheck):
 
 class FiniteValuesCheck(_ValidationCheck):
     kind: Literal["finite-values"]
-    output_id: NonEmptyString
+    output_id: HumanSlug
     selector: NonEmptyString
 
 
@@ -777,14 +782,14 @@ class ExpectedExitStatusCheck(_ValidationCheck):
 
 class MonotonicSequenceCheck(_ValidationCheck):
     kind: Literal["monotonic-sequence"]
-    output_id: NonEmptyString
+    output_id: HumanSlug
     selector: NonEmptyString
     direction: Literal["increasing", "decreasing", "nondecreasing", "nonincreasing"]
 
 
 class ConvergenceOrderRangeCheck(_ValidationCheck):
     kind: Literal["convergence-order-range"]
-    output_id: NonEmptyString
+    output_id: HumanSlug
     selector: NonEmptyString
     minimum: NumericValue
     maximum: NumericValue
@@ -812,13 +817,13 @@ ValidationCheck: TypeAlias = Annotated[
 class ExperimentSpec(_SpecModel):
     """An immutable revision of one designed scientific experiment."""
 
-    schema_version: Literal[1]
-    id: NonEmptyString
+    schema_version: SupportedSchemaVersion
+    id: HumanSlug
     revision: PositiveRevision
-    study_id: NonEmptyString
+    study_id: HumanSlug
     description: NonEmptyString
     hypothesis: NonEmptyString
-    claim_ids: tuple[NonEmptyString, ...] = Field(min_length=1)
+    claim_ids: tuple[HumanSlug, ...] = Field(min_length=1)
     inputs: tuple[InputSpec, ...]
     variables: tuple[VariableSpec, ...] = Field(min_length=1)
     parameters: tuple[ParameterSpec, ...]
@@ -919,7 +924,7 @@ class IdentityValue(_SpecModel):
 class RunInput(_SpecModel):
     """An experiment input as prepared by a run plan."""
 
-    id: NonEmptyString
+    id: HumanSlug
     reference: NonEmptyString
     expected_identity: NonEmptyString
     resolved_identity: IdentityValue | None = None
@@ -928,7 +933,7 @@ class RunInput(_SpecModel):
 class FrozenRunInput(_SpecModel):
     """An input whose concrete identity is part of a frozen run contract."""
 
-    id: NonEmptyString
+    id: HumanSlug
     reference: NonEmptyString
     expected_identity: NonEmptyString
     resolved_identity: IdentityValue
@@ -937,14 +942,14 @@ class FrozenRunInput(_SpecModel):
 class ParameterAssignment(_SpecModel):
     """One concrete value selected for an experiment parameter."""
 
-    id: NonEmptyString
+    id: HumanSlug
     value: ParameterValue
 
 
 class SeedAssignment(_SpecModel):
     """One resolved random seed used by a run."""
 
-    id: NonEmptyString
+    id: HumanSlug
     value: NonNegativeInt
 
 
@@ -968,7 +973,7 @@ class ValueOrigin(_SpecModel):
 class CapabilityCheck(_SpecModel):
     """A recorded availability check performed while validating a plan."""
 
-    id: NonEmptyString
+    id: HumanSlug
     available: StrictBool
     detail: NonEmptyString
 
@@ -993,28 +998,28 @@ class CodeIdentity(_SpecModel):
 class NamedIdentity(_SpecModel):
     """A named dependency, toolchain, environment, or hardware identity."""
 
-    id: NonEmptyString
+    id: HumanSlug
     identity: IdentityValue
 
 
 class SpecificationReference(_SpecModel):
     """An exact reference to a versioned specification and its canonical content."""
 
-    id: NonEmptyString
+    id: HumanSlug
     revision: PositiveRevision
-    schema_version: Literal[1]
+    schema_version: SupportedSchemaVersion
     sha256: DigestString
 
 
 class RunPlan(_PlanModel):
     """A mutable preparation object that can be validated and frozen once."""
 
-    schema_version: Literal[1]
-    id: NonEmptyString
+    schema_version: SupportedSchemaVersion
+    id: UUIDv4String
     state: Literal["draft", "validated", "frozen"]
-    study_id: NonEmptyString
+    study_id: HumanSlug
     study_revision: PositiveRevision
-    experiment_id: NonEmptyString
+    experiment_id: HumanSlug
     experiment_revision: PositiveRevision
     parameters: tuple[ParameterAssignment, ...]
     inputs: tuple[RunInput, ...]
@@ -1142,9 +1147,9 @@ class Run(_SpecModel):
     than this contract.
     """
 
-    schema_version: Literal[1]
-    id: NonEmptyString
-    plan_id: NonEmptyString
+    schema_version: SupportedSchemaVersion
+    id: UUIDv4String
+    plan_id: UUIDv4String
     study_spec: SpecificationReference
     experiment_spec: SpecificationReference
     parameters: tuple[ParameterAssignment, ...]
@@ -1194,8 +1199,8 @@ class Run(_SpecModel):
 class RunReference(_SpecModel):
     """An exact reference to the canonical content of one frozen run."""
 
-    id: NonEmptyString
-    schema_version: Literal[1]
+    id: UUIDv4String
+    schema_version: SupportedSchemaVersion
     sha256: DigestString
 
     @classmethod
@@ -1219,13 +1224,13 @@ class ExecutorDescriptor(_SpecModel):
 class ArtifactRef(_SpecModel):
     """A content-identified artifact owned by exactly one storage backend."""
 
-    id: NonEmptyString
+    id: UUIDv4String
     uri: NonEmptyString
     digest: IdentityValue
     size_bytes: NonNegativeInt
     media_type: NonEmptyString
     role: ArtifactRole
-    owning_backend: NonEmptyString
+    owning_backend: HumanSlug
 
 
 class TerminationReason(_SpecModel):
@@ -1314,8 +1319,8 @@ class AttemptEvent(_SpecModel):
 class ExecutionAttempt(_SpecModel):
     """One invocation of an exact frozen run, represented by its event history."""
 
-    schema_version: Literal[1]
-    id: NonEmptyString
+    schema_version: SupportedSchemaVersion
+    id: UUIDv4String
     run: RunReference
     ordinal: PositiveInt
     purpose: AttemptPurpose
@@ -1936,13 +1941,7 @@ def _specification_reference(
 
 
 def _canonical_model_sha256(model: BaseModel) -> str:
-    canonical_json = json.dumps(
-        model.model_dump(mode="json"),
-        ensure_ascii=False,
-        separators=(",", ":"),
-        sort_keys=True,
-    ).encode("utf-8")
-    return hashlib.sha256(canonical_json).hexdigest()
+    return canonical_digest(model).removeprefix("sha256:")
 
 
 def _require_portable_project_path(value: str) -> None:

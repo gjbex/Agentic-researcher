@@ -54,7 +54,15 @@
           "type": "string"
         },
         "id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Id",
           "type": "string"
         }
@@ -178,7 +186,15 @@
       "description": "A named dependency, toolchain, environment, or hardware identity.",
       "properties": {
         "id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Id",
           "type": "string"
         },
@@ -198,7 +214,15 @@
       "description": "One concrete value selected for an experiment parameter.",
       "properties": {
         "id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Id",
           "type": "string"
         },
@@ -232,7 +256,15 @@
       "description": "Values supplied to a parameterized DVC-stage execution.",
       "properties": {
         "parameter_id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Parameter Id",
           "type": "string"
         },
@@ -318,7 +350,15 @@
           "type": "string"
         },
         "id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Id",
           "type": "string"
         },
@@ -383,7 +423,15 @@
       "description": "One resolved random seed used by a run.",
       "properties": {
         "id": {
+          "maxLength": 63,
           "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Id",
           "type": "string"
         },
@@ -522,7 +570,15 @@
       "title": "Execution"
     },
     "experiment_id": {
+      "maxLength": 63,
       "minLength": 1,
+      "not": {
+        "enum": [
+          "current",
+          "latest"
+        ]
+      },
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
       "title": "Experiment Id",
       "type": "string"
     },
@@ -532,7 +588,7 @@
       "type": "integer"
     },
     "id": {
-      "minLength": 1,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
       "title": "Id",
       "type": "string"
     },
@@ -583,7 +639,15 @@
       "type": "string"
     },
     "study_id": {
+      "maxLength": 63,
       "minLength": 1,
+      "not": {
+        "enum": [
+          "current",
+          "latest"
+        ]
+      },
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
       "title": "Study Id",
       "type": "string"
     },
