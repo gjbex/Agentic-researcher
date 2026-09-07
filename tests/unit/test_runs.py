@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import tomllib
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -20,14 +20,17 @@ from agentic_researcher.domain import (
     RunPlan,
     StudySpec,
 )
+from tests.domain_test_values import DOMAIN_TEST_VALUES
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 TINY_STUDY_ROOT = REPOSITORY_ROOT / "examples" / "tiny-study"
 STUDY_ROOT = TINY_STUDY_ROOT / "research" / "studies" / "finite-difference-convergence"
 PLAN_SCHEMA_PATH = REPOSITORY_ROOT / "schemas" / "run-plan-v1.schema.json"
 RUN_SCHEMA_PATH = REPOSITORY_ROOT / "schemas" / "run-v1.schema.json"
-CREATED_AT = datetime(2026, 9, 2, 10, 0, tzinfo=UTC)
-FROZEN_AT = datetime(2026, 9, 2, 10, 1, tzinfo=UTC)
+RUN_PLAN_IDS = DOMAIN_TEST_VALUES.run_plan_ids
+RUN_IDS = DOMAIN_TEST_VALUES.run_ids
+CREATED_AT = DOMAIN_TEST_VALUES.utc_timestamp
+FROZEN_AT = CREATED_AT + timedelta(minutes=1)
 
 
 def _load_toml(path: Path) -> dict[str, object]:
@@ -55,6 +58,7 @@ def _make_plan(
     capability_available: bool = True,
     include_dependencies: bool = True,
     omit_origin: tuple[str, str] | None = None,
+    plan_id: str = RUN_PLAN_IDS[0],
 ) -> RunPlan:
     assert isinstance(experiment.execution, DvcStageExecution)
     execution = experiment.execution.model_copy(
@@ -115,7 +119,7 @@ def _make_plan(
     return RunPlan.model_validate(
         {
             "schema_version": 1,
-            "id": f"mesh-convergence-h-{parameter_value}",
+            "id": plan_id,
             "state": "draft",
             "study_id": study.id,
             "study_revision": study.revision,
@@ -163,7 +167,7 @@ def _freeze(
     study: StudySpec,
     experiment: ExperimentSpec,
     *,
-    run_id: str = "run-1",
+    run_id: str = RUN_IDS[0],
 ) -> Run:
     plan.validate_for(study, experiment)
     return plan.freeze(
@@ -181,7 +185,7 @@ def test_valid_plan_transitions_to_an_immutable_run(
 
     assert plan.validate_for(study, experiment) is plan
     assert plan.state == "validated"
-    run = plan.freeze(study, experiment, run_id="run-1", frozen_at=FROZEN_AT)
+    run = plan.freeze(study, experiment, run_id=RUN_IDS[0], frozen_at=FROZEN_AT)
 
     assert plan.state == "frozen"
     assert run.experiment_spec.id == experiment.id
@@ -240,7 +244,7 @@ def test_illegal_lifecycle_transitions_are_rejected(
     plan = _make_plan(study, experiment)
 
     with pytest.raises(ValueError, match="cannot freeze.*draft"):
-        plan.freeze(study, experiment, run_id="run-1", frozen_at=FROZEN_AT)
+        plan.freeze(study, experiment, run_id=RUN_IDS[0], frozen_at=FROZEN_AT)
 
     plan.validate_for(study, experiment)
     with pytest.raises(ValueError, match="cannot validate.*validated"):
@@ -346,7 +350,7 @@ def test_freeze_requires_resolved_input_identity(
     plan.validate_for(study, experiment)
 
     with pytest.raises(ValueError, match="unresolved input identities"):
-        plan.freeze(study, experiment, run_id="run-1", frozen_at=FROZEN_AT)
+        plan.freeze(study, experiment, run_id=RUN_IDS[0], frozen_at=FROZEN_AT)
     assert plan.state == "validated"
 
     plan.inputs = (
@@ -360,7 +364,7 @@ def test_freeze_requires_resolved_input_identity(
             }
         ),
     )
-    run = plan.freeze(study, experiment, run_id="run-1", frozen_at=FROZEN_AT)
+    run = plan.freeze(study, experiment, run_id=RUN_IDS[0], frozen_at=FROZEN_AT)
 
     assert run.inputs[0].resolved_identity.value == "cos(x) at x=0.5"
 
@@ -372,7 +376,7 @@ def test_freeze_requires_dependency_and_environment_identity(
     plan.validate_for(study, experiment)
 
     with pytest.raises(ValueError, match="requires a dependency identity"):
-        plan.freeze(study, experiment, run_id="run-1", frozen_at=FROZEN_AT)
+        plan.freeze(study, experiment, run_id=RUN_IDS[0], frozen_at=FROZEN_AT)
 
 
 def test_dirty_code_requires_content_identity(
@@ -402,14 +406,14 @@ def test_timestamps_must_be_utc(study: StudySpec, experiment: ExperimentSpec) ->
         plan.freeze(
             study,
             experiment,
-            run_id="run-1",
+            run_id=RUN_IDS[0],
             frozen_at=FROZEN_AT.astimezone(timezone(timedelta(hours=1))),
         )
     with pytest.raises(ValueError, match="frozen_at cannot precede"):
         plan.freeze(
             study,
             experiment,
-            run_id="run-1",
+            run_id=RUN_IDS[0],
             frozen_at=CREATED_AT - timedelta(seconds=1),
         )
 
@@ -417,7 +421,7 @@ def test_timestamps_must_be_utc(study: StudySpec, experiment: ExperimentSpec) ->
 def test_specification_hash_detects_content_change_without_revision_change(
     study: StudySpec, experiment: ExperimentSpec
 ) -> None:
-    first = _freeze(_make_plan(study, experiment), study, experiment, run_id="run-1")
+    first = _freeze(_make_plan(study, experiment), study, experiment, run_id=RUN_IDS[0])
     changed_experiment = ExperimentSpec.model_validate(
         {
             **experiment.model_dump(mode="python"),
@@ -425,10 +429,10 @@ def test_specification_hash_detects_content_change_without_revision_change(
         }
     )
     second = _freeze(
-        _make_plan(study, changed_experiment),
+        _make_plan(study, changed_experiment, plan_id=RUN_PLAN_IDS[1]),
         study,
         changed_experiment,
-        run_id="run-2",
+        run_id=RUN_IDS[1],
     )
 
     assert first.experiment_spec.revision == second.experiment_spec.revision
@@ -453,12 +457,17 @@ def test_deserialized_run_rejects_nonconcrete_execution(
 def test_parameter_change_creates_a_distinct_run_contract(
     study: StudySpec, experiment: ExperimentSpec
 ) -> None:
-    first = _freeze(_make_plan(study, experiment), study, experiment, run_id="run-1")
+    first = _freeze(_make_plan(study, experiment), study, experiment, run_id=RUN_IDS[0])
     second = _freeze(
-        _make_plan(study, experiment, parameter_value=0.05),
+        _make_plan(
+            study,
+            experiment,
+            parameter_value=0.05,
+            plan_id=RUN_PLAN_IDS[1],
+        ),
         study,
         experiment,
-        run_id="run-2",
+        run_id=RUN_IDS[1],
     )
 
     assert first.parameters != second.parameters

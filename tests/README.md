@@ -9,3 +9,74 @@ Tests are added with the implementation milestone they validate:
 
 Only `unit/` exists because domain-model behavior is the only implemented and
 testable milestone so far.
+
+## Milestone 1 contract map
+
+This map is the implementation checklist for the domain-model milestone. An
+`existing` destination already contains relevant tests; a `planned` destination
+is the file in which the contract will be established when that model is added.
+ADR paragraph references are authoritative; the test destination makes their
+implementation evidence discoverable.
+
+| Contract | Authoritative decisions | Test destination | Status |
+|---|---|---|---|
+| `ProjectSpec` boundaries, storage ownership, resources, and approval declarations | ADR 0002, ADR 0005, ADR 0006 | `unit/test_project_spec.py` | existing |
+| `StudySpec` claims, evidence plan, revisions, and experiment graph | ADR 0001, ADR 0004 | `unit/test_study_spec.py` | existing |
+| `ExperimentSpec` design, execution form, outputs, and checks | ADR 0001, ADR 0003 | `unit/test_experiment_spec.py` | existing |
+| `RunPlan` resolution and single-use freezing | ADR 0001, ADR 0003, ADR 0009 | `unit/test_runs.py` | existing, to extend |
+| Immutable `Run` contract | ADR 0001, ADR 0003, ADR 0004 | `unit/test_runs.py` | existing, to extend |
+| Append-only `ExecutionAttempt` history | ADR 0001, ADR 0004, ADR 0007 | `unit/test_execution_attempts.py` | existing, to extend |
+| `ArtifactRef` metadata and one owning backend | ADR 0002, ADR 0004, ADR 0006 | `unit/test_evidence_records.py` | planned |
+| Slug, UUIDv4, schema-version, and qualified-digest value types | ADR 0004 | `unit/test_identifiers.py` | planned |
+| `ar-jcs-v1` canonical bytes and structured/raw digest separation | ADR 0004 fixtures | `unit/test_canonicalization.py` | planned |
+| `SpecificationRef`, `RecordRef`, and specification-member references | ADR 0004 | `unit/test_references.py` | planned |
+| `Observation` | ADR 0001, ADR 0004, ADR 0007 | `unit/test_evidence_records.py` | planned |
+| `ValidationResult` and typed scientific findings | ADR 0001, ADR 0004, ADR 0007 | `unit/test_evidence_records.py` | planned |
+| `Comparison` and comparability findings | ADR 0001, ADR 0004 | `unit/test_evidence_records.py` | planned |
+| Immutable predecessor-linked `RunEvidenceManifest` | ADR 0002, ADR 0004, ADR 0005 | `unit/test_evidence_manifest.py` | planned |
+| `StudySynthesis` claim dispositions and exact evidence | ADR 0001, ADR 0004, ADR 0005 | `unit/test_study_synthesis.py` | planned |
+| Durable `PolicyDecision` | ADR 0004, ADR 0005, ADR 0007, ADR 0009 | `unit/test_policy_decision.py` | planned |
+| Study and Run lifecycle projections | ADR 0001 | `unit/test_lifecycles.py` | planned |
+| Complete generated-schema registry and freshness | `PLAN.md` Milestone 1 | `unit/test_schema_registry.py` | planned |
+| Python, DVC, uv, and build compatibility declarations | ADR 0008, ADR 0010 | `unit/test_project_metadata.py` | existing |
+
+### Invariant coverage
+
+| Milestone 1 invariant | Test destination |
+|---|---|
+| Every Experiment belongs to exactly one Study | `unit/test_experiment_spec.py` |
+| Every Run binds exact immutable specification revisions | `unit/test_references.py`, `unit/test_runs.py` |
+| Every artifact has exactly one owning backend | `unit/test_project_spec.py`, `unit/test_evidence_records.py` |
+| Every durable record reference carries kind, UUIDv4, schema version, `ar-jcs-v1`, and qualified digest | `unit/test_references.py` |
+| Structured records match the canonical vectors and files hash exact octets | `unit/test_canonicalization.py` |
+| A Run is immutable and does not accumulate evidence | `unit/test_runs.py`, `unit/test_evidence_manifest.py` |
+| A Run evidence snapshot names one Run and finalized evidence only | `unit/test_evidence_manifest.py` |
+| Study completion requires an accepted synthesis | `unit/test_lifecycles.py`, `unit/test_study_synthesis.py` |
+| Attempt success does not imply Run verification | `unit/test_lifecycles.py` |
+| Run verification does not imply Study completion | `unit/test_lifecycles.py` |
+| Retry attempts retain the same frozen scientific inputs | `unit/test_execution_attempts.py`, `unit/test_references.py` |
+| Study acceptance criteria cannot change without a new revision | `unit/test_study_spec.py`, future repository contract tests |
+| Supported schema version 1 is explicit and unsupported versions fail at the versioned model boundary | current model test modules; `unit/test_schema_registry.py` for completeness |
+
+## Shared deterministic values
+
+`domain_test_values.py` is the source of valid, deterministic UUIDv4, slug, UTC
+timestamp, and qualified SHA-256 examples. Existing RunPlan, Run,
+ExecutionAttempt, and ArtifactRef fixtures use those UUIDs so later identifier
+validation can be enabled without obscuring its behavior change with unrelated
+test-data churn.
+
+`conftest.py` exposes the values as the session-scoped `domain_test_values`
+fixture. `unit/test_domain_test_values.py` verifies the examples themselves
+using Python standard-library parsers; it does not claim that the production
+domain constraints are implemented yet.
+
+## Schema-version entry points
+
+The currently implemented versioned models are `ProjectSpec`, `StudySpec`,
+`ExperimentSpec`, `RunPlan`, `Run`, and `ExecutionAttempt`; each accepts only
+`schema_version = 1` and has an unsupported-version test in its owning test
+module. New top-level generated records must establish the same explicit v1
+boundary in the planned module named above. Source-document dispatch before
+model construction belongs to the configuration loader and is not claimed by
+these model tests.

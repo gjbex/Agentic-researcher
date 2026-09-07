@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -20,10 +20,15 @@ from agentic_researcher.domain import (
     TerminationReason,
     validate_attempt_sequence,
 )
+from tests.domain_test_values import DOMAIN_TEST_VALUES
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 SCHEMA_PATH = REPOSITORY_ROOT / "schemas" / "execution-attempt-v1.schema.json"
-STAGED_AT = datetime(2026, 9, 2, 12, 0, tzinfo=UTC)
+RUN_PLAN_IDS = DOMAIN_TEST_VALUES.run_plan_ids
+RUN_IDS = DOMAIN_TEST_VALUES.run_ids
+ATTEMPT_IDS = DOMAIN_TEST_VALUES.attempt_ids
+ARTIFACT_IDS = DOMAIN_TEST_VALUES.artifact_ids
+STAGED_AT = DOMAIN_TEST_VALUES.utc_timestamp
 
 
 @pytest.fixture
@@ -53,8 +58,8 @@ def run() -> Run:
     return Run.model_validate(
         {
             "schema_version": 1,
-            "id": "run-1",
-            "plan_id": "plan-1",
+            "id": RUN_IDS[0],
+            "plan_id": RUN_PLAN_IDS[0],
             "study_spec": {
                 "id": "study-1",
                 "revision": 1,
@@ -139,7 +144,7 @@ def _stage(
     run: Run,
     executor: ExecutorDescriptor,
     *,
-    attempt_id: str = "attempt-1",
+    attempt_id: str = ATTEMPT_IDS[0],
     ordinal: int = 1,
     purpose: str = "initial",
 ) -> ExecutionAttempt:
@@ -214,9 +219,9 @@ def _run_to_success(attempt: ExecutionAttempt) -> ExecutionAttempt:
         idempotency_key=f"{attempt.id}:succeeded",
         exit_status=0,
         artifacts=(
-            _artifact("stdout", "stdout"),
-            _artifact("stderr", "stderr"),
-            _artifact("result", "output"),
+            _artifact(ARTIFACT_IDS["stdout"], "stdout"),
+            _artifact(ARTIFACT_IDS["stderr"], "stderr"),
+            _artifact(ARTIFACT_IDS["result"], "output"),
         ),
     )
 
@@ -334,7 +339,7 @@ def test_attempt_times_must_be_utc(run: Run, executor: ExecutorDescriptor) -> No
 
     with pytest.raises(ValidationError, match="must use UTC"):
         ExecutionAttempt.stage(
-            attempt_id="attempt-1",
+            attempt_id=ATTEMPT_IDS[0],
             run=run,
             ordinal=1,
             purpose="initial",
@@ -352,14 +357,14 @@ def test_retry_sequence_references_same_run_contract(
     retry = _stage(
         run,
         executor,
-        attempt_id="attempt-2",
+        attempt_id=ATTEMPT_IDS[1],
         ordinal=2,
         purpose="retry",
     )
 
     validate_attempt_sequence(run, (failed, retry))
 
-    changed_run = run.model_copy(update={"id": "run-2"})
+    changed_run = run.model_copy(update={"id": RUN_IDS[1]})
     wrong_attempt = _stage(changed_run, executor)
     with pytest.raises(ValueError, match="does not reference"):
         validate_attempt_sequence(run, (wrong_attempt,))
@@ -370,7 +375,7 @@ def test_retry_cannot_follow_success(run: Run, executor: ExecutorDescriptor) -> 
     retry = _stage(
         run,
         executor,
-        attempt_id="attempt-2",
+        attempt_id=ATTEMPT_IDS[1],
         ordinal=2,
         purpose="retry",
     )
