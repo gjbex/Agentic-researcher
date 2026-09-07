@@ -16,9 +16,11 @@ research/studies/finite-difference-convergence/
 
 These files conform to the currently implemented `ProjectSpec`, `StudySpec`,
 and `ExperimentSpec` schemas. They are versioned declarations, not generated
-evidence. Later milestones will add the DVC pipeline, tracked input, and
-executable stages that produce the independently known behavior, scalar
-metrics, and passing and intentionally failing validation cases declared here.
+evidence. Milestone 2 will add the minimal scientific executable and locally
+generated evidence. Milestone 3 will add the DVC repository metadata, tracked
+input, parameter file, and named DVC stages that exercise the independently
+known behavior, scalar metrics, and passing and intentionally failing validation
+cases declared here.
 
 When synthesis is implemented, optional `synthesis.toml` and `synthesis.md`
 files beside `study.toml` will be editable Git-owned drafts. Accepting a draft

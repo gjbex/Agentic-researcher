@@ -289,17 +289,21 @@ Create short architecture decision records for:
 9. TOML configuration, precedence, omission, and round-trip editing policy.
 10. Dependency management and lockfile choice.
 
-Also create the tiny study that will drive every subsequent milestone.
+Also create the declarative tiny-study fixture that will drive every subsequent
+milestone. At Milestone 0 it contains specifications and expected behavior, not
+an executable or generated evidence. It declares:
 
-A suitable fixture is a small deterministic convergence or curve-fitting study
-with:
-
-- one DVC-tracked input;
+- one input intended for DVC ownership and tracking when Milestone 3 begins;
 - two related experiments;
-- several parameterized runs;
+- parameter selections that will produce several Runs;
 - an analytically or independently known expectation;
-- scalar metrics and one plot;
-- one passing and one intentionally failing validation case.
+- expected scalar metrics and one plot; and
+- one validation case expected to pass and one expected to fail.
+
+Milestone 2 adds the minimal scientific executable and locally generated
+evidence. Milestone 3 adds the DVC repository metadata, tracked input, parameter
+file, and executable DVC stages. Neither implementation is a Milestone 0 exit
+condition.
 
 ### Exit criteria
 
@@ -431,6 +435,9 @@ the required capability before launching the process.
 ## Milestone 3: DVC adapter
 
 Build a narrow `DvcAdapter` around documented DVC interfaces.
+
+Add the tiny study's DVC repository metadata, tracked input, parameter file,
+and named executable stages as the concrete adapter fixture for this milestone.
 
 The adapter must preserve DVC's native format boundary: `dvc.yaml` remains
 YAML, while parameters may live in `params.toml`. The framework should not
