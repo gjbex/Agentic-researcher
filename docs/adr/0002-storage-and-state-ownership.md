@@ -18,7 +18,7 @@ different artifact-store adapter. Local indexes, work directories, and caches
 must remain disposable without making scientific evidence disposable.
 
 This decision assigns authoritative ownership and defines the transition from
-active runtime state to a finalized evidence bundle. It does not decide how
+active runtime state to finalized evidence records and manifests. It does not decide how
 long evidence is retained, when it may be promoted or deleted, or how paths and
 symlinks are resolved; those are separate decisions.
 
@@ -48,12 +48,12 @@ one owner.
 
 | Data class | Authoritative owner | Repository representation |
 |---|---|---|
-| Source code, `ProjectSpec`, `StudySpec`, `ExperimentSpec`, policy configuration, rationale, and synthesis narrative | Git | Tracked source, TOML, and Markdown |
+| Source code, `ProjectSpec`, `StudySpec`, `ExperimentSpec`, policy configuration, rationale, synthesis drafts, and synthesis narrative | Git | Tracked source, TOML, and Markdown |
 | Generated JSON Schemas that define public interfaces | Git | Tracked schema files with a deterministic regeneration command |
 | DVC pipeline and pointer metadata | Git | Tracked `dvc.yaml`, `dvc.lock`, parameter files, and `.dvc` files |
 | Large or changing input data | Configured durable artifact backend, DVC by default | Content identity and DVC or backend pointer metadata |
 | Generated scientific outputs, metrics, and plots | Configured durable artifact backend, DVC by default | Materialized under `results/` or another declared project path and referenced by digest |
-| Frozen runs, terminal attempt histories, observations, validation results, and comparison records | Finalized run bundle in a configured durable artifact backend | JSON manifests and JSONL event histories, normally in a DVC-managed run bundle |
+| Frozen Runs, finalized attempt records and event histories, observations, validation results, comparisons, `RunEvidenceManifest` snapshots, accepted `StudySynthesis` records, promotions, and retention records | Configured durable artifact backend | Immutable JSON records and JSONL event histories, normally referenced from DVC-managed evidence storage |
 | Active attempt journals, locks, temporary files, and work directories | Framework runtime store | Ignored files below `.research/`; recoverable but not durable evidence |
 | Local query indexes, including a future SQLite index | Framework runtime cache | Ignored files below `.research/`; always rebuildable |
 | Credentials and machine-specific secrets | External credential or site-configuration mechanism | Never committed or embedded in manifests; project files contain references only |
@@ -69,13 +69,14 @@ records the identities and versions of data and generated evidence. Therefore:
 
 - DVC metadata is committed to Git, while DVC-managed payloads and its cache are
   not;
-- root-level `results/` contains materialized DVC-managed outputs and run
-  bundles and is not ordinary Git content;
+- root-level `results/` contains materialized DVC-managed outputs and evidence
+  manifests and is not ordinary Git content;
 - `data/` may contain DVC-managed inputs or deliberately small Git-owned
   fixtures, but each path must have unambiguous ownership;
 - `.research/`, `.dvc/cache/`, and `.dvc/tmp/` are ignored local state;
-- a DVC experiment revision is recorded as an external identity of a framework
-  `Run`; it does not replace the framework's scientific contract; and
+- a DVC experiment revision is recorded as an external identity of the
+  framework `ExecutionAttempt` that produced or resolved it; it replaces neither
+  the attempt identity nor the Run's scientific contract; and
 - metrics, plots, and large artifacts already owned by DVC are referenced by
   other integrations rather than uploaded again.
 
@@ -106,10 +107,14 @@ Failed and cancelled attempts are included in the history even when a later
 attempt succeeds. A finalization failure leaves recovery state in place and is
 reported as a storage failure; it must not be presented as durable evidence.
 
-Run finalization separately seals an immutable run bundle containing the frozen
-`Run` and references to its finalized attempts, observations, validation
-results, and provenance. A later reproduction or evidence update creates a new
-bundle linked to its predecessor rather than rewriting a finalized bundle.
+A citable Run-evidence snapshot is finalized as an immutable
+`RunEvidenceManifest` containing the exact Run reference and exact references to
+its included finalized attempts, observations, validation results, comparisons,
+and artifacts. Each exact attempt reference transitively binds its finalized
+event history and provenance. Later finalization or evidence creates a new
+manifest linked to its predecessor rather than rewriting the Run or an earlier
+manifest. A separately requested reproduction is a new linked Run even when its
+resolved scientific values equal the original, as specified by ADR 0001.
 
 Finalized records refer to large artifacts by content identity rather than
 embedding them. Append-only event history is retained as history; a derived
@@ -144,7 +149,7 @@ copy or overwrite evidence to make the systems agree.
 - Optional tracking systems must reference existing content or be deliberately
   selected as the owner, which avoids accidental duplicate storage.
 - Implementations need recovery handling for the interval between terminal
-  execution and durable bundle registration.
+  execution and durable evidence registration.
 
 The following remain deferred:
 

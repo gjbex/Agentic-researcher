@@ -1,30 +1,35 @@
 # Agentic Researcher
 
-Agentic Researcher is a proposed MCP tool and skill set for designing,
+Agentic Researcher is an MCP tool and skill-set project for designing,
 executing, validating, comparing, and reproducing computational studies. It is
 intended to support direct researcher workflows and bounded autonomous use.
 
 The project is in its domain-model milestone. Versioned `ProjectSpec`,
-`StudySpec`, `ExperimentSpec`, `RunPlan`, immutable `Run`, and append-only
-`ExecutionAttempt` models and schemas are implemented; there is no usable CLI,
-MCP server, executor, or DVC integration yet.
+`StudySpec`, `ExperimentSpec`, `RunPlan`, immutable `Run`, and
+`ExecutionAttempt` models and schemas, including append-only attempt event
+history, are implemented; there is no usable CLI, MCP server, executor, or DVC
+integration yet.
 
 ## Design documents
 
-- [INTENT.md](INTENT.md) defines the proposed architecture and feature set.
+- [The ADR index](docs/adr/README.md) lists the accepted architectural
+  decisions.
+- [INTENT.md](INTENT.md) summarizes the architecture and feature set.
 - [PLAN.md](PLAN.md) defines the implementation milestones and their exit
   criteria.
 
 ## Development setup
 
-The project uses Python 3.11 or newer and `uv` as its primary environment and
-dependency manager.
+The architecture targets CPython 3.11 through 3.14 and uses `uv` as its sole
+repository Python environment and dependency manager. Until the compatibility
+metadata work in ADR 0008 is implemented, Python 3.11 is the reference local
+environment.
 
 ```bash
-uv sync
-uv run pytest
-uv run ruff check .
-uv run ruff format --check .
+uv sync --locked
+uv run --locked pytest
+uv run --locked ruff check .
+uv run --locked ruff format --check .
 ```
 
 The committed `uv.lock` records the initial development environment. DVC and
@@ -43,13 +48,20 @@ implementation milestones begin.
 - `src/agentic_researcher/validation/` evaluates declared evidence checks.
 - `src/agentic_researcher/policy/` enforces approval and resource policy.
 - `tests/` contains tests against the installed package.
-- `examples/` contains small, runnable research fixtures.
-- `schemas/` will contain generated, reviewable schemas.
+- `examples/` contains small versioned research fixtures that become runnable
+  as their execution milestones are implemented.
+- `schemas/` contains generated, reviewable schemas for implemented models.
 - `skills/` will contain researcher-facing workflow skills.
 
 Generated runtime state belongs under `.research/` and generated root-level
 results under `results/`; both are ignored. Large inputs and durable results
 will be managed through DVC once that adapter is implemented.
+
+Human-authored Project configuration starts at root-level `project.toml`, with
+Study and Experiment declarations below `research/studies/<study-id>/`.
+Editable rationale and synthesis drafts remain in Git. Accepted syntheses,
+finalized attempts, and `RunEvidenceManifest` snapshots are immutable generated
+evidence owned by the configured durable backend.
 
 ## License
 

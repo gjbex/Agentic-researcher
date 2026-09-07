@@ -105,10 +105,12 @@ Application services represent expected failures as a transport-neutral
     "correlation_id": "01993e8e-7f10-7abc-8def-0123456789ab",
     "related": {
       "project_spec": {
-        "project_uid": "01993e8e-7f10-7abc-8def-0123456789ab",
+        "kind": "project-spec",
+        "project_uid": "00000000-0000-4000-8000-000000000000",
         "revision": 1,
         "schema_version": 1,
-        "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+        "canonicalization": "ar-jcs-v1",
+        "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
       }
     },
     "details": {

@@ -1,6 +1,6 @@
 # ADR 0005: Promotion, retention, and deletion
 
-- Status: approved
+- Status: accepted
 - Date: 2026-09-04
 
 ## Context
@@ -15,8 +15,8 @@ destroy the basis of a scientific conclusion.
 
 The existing decisions establish several constraints:
 
-- finalization seals immutable attempt records and run bundles in their
-  configured durable owner;
+- finalization seals immutable attempt records and `RunEvidenceManifest`
+  snapshots in their configured durable owner;
 - a run may have several attempts, but only one attempt may supply its promoted
   evidence;
 - promotion is distinct from process success, validation, study synthesis, and
@@ -49,9 +49,10 @@ The framework uses the following terms:
   Every attempt is finalized where possible, including failed and cancelled
   attempts. Finalization is required for audit and recovery; it is not a
   judgment that the result deserves long-term scientific use.
-- **Promotion** selects one finalized attempt of a run and protects the exact
-  run bundle and evidence needed to interpret and reproduce that result.
-  Promotion is an append-only scientific curation decision.
+- **Promotion** selects one finalized attempt of a Run and one exact
+  `RunEvidenceManifest`, then protects the referenced evidence needed to
+  interpret and reproduce that result. Promotion is an append-only scientific
+  curation decision.
 - **Sharing or publication** transfers or exposes an exact promoted record to
   another party or system. A result can be promoted without being public, and
   publication does not replace a promotion record.
@@ -74,21 +75,24 @@ successful scientific result.
 
 ### Promotion eligibility and selected evidence
 
-Promotion applies to one exact immutable `Run`, not to a mutable experiment
-name, workspace, branch tip, `latest` alias, or current file path. A promotion
-request must identify exactly one finalized `ExecutionAttempt` as the source
-attempt for that run. Once a source attempt has been promoted, another attempt
-cannot silently replace it. A later preference is recorded as a new curation
-decision that supersedes the earlier decision while preserving both histories.
+Promotion applies to one exact immutable `Run` and one exact
+`RunEvidenceManifest`, not to a mutable experiment name, workspace, branch tip,
+`latest` alias, or current file path. A promotion request must identify exactly
+one finalized `ExecutionAttempt` contained in that manifest as the source
+attempt for the Run. Once a source attempt has been promoted, another attempt or
+later evidence manifest cannot silently replace it. A later preference is
+recorded as a new curation decision that supersedes the earlier decision while
+preserving both histories.
 
 Before promotion, the application service must verify that:
 
-1. the Run is `VERIFIED`, the selected attempt is `SUCCEEDED`, and both are
-   durably finalized;
+1. the Run is `VERIFIED`, the selected attempt is `SUCCEEDED`, and the attempt
+   and selected `RunEvidenceManifest` are durably finalized;
 2. the exact ProjectSpec, StudySpec, and ExperimentSpec references resolve and
    their canonical digests match;
-3. the attempt belongs to the Run and every declared observation, validation
-   result, and artifact reference is internally consistent;
+3. the manifest names the exact Run, contains the selected attempt, and every
+   included observation, validation result, comparison, event history, and
+   artifact reference is internally consistent;
 4. all validation checks required by the frozen Run were evaluated and
    recorded, including an explicit reason for any `unavailable` outcome;
 5. every protected payload is present in its declared durable backend and
@@ -105,7 +109,8 @@ unfavorable evidence.
 Promotion creates an immutable record containing at least:
 
 - a generated promotion identifier and schema version;
-- the exact Run and selected-attempt references;
+- the exact Run, selected `RunEvidenceManifest`, and selected-attempt
+  references;
 - the promoting actor, UTC timestamp, rationale, and intended evidential use;
 - the validation summary without replacing the underlying detailed results;
 - the exact protected record and artifact set;
@@ -128,13 +133,14 @@ Each promotion creates a **retention root**. The protected evidence closure of
 that root contains:
 
 - the promotion record;
-- the frozen Run and selected finalized attempt, including their event history;
+- the frozen Run, selected `RunEvidenceManifest`, and selected finalized
+  attempt, including its event history;
 - the exact specification revisions and policy decision needed to interpret
   them;
 - recorded observations, validation results, comparison inputs used in the
   promotion decision, and provenance;
-- all inputs and produced artifacts referenced by the selected attempt's
-  finalized bundle, including logs and diagnostics; and
+- all inputs and produced artifacts referenced by the selected attempt and
+  manifest, including logs and diagnostics; and
 - every manifest, directory object, or other content-addressed object needed
   to resolve those records and artifacts.
 
@@ -144,11 +150,14 @@ regenerable or supplementary payloads, but the first release must not infer
 that an artifact is dispensable from its filename, media type, size, or DVC
 role.
 
-Additional retention roots are created by an accepted StudySynthesis, a
-published or exported evidence manifest, an archive receipt, an active hold,
-or a declared durable comparison baseline. Such a record protects the
-transitive closure of the exact references it designates. References in prose,
-mutable aliases, and derived query indexes are not retention roots.
+Additional retention roots are created by an accepted `StudySynthesis`, a
+published or exported evidence manifest, an archive receipt, an active hold, or
+a declared durable comparison baseline. An accepted synthesis names exact
+`StudySpec`, Run, `RunEvidenceManifest`, selected-attempt, claim-member, and
+other evidence references for every inclusion or exclusion. Such a record
+protects the transitive closure of the exact references it designates.
+References in prose, mutable aliases, draft synthesis files, and derived query
+indexes are not retention roots.
 
 The application computes this closure from authoritative records. Backend
 refs, tags, indexes, and inventories are checked against the result but do not

@@ -63,10 +63,10 @@ The framework recognizes four classes of configuration:
 
 | Class | Examples | Authority and lifetime |
 |---|---|---|
-| Portable declarations | Project policy and defaults, Study defaults, Experiment design and values | Human-authored TOML owned by Git and revisioned under ADR 0004 |
+| Portable declarations | Project policy and defaults, Study defaults, Experiment design and values, and synthesis drafts | Human-authored TOML owned by Git; specifications are revisioned under ADR 0004 |
 | Site configuration | External-root and scratch bindings, executable locations, credential-provider references, site ceilings | Trusted local bootstrap input; never part of portable scientific identity |
 | Run request | Parameter selections, seeds, and permitted resource or environment overrides | Typed application request, validated once and consumed when a Run is frozen |
-| Resolved records | Frozen Run, value origins, capability report, attempt bindings | Generated JSON or JSONL owned and finalized under ADR 0002 |
+| Resolved records | Frozen Run, value origins, capability report, attempt bindings, evidence manifests, and accepted syntheses | Generated JSON or JSONL owned and finalized under ADR 0002 |
 
 These classes are parsed and validated separately. The loader does not combine
 all TOML and environment values into an untyped tree. Portable declarations
@@ -101,8 +101,18 @@ research/
 identifiers and revisions. A directory or filename is not identity, but the
 conventional path segment must match the contained identifier so a misplaced
 or copied file fails repository validation instead of creating a surprising
-alias. `synthesis.toml` is included here as a versioned structured study
-artifact; it does not participate in Run-value inheritance.
+alias.
+
+`synthesis.toml` is an optional human-authored `StudySynthesisDraft`, and
+`synthesis.md` is its narrative companion. Git versions those source files, but
+the draft is not a specification revision, accepted scientific evidence, or a
+retention root. Accepting a synthesis resolves every included and excluded
+result to the exact references required by ADR 0004 and emits an immutable JSON
+`StudySynthesis` with an automatically assigned UUIDv4, schema version, and
+canonical digest in its configured durable owner. Correcting or replacing an
+accepted synthesis creates a new record with an exact `supersedes` reference;
+it never rewrites either record. Neither synthesis source participates in
+Run-value inheritance.
 
 Project discovery starts from an explicit application bootstrap path or the
 current directory and walks upward for the nearest regular `project.toml`.
@@ -299,8 +309,52 @@ Site configuration is validated and pinned at bootstrap. Its canonical
 redacted digest, schema version, profile identifier, selected Project section,
 and non-secret binding identities are retained with planning provenance. The
 physical bindings actually used are recorded on the ExecutionAttempt under ADR
-0006. A changed site file or changed physical binding invalidates prior
-admission and requires revalidation; it does not mutate an already frozen Run.
+0006. A changed relevant site value or changed physical binding invalidates
+prior admission and requires revalidation; it does not mutate an already frozen
+Run.
+
+The redacted site digest uses the normative `site-provenance-v1` projection and
+then the `ar-jcs-v1` canonicalization and SHA-256 procedure from ADR 0004. Given
+one validated SiteProfile and the current `project_uid`, the projection is
+an object with exactly these members (representative values shown):
+
+```json
+{
+  "schema_version": 1,
+  "profile_id": "local-hpc",
+  "project_uid": "00000000-0000-4000-8000-000000000000",
+  "global": {},
+  "project": {},
+  "redacted_fields": []
+}
+```
+
+`schema_version` and `profile_id` come from the validated profile.
+`project_uid` is the exact current Project namespace. `global` contains every
+validated site-wide binding and constraint field other than the identity and
+`projects` fields, with schema defaults materialized. `project` contains the
+complete validated subtree for that `project_uid`, again with defaults
+materialized, or an empty object when the profile has no section for that
+Project. Other Projects' sections, the site file path, TOML presentation, and
+environment or secret lookup results are excluded.
+
+The first-release SiteProfile schema accepts credential-provider kinds and
+non-secret lookup references, but never secret values. Consequently those
+provider and reference fields are included in `global` or `project`, while
+`redacted_fields` is always an empty array. Encountering secret material in the
+source is a validation error rather than an instruction to hash a replacement
+value. Supporting source fields whose values must be redacted would require a
+new SiteProfile schema and canonicalization projection that defines their JSON
+Pointer entries and replacement rules. With no selected site file, provenance
+records `site_profile = null` and no site digest; it does not hash an invented
+empty profile.
+
+The `site-provenance-v1` fixture in
+[`fixtures/canonical-digest-v1.json`](fixtures/canonical-digest-v1.json) is
+normative. Credential values obtained at runtime never enter its input.
+Planning provenance stores `projection = "site-provenance-v1"`,
+`canonicalization = "ar-jcs-v1"`, and the algorithm-qualified digest so a
+future projection cannot be mistaken for this one.
 
 ### Record the complete resolution without recording secrets
 
@@ -454,8 +508,7 @@ The following remain deferred:
   which belongs to ADR 0010;
 - distribution, signing, and trust roots for centrally managed site profiles;
 - system-wide and per-user site-file layering or multiple active site profiles;
-- a general secret-store API, credential refresh, and redacted-value digest
-  policy;
+- a general secret-store API and credential refresh;
 - executable allowlists and `PATH` resolution;
 - independently revisioned Project policy files;
 - remote configuration imports and organization-wide default services;

@@ -375,8 +375,10 @@ this lockfile policy.
 For every framework validation, integration, release, or deployed service
 environment retained as evidence, the record includes at least:
 
-- the SHA-256 digest and uv format revision of `uv.lock`;
-- the canonical digest of dependency-relevant `pyproject.toml` content;
+- the raw-octet SHA-256 digest and uv format revision of `uv.lock`;
+- the `dependency-declaration-v1` canonical digest of dependency-relevant
+  `pyproject.toml` content, including its projection and canonicalization
+  identifiers;
 - the exact uv and Python implementations and versions;
 - the selected dependency groups and package extras;
 - whether synchronization was locked or frozen and exact or inexact;
@@ -385,9 +387,63 @@ environment retained as evidence, the record includes at least:
 - the operating system, architecture, and material external library facts not
   captured by the Python resolution.
 
+The `uv.lock` digest is SHA-256 over the file's exact stored octets, including
+its line endings and whether it has a final newline. It is represented as
+`sha256:<64 lowercase hexadecimal characters>`. The lock is not parsed,
+reformatted, newline-normalized, or passed through JSON canonicalization before
+hashing.
+
+The dependency declaration digest uses the normative
+`dependency-declaration-v1` projection followed by the `ar-jcs-v1` procedure in
+ADR 0004. The input is `pyproject.toml` parsed as TOML 1.0 and validated for the
+first-release project contract. The projection has exactly these four members
+(representative values shown):
+
+```json
+{
+  "build-system": {},
+  "project": {},
+  "dependency-groups": {},
+  "tool": {"uv": {}}
+}
+```
+
+- `build-system` is the complete parsed `[build-system]` table, or `null` if it
+  is absent.
+- `project` contains only the present `name`, `version`, `dynamic`,
+  `requires-python`, `dependencies`, and `optional-dependencies` fields from
+  `[project]`. Other project metadata does not enter this projection. The first
+  release rejects dynamic `dependencies` or `optional-dependencies`, because
+  their values would not be present to hash.
+- `dependency-groups` is the complete parsed `[dependency-groups]` table, or an
+  empty object if it is absent.
+- `tool.uv` is the complete parsed `[tool.uv]` subtree, including sources,
+  indexes, workspace settings, constraints, overrides, conflicts, environments,
+  and every other uv setting accepted by that schema version, or an empty object
+  if it is absent. Using the whole validated subtree is deliberately
+  conservative: changing any uv project policy changes the declaration digest.
+
+TOML comments, table and key order, quoting style, and insignificant source
+whitespace are absent after parsing. Strings inside dependency declarations and
+the order of array elements are not semantically rewritten or sorted; their
+parsed values enter the projection exactly. Unsupported TOML scalar types in a
+projected field are rejected under `ar-jcs-v1`. Adding another source section
+whose contents can affect dependency resolution requires a new projection
+version rather than an implicit expansion of `dependency-declaration-v1`.
+
+The `dependency-declaration-v1` and `raw-file-bytes` entries in
+[`fixtures/canonical-digest-v1.json`](fixtures/canonical-digest-v1.json) are
+normative contract vectors. Environment provenance stores
+`projection = "dependency-declaration-v1"`,
+`canonicalization = "ar-jcs-v1"`, and the algorithm-qualified declaration
+digest. The raw lock digest has no projection or canonicalization identifier.
+
 The complete installed-distribution inventory may be stored as a referenced
 environment manifest rather than repeated inline. Its digest and owning
-artifact reference are retained with the validation or Run provenance.
+artifact reference are retained with the validation or Run provenance. When
+the inventory is a framework JSON record, its record digest uses `ar-jcs-v1`;
+when it is an opaque artifact, its content digest covers its exact stored
+octets.
 
 A framework Run records the control-plane lock digest and actual framework
 environment. A DVC-backed Run separately records ADR 0008's DVC executable and
@@ -416,8 +472,11 @@ CI and release checks cover:
   smoke tests;
 - generated schema and lock freshness;
 - rejection or deliberate handling of incompatible groups and unavailable
-  artifacts; and
-- capture and redaction of environment provenance.
+  artifacts;
+- capture and redaction of environment provenance; and
+- canonical dependency-projection and raw-lock digest fixtures, including
+  sensitivity to dependency arrays, uv settings, line endings, and final
+  newlines.
 
 At least one CI job builds from an empty package cache or otherwise proves that
 the environment does not rely on undeclared local installations. Offline or

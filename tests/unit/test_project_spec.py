@@ -21,8 +21,9 @@ from agentic_researcher.domain import (
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 TINY_STUDY_ROOT = REPOSITORY_ROOT / "examples" / "tiny-study"
 PROJECT_PATH = TINY_STUDY_ROOT / "project.toml"
-STUDY_PATH = TINY_STUDY_ROOT / "study.toml"
-EXPERIMENT_PATHS = tuple(sorted((TINY_STUDY_ROOT / "experiments").glob("*.toml")))
+STUDY_ROOT = TINY_STUDY_ROOT / "research" / "studies" / "finite-difference-convergence"
+STUDY_PATH = STUDY_ROOT / "study.toml"
+EXPERIMENT_PATHS = tuple(sorted((STUDY_ROOT / "experiments").glob("*.toml")))
 SCHEMA_PATH = REPOSITORY_ROOT / "schemas" / "project-spec-v1.schema.json"
 
 

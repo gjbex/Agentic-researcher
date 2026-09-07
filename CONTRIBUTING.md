@@ -1,17 +1,18 @@
 # Contributing
 
-This repository is in its initial design and scaffold phase. Changes should
-follow the milestones and boundaries in [PLAN.md](PLAN.md).
+This repository is implementing its domain-model milestone. Changes should
+follow the accepted decisions under `docs/adr/` and the milestones and
+boundaries in [PLAN.md](PLAN.md).
 
 ## Development workflow
 
 Create or synchronize the project environment and run the local checks with:
 
 ```bash
-uv sync
-uv run pytest
-uv run ruff check .
-uv run ruff format --check .
+uv sync --locked
+uv run --locked pytest
+uv run --locked ruff check .
+uv run --locked ruff format --check .
 ```
 
 Use the installed package rather than adding `src/` to `PYTHONPATH` in normal
@@ -28,19 +29,23 @@ application and domain packages.
   machine-specific configuration.
 - Do not add an adapter dependency until the adapter has a concrete use and
   contract tests.
+- Invoke DVC through documented CLI argument arrays rather than importing its
+  private Python API.
 - Record significant architectural choices under `docs/adr/`.
 
 ## Configuration and generated records
 
-- Use the TOML 1.0 subset for human-authored framework configuration.
+- Use TOML 1.0 for human-authored framework configuration. Keep Project policy
+  inside the root `project.toml`; do not introduce a separate `policy.toml`.
 - Use Markdown for scientific rationale and narrative synthesis.
 - Use JSON and JSONL for immutable generated records and events.
 - Retain YAML only where an integrated tool requires it, initially `dvc.yaml`.
 - Reject unknown configuration keys rather than silently ignoring them.
+- Use `ar-jcs-v1` for structured-record digests and raw-octet SHA-256 for files
+  and artifact payloads.
 
 ## Pull requests
 
 Keep pull requests single-purpose. State the relevant milestone, the validation
 performed, and any scientific, environmental, or integration behavior that was
 not tested.
-

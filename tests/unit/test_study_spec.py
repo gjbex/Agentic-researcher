@@ -13,7 +13,15 @@ from pydantic import ValidationError
 from agentic_researcher.domain import StudySpec
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
-STUDY_PATH = REPOSITORY_ROOT / "examples" / "tiny-study" / "study.toml"
+STUDY_PATH = (
+    REPOSITORY_ROOT
+    / "examples"
+    / "tiny-study"
+    / "research"
+    / "studies"
+    / "finite-difference-convergence"
+    / "study.toml"
+)
 SCHEMA_PATH = REPOSITORY_ROOT / "schemas" / "study-spec-v1.schema.json"
 
 

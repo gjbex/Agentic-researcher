@@ -1,0 +1,95 @@
+{
+  "profile": "ar-jcs-v1",
+  "digest_algorithm": "sha256",
+  "vectors": [
+    {
+      "name": "base-model-types",
+      "projected_value": {
+        "values": [-0.0, 0.002, "é", "\n"],
+        "timestamp": "2026-09-07T12:34:56.123456Z",
+        "schema_version": 1,
+        "kind": "canonicalization-test"
+      },
+      "canonical_utf8": "{\"kind\":\"canonicalization-test\",\"schema_version\":1,\"timestamp\":\"2026-09-07T12:34:56.123456Z\",\"values\":[0,0.002,\"é\",\"\\n\"]}",
+      "digest": "sha256:46ad3b53714545c6a86652085d1d49b9e8e9e830d8c1f26674a0c5306826082c"
+    },
+    {
+      "name": "site-provenance-v1",
+      "projected_value": {
+        "schema_version": 1,
+        "profile_id": "local-hpc",
+        "project_uid": "00000000-0000-4000-8000-000000000000",
+        "global": {},
+        "project": {
+          "external_data_roots": {
+            "reference-data": {
+              "path": "/research/shared/reference-data"
+            }
+          },
+          "scratch_roots": {
+            "large-checkpoints": {
+              "path": "/scratch/research-runs",
+              "maximum_retention_hours": 72
+            }
+          },
+          "credentials": {
+            "dvc-remote": {
+              "provider": "environment",
+              "variable": "DVC_REMOTE_TOKEN"
+            }
+          }
+        },
+        "redacted_fields": []
+      },
+      "canonical_utf8": "{\"global\":{},\"profile_id\":\"local-hpc\",\"project\":{\"credentials\":{\"dvc-remote\":{\"provider\":\"environment\",\"variable\":\"DVC_REMOTE_TOKEN\"}},\"external_data_roots\":{\"reference-data\":{\"path\":\"/research/shared/reference-data\"}},\"scratch_roots\":{\"large-checkpoints\":{\"maximum_retention_hours\":72,\"path\":\"/scratch/research-runs\"}}},\"project_uid\":\"00000000-0000-4000-8000-000000000000\",\"redacted_fields\":[],\"schema_version\":1}",
+      "digest": "sha256:208a363337580120f8478bafd5870c737a06add2b6cb89849ec854c71670a172"
+    },
+    {
+      "name": "unicode-member-order",
+      "projected_value": {
+        "€": "Euro Sign",
+        "\r": "Carriage Return",
+        "דּ": "Hebrew Letter Dalet With Dagesh",
+        "1": "One",
+        "😀": "Emoji: Grinning Face",
+        "\u0080": "Control",
+        "ö": "Latin Small Letter O With Diaeresis"
+      },
+      "canonical_utf8": "{\"\\r\":\"Carriage Return\",\"1\":\"One\",\"\u0080\":\"Control\",\"ö\":\"Latin Small Letter O With Diaeresis\",\"€\":\"Euro Sign\",\"😀\":\"Emoji: Grinning Face\",\"דּ\":\"Hebrew Letter Dalet With Dagesh\"}",
+      "digest": "sha256:5e321556d22018a9656991a9e94f77ec175fa193e52a2429d312f8419ec8b08c"
+    },
+    {
+      "name": "dependency-declaration-v1",
+      "projected_value": {
+        "project": {
+          "version": "0.1.0",
+          "name": "agentic-researcher",
+          "requires-python": ">=3.11",
+          "dependencies": ["pydantic>=2.12,<3"],
+          "optional-dependencies": {
+            "mcp": ["mcp>=1,<2"]
+          }
+        },
+        "build-system": {
+          "requires": ["uv_build==0.12.9"],
+          "build-backend": "uv_build"
+        },
+        "dependency-groups": {
+          "dev": ["pytest>=9,<10", "ruff>=0.14,<0.15"]
+        },
+        "tool": {
+          "uv": {
+            "required-version": "==0.12.9"
+          }
+        }
+      },
+      "canonical_utf8": "{\"build-system\":{\"build-backend\":\"uv_build\",\"requires\":[\"uv_build==0.12.9\"]},\"dependency-groups\":{\"dev\":[\"pytest>=9,<10\",\"ruff>=0.14,<0.15\"]},\"project\":{\"dependencies\":[\"pydantic>=2.12,<3\"],\"name\":\"agentic-researcher\",\"optional-dependencies\":{\"mcp\":[\"mcp>=1,<2\"]},\"requires-python\":\">=3.11\",\"version\":\"0.1.0\"},\"tool\":{\"uv\":{\"required-version\":\"==0.12.9\"}}}",
+      "digest": "sha256:652e510eefe32c9ff9836f909de139b1680d18a60636ff32ce04393e030c0f1c"
+    },
+    {
+      "name": "raw-file-bytes",
+      "raw_utf8": "version = 1\n",
+      "digest": "sha256:dbab12665d98aef021ba64953c61b0ed8a908cfb56a1c01e2fcb4b052b71a2a1"
+    }
+  ]
+}

@@ -98,6 +98,6 @@ criteria = [
 [completion]
 required_claim_ids = ["second-order", "invalid-result-detected"]
 criteria = [
-  "A StudySynthesis names the exact included run revisions",
+  "A StudySynthesis names exact Runs, RunEvidenceManifests, and selected finalized attempts",
   "The synthesis reports supporting, conflicting, missing, and excluded evidence",
 ]

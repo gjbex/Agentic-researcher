@@ -28,16 +28,16 @@ sections:
 - [ADR 0003: DVC stage references and direct execution](0003-dvc-stage-and-direct-execution.md)
   — accepted
 - [ADR 0004: Identifiers, revisions, and exact references](0004-identifiers-and-revisions.md)
-  — proposed
+  — accepted
 - [ADR 0005: Promotion, retention, and deletion](0005-promotion-retention-and-deletion.md)
-  — proposed
+  — accepted
 - [ADR 0006: Path confinement and symlink handling](0006-path-confinement-and-symlinks.md)
-  — proposed
+  — accepted
 - [ADR 0007: Error taxonomy and interface semantics](0007-error-taxonomy-and-interface-semantics.md)
-  — proposed
+  — accepted
 - [ADR 0008: Python and DVC compatibility policy](0008-python-and-dvc-compatibility.md)
-  — proposed
+  — accepted
 - [ADR 0009: TOML configuration resolution and editing](0009-toml-configuration-and-editing.md)
-  — proposed
+  — accepted
 - [ADR 0010: Dependency management and lockfile policy](0010-dependency-management-and-locking.md)
-  — proposed
+  — accepted

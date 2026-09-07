@@ -1,7 +1,7 @@
 # Intent: Agentic Computational Experiment Framework
 
-- Status: proposal
-- Last updated: 2026-09-02
+- Status: active architectural summary
+- Last updated: 2026-09-07
 
 ## Purpose
 
@@ -10,8 +10,8 @@ design, execute, compare, validate, and reproduce computational experiments.
 It should support both interactive use by a researcher and bounded autonomous
 operation by an agent.
 
-The framework should build on established tools instead of replacing them.
-Git and DVC are the proposed default foundation for versioned code, data,
+The framework builds on established tools instead of replacing them. Git and
+DVC are the default foundation for versioned code, data,
 parameters, metrics, artifacts, and reproducible pipeline stages. Other systems,
 including MLflow, workflow engines, schedulers, object stores, and research
 archives, should be available through optional adapters when their capabilities
@@ -51,8 +51,8 @@ the only implementation of any experiment-management behavior.
 - Expose narrow, typed, auditable MCP operations instead of arbitrary shell
   access.
 - Make interactive and autonomous runs follow the same explicit lifecycle.
-- Permit safe automation through resource limits, approval policies, and
-  immutable evidence records.
+- Permit safe automation through policy admission, explicit enforcement
+  capabilities, approval policies, and immutable evidence records.
 - Avoid duplicate artifact storage and competing sources of truth.
 - Remain useful outside machine learning.
 
@@ -83,17 +83,21 @@ A versioned `ExperimentSpec` describes one designed test or comparison within a
 study. It contains its hypothesis, inputs, variables, execution request,
 expected outputs, and validation criteria.
 
-### One immutable run record
+### One immutable Run contract
 
-A `Run` records what actually happened after defaults and references have been
-resolved. It must not be silently rewritten after execution. Corrections or
-additional analyses should create linked records.
+A `Run` records the exact execution intent after defaults and references have
+been resolved. What happened belongs to finalized `ExecutionAttempt` and
+evidence records. Neither the Run nor an earlier evidence record is silently
+rewritten; corrections and later evidence create linked immutable records.
 
 ### Existing systems keep clear ownership
 
-DVC should normally own versioned datasets, large artifacts, parameters,
-metrics, plots, experiment revisions, and data-aware pipeline stages. The
-framework should reference DVC identities rather than duplicating DVC state.
+DVC should normally manage versioned datasets, large generated artifacts,
+metrics, plots, and data-aware pipeline execution. Git owns the tracked DVC
+pipeline, lock, pointer, and parameter files that declare those operations. A
+DVC experiment revision is an external identity of the `ExecutionAttempt` that
+produced it. The framework references those DVC identities rather than
+duplicating DVC state.
 
 ### Capabilities, not product-shaped layers
 
@@ -105,17 +109,26 @@ implement most of them.
 ### Skills guide; tools enforce
 
 Skills contain research workflows and domain-aware guidance. Deterministic
-application services enforce schemas, lifecycle transitions, path boundaries,
-resource policies, and provenance capture. A safety or provenance requirement
-must never exist only as natural-language skill instructions.
+application services enforce schemas, lifecycle transitions,
+framework-mediated path boundaries, resource-policy admission, and provenance
+capture. Executor capabilities determine which process and resource limits are
+enforced at runtime. A safety or provenance requirement must never exist only
+as natural-language skill instructions.
 
 ### Evidence is part of the result
 
 A successful process exit is not sufficient evidence of a successful
 experiment. Declared scientific checks, their outcomes, and their limitations
-belong in the durable run record.
+belong in durable validation and evidence records.
 
-## Proposed architecture
+Structured specifications and generated evidence records use the normative
+`ar-jcs-v1` profile: a schema-defined projection serialized with RFC 8785 JCS
+and digested with SHA-256. Exact references record both the profile and the
+algorithm-qualified digest. Opaque files and artifact payloads are instead
+digested over their exact stored octets; neither convention implies scientific
+correctness or authenticity.
+
+## Architecture
 
 ```text
  Researcher / Notebook / IDE / Autonomous Agent
@@ -157,14 +170,15 @@ adapters over the same use cases.
 
 | Concern | Default system of record |
 |---|---|
-| Source code, study specifications, and experiment specifications | Git |
-| Large or changing inputs and outputs | DVC remote and cache |
+| Source code, Project/Study/Experiment specifications, policy, and synthesis drafts | Git |
+| DVC pipeline, lock, pointer, and parameter files | Git |
+| Large or changing inputs and outputs | Configured durable artifact backend, DVC by default |
 | Pipeline dependencies and cached stages | DVC |
-| Parameters, scalar metrics, histories, and plots | DVC and DVCLive |
-| Experiment revisions and comparisons | DVC experiments |
+| Generated scalar metrics, histories, and plots | Configured durable artifact backend, DVC by default |
+| External execution revisions and DVC-native comparisons | DVC experiments |
 | Research question, study design, and shared assumptions | Framework `StudySpec` |
 | Hypothesis, variable roles, and acceptance criteria | Framework `ExperimentSpec` |
-| Validation criteria and scientific evidence | Framework run record |
+| Validation criteria and scientific evidence | Immutable framework evidence records and `RunEvidenceManifest` snapshots |
 | Runtime lifecycle and scheduler job state | Framework execution service |
 | Environment and hardware provenance | Framework provenance service |
 | Autonomy limits and approvals | Framework policy service |
@@ -208,28 +222,35 @@ Project
 └── Study
     ├── Experiment
     │   ├── Run
+    │   │   ├── ExecutionAttempt
+    │   │   └── ExecutionAttempt
     │   └── Run
+    │       └── ExecutionAttempt
     └── Experiment
         └── Run
+            └── ExecutionAttempt
 ```
 
 A project is an operational boundary, a study is a scientific boundary, an
-experiment is a designed test, and a run is one resolved execution. This keeps
-repository configuration separate from the scientific question and prevents a
-single run from being mistaken for a complete body of evidence.
+experiment is a designed test, a Run is one immutable resolved execution
+contract, and an ExecutionAttempt is one invocation of that contract. This
+keeps repository configuration separate from the scientific question and
+prevents a single invocation from being mistaken for a complete body of
+evidence.
 
 ### ProjectSpec
 
 Defines an immutable revision of the operational and administrative boundary:
 repository-relative read and write roots, enabled adapter capabilities, storage
-ownership, allowed executors, resource defaults and hard limits, and approval
-rules. A project may contain several related or independent studies.
+ownership, allowed executors, resource defaults and policy ceilings, required
+executor enforcement capabilities, and approval rules. A project may contain
+several related or independent studies.
 
 ### StudySpec
 
 Defines a coherent scientific investigation:
 
-- identifier, title, owners, and status;
+- identifier, title, and owners;
 - research question and intended claims;
 - scope and out-of-scope questions;
 - shared datasets, terminology, assumptions, and constraints;
@@ -262,9 +283,10 @@ study:
 
 ### ArtifactRef
 
-Refers to an input or output without assuming a storage implementation. It
-includes a URI, digest, size, media type, role, and exactly one owning storage
-backend.
+Refers to an input or output without assuming a storage implementation. Its
+metadata record has an automatically assigned UUIDv4 and exact record digest;
+it separately records the payload URI, content digest, size, media type, role,
+and exactly one owning storage backend.
 
 ### Run
 
@@ -286,7 +308,8 @@ Runtime state and scientific evidence do not mutate this contract.
 One concrete invocation of an exact `Run` contract containing:
 
 - attempt identity, ordinal, and purpose;
-- executor and assigned runtime resources;
+- executor, requested and policy-admitted resources, and which limits were
+  enforced or only monitored;
 - submission, start, end, and status transitions;
 - logs and output artifact references;
 - process, DVC, workflow, or scheduler identities; and
@@ -296,93 +319,79 @@ Its lifecycle history is append-only and idempotently identifiable. Successful
 execution records a process outcome only; observations and validation results
 remain separate evidence records.
 
+### RunEvidenceManifest
+
+An immutable snapshot of the durable evidence associated with one exact Run.
+It names the Run, an optional predecessor manifest, finalized execution
+attempts, observations, validation results, comparisons, and artifacts by exact
+typed references. Each finalized attempt transitively binds its immutable event
+history and provenance. Adding evidence creates a new manifest; it does not
+mutate the Run or an earlier manifest.
+
 ### Observation
 
-Represents a measured or calculated quantity. In addition to a value, it may
-record units, uncertainty, step, aggregation, dataset or case, and the artifact
-from which it was derived.
+An immutable generated record representing a measured or calculated quantity.
+In addition to a value, it may record units, uncertainty, step, aggregation,
+dataset or case, and the exact artifact reference from which it was derived.
 
 ### ValidationResult
 
-Records the assertion, validation method, tolerance, result, evidence
-references, and limitations. It distinguishes scientific acceptance from
-process completion.
+An immutable generated record containing the assertion, validation method,
+tolerance, result, exact evidence references, and limitations. It distinguishes
+scientific acceptance from process completion.
 
 ### Comparison
 
-Records which runs were compared, whether their inputs and environments were
-compatible, which variables changed, observed differences, and the criteria
-used to interpret those differences.
+An immutable generated record naming the exact Runs and evidence manifests that
+were compared, whether their inputs and environments were compatible, which
+variables changed, observed differences, and the criteria used to interpret
+those differences.
 
 ### StudySynthesis
 
-Connects the study's claims to evidence from one or more experiments. It records
-included and excluded results, conflicts, limitations, unresolved questions,
-and the rationale for the study-level conclusion. Synthesis is a deliberate
-operation and is not inferred merely because all planned runs completed.
+An immutable generated record connecting one exact StudySpec revision and its
+claim members to evidence from one or more experiments. For every included or
+excluded result it names the exact Run, `RunEvidenceManifest`, and selected
+finalized ExecutionAttempt where applicable. It records conflicts, limitations,
+unresolved questions, and the rationale for the study-level conclusion.
+Synthesis is a deliberate, researcher-approved operation and is not inferred
+merely because all planned runs completed. `synthesis.toml` and `synthesis.md`
+are editable Git-owned drafts; accepting a draft creates the durable record with
+an automatically assigned identifier.
 
 ## Example experiment specification
 
-```yaml
-schema_version: 1
+The complete tiny-study
+[`ExperimentSpec`](examples/tiny-study/research/studies/finite-difference-convergence/experiments/mesh-convergence.toml)
+uses TOML 1.0. Its DVC execution and validation declarations include:
 
-experiment:
-  id: mesh-convergence
-  title: Second-order mesh convergence
-  study: channel-flow-validation
-  hypothesis: Error decreases at approximately second order.
+```toml
+[execution]
+kind = "dvc-stage"
+target = "simulate"
+working_directory = "."
+environment = []
 
-inputs:
-  - name: initial_conditions
-    uri: dvc://data/initial.nc
-    digest: sha256:example
-    role: fixed
+[[execution.parameter_overrides]]
+parameter_id = "step-size"
+values = [0.1, 0.05, 0.025, 0.0125, 0.00625]
 
-variables:
-  independent:
-    - resolution
-  controlled:
-    - timestep
-    - initial_conditions
-  observed:
-    - l2_error
-    - observed_order
+[resources]
+cpu_cores = 1
+gpu_count = 0
+memory_mb = 256
+wall_time_seconds = 60
+scientifically_relevant = []
 
-parameters:
-  resolution: [64, 128, 256]
-  timestep: 0.001
-  seed: 1729
-
-command:
-  argv: ["python", "-m", "simulation.run"]
-  working_directory: "."
-
-environment:
-  lockfile: environment.lock
-  container: ghcr.io/example/solver@sha256:example
-
-execution:
-  backend: slurm
-  profile: cpu-small
-  resources:
-    cpus: 8
-    memory: 16GiB
-    time: 30m
-
-outputs:
-  - name: solution
-    path: results/solution.nc
-  - name: convergence
-    path: results/convergence.json
-
-validation:
-  - id: expected-order
-    metric: observed_order
-    condition:
-      minimum: 1.8
-    assumptions:
-      - refinement ratio is two
-      - timestep error is negligible at all resolutions
+[[validation_checks]]
+id = "second-order-range"
+description = "The final observed orders must be consistent with second order"
+kind = "convergence-order-range"
+required_for_acceptance = true
+output_id = "error-metrics"
+selector = "observed_orders"
+minimum = 1.8
+maximum = 2.2
 ```
 
 Specifications should use argument arrays rather than interpolated shell
@@ -390,7 +399,7 @@ strings. Secrets must be represented only by references to an external
 credential provider and must not appear in specifications, manifests, or
 logs.
 
-## Study and run lifecycles
+## Study, Run, and attempt lifecycles
 
 A study has a lightweight scientific lifecycle:
 
@@ -407,26 +416,35 @@ DRAFT → ACTIVE → SYNTHESIS → COMPLETED → ARCHIVED
 - A completed study is not rewritten when follow-up questions arise. Those
   questions create a revision or a linked follow-up study.
 
-Interactive and autonomous operation should share an explicit state machine:
+Run preparation is separate from both scientific evidence state and process
+state:
 
 ```text
-DRAFT → VALIDATED → FROZEN → STAGED → SUBMITTED → RUNNING
-      → SUCCEEDED or FAILED → VERIFIED → PROMOTED → ARCHIVED
+RunPlan: DRAFT → VALIDATED → FROZEN
+
+Run:     FROZEN → STAGED → EXECUTING → EXECUTED → VERIFIED → PROMOTED → ARCHIVED
+                                  ↘ FAILED
+
+Attempt: STAGED → SUBMITTED → RUNNING → SUCCEEDED | FAILED | CANCELLED | LOST
 ```
 
-- `VALIDATED` means the specification is structurally valid and required
-  capabilities appear available.
-- `FROZEN` means mutable references and defaults have been resolved into an
-  execution plan.
-- `STAGED` means inputs and the execution environment are available.
-- `SUCCEEDED` means the process completed successfully; it does not imply that
-  the scientific criteria passed.
-- `VERIFIED` means declared checks were evaluated and recorded.
-- `PROMOTED` means the result was deliberately retained or shared as durable
-  evidence.
+- `RunPlan.VALIDATED` means the proposed resolution is structurally valid and
+  required capabilities appear available. Freezing closes the plan and creates
+  one immutable Run with an automatically assigned identifier.
+- `Run.STAGED` means its inputs and execution environment are available;
+  `Run.EXECUTED` means at least one attempt succeeded. `Run.FAILED` means retry
+  policy was exhausted without a successful attempt.
+- `ExecutionAttempt.SUCCEEDED` records process completion only; it does not
+  imply that scientific criteria passed.
+- `Run.VERIFIED` means the declared checks were evaluated and recorded; it does
+  not mean they all passed.
+- `PROMOTED` means one exact evidence manifest and source attempt were
+  deliberately selected and protected as durable evidence; sharing remains a
+  separate operation.
 
-Transitions should be idempotent where practical and recorded in an append-only
-event log.
+Interactive and autonomous operation use the same transitions. Lifecycle state
+is projected from append-only, idempotently identifiable events; it does not
+mutate a specification revision or the frozen Run contract.
 
 ## MCP tool set
 
@@ -462,14 +480,18 @@ idempotency key and support a dry run where meaningful.
 - `run_submit`: freeze and submit a validated experiment.
 - `run_status`: retrieve lifecycle, scheduler, progress, and diagnostic state.
 - `run_cancel`: request cancellation and record the outcome.
-- `run_retry`: create a linked attempt under declared retry policy.
+- `run_retry`: create another attempt of the same unchanged Run under declared
+  retry policy.
 
 ### Results and reproducibility
 
 - `study_get`: retrieve a study, its experiment graph, and evidence status.
 - `study_list`: query studies by status, owner, question, or related artifact.
-- `study_synthesize`: create a reviewable synthesis that maps study claims to
-  included evidence, conflicts, limitations, and unresolved questions.
+- `study_synthesize`: propose a reviewable synthesis draft that maps study
+  claims to included evidence, conflicts, limitations, and unresolved questions
+  without editing source files or completing the Study.
+- `study_synthesis_accept`: resolve a researcher-approved draft to exact
+  references and create an immutable `StudySynthesis` retention root.
 - `run_get`: retrieve a structured run record.
 - `run_list`: query runs using supported filters.
 - `run_compare`: check comparability and compare parameters, observations,
@@ -477,7 +499,8 @@ idempotency key and support a dry run where meaningful.
 - `run_reproduction_check`: determine whether the recorded inputs and
   environment are sufficient to attempt reproduction.
 - `run_reproduce`: create a linked reproduction run from immutable references.
-- `run_promote`: preserve or share an accepted experiment and its artifacts.
+- `run_promote`: create a promotion record selecting one exact Run evidence
+  manifest and finalized source attempt for durable protection.
 - `provenance_export`: create a portable run, experiment, or study evidence
   bundle.
 
@@ -488,18 +511,19 @@ status and cancellation tools should remain available as a portable fallback.
 ## MCP resources
 
 Resources provide inspectable context without requiring a state-changing tool
-call. Proposed URI forms include:
+call. Canonical and contextual URI forms include:
 
 ```text
 project://current
-study://channel-flow-validation/spec
-study://channel-flow-validation/evidence
-study://channel-flow-validation/synthesis
-experiment://mesh-convergence/spec
-run://01J.../manifest
-run://01J.../events
-run://01J.../logs/stderr
-artifact://sha256/example
+project://<project-uid>/spec/<revision>
+study://<project-uid>/<study-id>/spec/<revision>
+experiment://<project-uid>/<study-id>/<experiment-id>/spec/<revision>
+run://<run-id>/manifest
+attempt://<attempt-id>/record
+run-evidence://<manifest-id>/manifest
+record://<record-kind>/<record-id>
+artifact-ref://<artifact-ref-id>/record
+content://sha256/<content-digest>
 schema://study/v1
 schema://experiment/v1
 policy://current
@@ -582,6 +606,22 @@ Identify mutable or missing input references, undocumented defaults, absent
 seeds, unrecorded environment variables, unavailable artifacts, and unsupported
 claims.
 
+## Compatibility and dependency boundary
+
+The first release targets CPython `>=3.11,<3.15`. Its first DVC adapter supports
+the CLI version window `>=3.67.1,<3.68`, with 3.67.1 as the initial reference;
+version admission and required capability probes occur before a mutating DVC
+operation. DVC remains optional and is exercised through a project-pinned test
+group or a separately configured compatible executable.
+
+The repository uses uv as its single Python dependency manager, with uv 0.12.9
+and `uv_build` 0.12.9 as the initial exact bootstrap and build references.
+Routine local commands consume the committed `uv.lock` in locked mode, while CI
+checks freshness and uses frozen synchronization and execution. The framework
+lock describes only the control plane. Every scientific program has its own
+explicit environment contract unless its Experiment deliberately selects the
+framework environment.
+
 ## DVC mapping
 
 The DVC adapter can initially implement framework operations as follows. Exact
@@ -595,9 +635,9 @@ contract.
 | Reproduce pipeline | `dvc repro` |
 | Run experiment | `dvc exp run` |
 | Queue experiment | `dvc exp run --queue` |
-| List and compare experiments | DVC Python API, `dvc exp show`, and `dvc exp diff` |
-| Compare metrics and plots | DVC metrics and plots APIs |
-| Preserve selected experiment | `dvc exp save` or a deliberate Git branch/commit |
+| List and compare experiments | `dvc exp show` and `dvc exp diff` through documented CLI output |
+| Compare metrics and plots | Documented DVC metrics and plots CLI operations |
+| Protect selected evidence | Framework promotion plus a durable Git/DVC garbage-collection root |
 | Share experiment and data | DVC experiment and data push operations |
 | Inspect data state | `dvc status` |
 
@@ -630,17 +670,27 @@ machine-checkable conditions are satisfied. Its authority should be expressed
 as project policy rather than inferred from a prompt.
 
 Suggested policy classes are:
-
 - automatically allowed: inspection, schema validation, hashing, comparison,
   planning, and bounded local smoke checks;
-- allowed within declared limits: execution below configured CPU, GPU, wall
-  time, storage, concurrency, and monetary budgets;
+- allowed within declared limits: execution whose requested CPU, GPU, wall
+  time, storage, concurrency, and monetary budgets pass policy admission;
 - explicit approval required: large jobs, network-enabled execution, remote
   publication, artifact promotion, mutable data replacement, destructive
   cleanup, or increased budgets;
-- prohibited: access outside allowed project roots, hidden credential capture,
-  retroactive changes to acceptance criteria, deletion of evidence needed by a
-  promoted run, or silent replacement of immutable records.
+- prohibited: framework-mediated access outside allowed project roots,
+  execution without a policy-required process or resource-enforcement
+  capability, hidden credential capture, retroactive changes to acceptance
+  criteria, deletion of evidence needed by a promoted run, or silent
+  replacement of immutable records.
+
+Policy admission constrains what the framework may request and coordinate; it
+does not by itself confine an opaque child process. Run planning and attempt
+records must distinguish requested and policy-admitted limits from limits that
+the selected executor actually enforces, such as through a scheduler, quota,
+container, control group, or operating-system sandbox. Other limits are
+reported as monitored. If Project policy requires process-level filesystem or
+resource confinement, planning must fail before launch unless the executor
+provides the required enforcement capability.
 
 Every autonomous action should record the initiating identity, reason,
 arguments, policy decision, result, and related run or artifact.
@@ -653,12 +703,14 @@ explicit and may require researcher approval.
 ## Failure and retry behavior
 
 - Preserve stdout, stderr, scheduler diagnostics, exit status, and relevant
-  resource measurements before modifying a failed run.
+  resource measurements before retrying after a failed attempt.
 - Distinguish retryable infrastructure failures from deterministic scientific
   or configuration failures.
-- A retry creates a linked attempt; it does not overwrite the failed attempt.
-- Changes to parameters, environment, resources, code, or inputs create a new
-  frozen plan.
+- A retry creates another `ExecutionAttempt` of the same unchanged Run; it does
+  not overwrite the failed attempt.
+- Changes to frozen parameters, environment, code, inputs, or scientifically
+  relevant resource settings create a new Run. Permitted operational assignment
+  changes remain attempt facts and are recorded explicitly.
 - Automatic retry counts and resource escalation must be bounded by policy.
 
 ## Feature roadmap
@@ -666,15 +718,19 @@ explicit and may require researcher approval.
 ### Minimum viable product
 
 - Versioned `StudySpec` and `ExperimentSpec` schemas.
-- Project, study, experiment, and run relationships with stable identifiers.
-- Local execution in isolated run directories.
-- Immutable manifests and append-only lifecycle events.
+- Project, Study, and Experiment relationships with scoped researcher names;
+  automatically identified Runs, attempts, and evidence records.
+- Local execution in per-attempt work directories, with process confinement
+  claimed only when the executor enforces it.
+- Exact typed references, immutable `RunEvidenceManifest` snapshots, and
+  append-only lifecycle events.
 - Git revision, dirty state, command, parameters, seeds, environment, and
   artifact hash capture.
 - Plain-file and DVC adapters.
 - DVC experiment, parameter, metric, and artifact integration.
 - Structured validation results.
 - Run inspection, comparison, and reproduction planning.
+- Explicit promotion, retention roots, and conservative deletion planning.
 - MCP tools and resources backed by the same application API as the CLI.
 - Dry-run support, project-root restrictions, approval policies, and audit
   records.
@@ -684,13 +740,14 @@ The first vertical slice should be:
 
 ```text
 define study and experiment
-  → validate the evidence plan and freeze the run
+  → validate the evidence plan and freeze an immutable Run
   → materialize DVC inputs
-  → execute locally
+  → execute a named DVC stage as an ExecutionAttempt
   → record DVC metrics and outputs
   → evaluate acceptance criteria
   → reproduce and compare
-  → update the study evidence map
+  → finalize a RunEvidenceManifest
+  → update the study evidence map and accept a synthesis
 ```
 
 ### Subsequent release
@@ -702,7 +759,6 @@ define study and experiment
 - Numerical tolerance, invariant, convergence, and stochastic validation
   plugins.
 - Container, Conda, Spack, compiler, MPI, module, and hardware snapshots.
-- Output promotion and retention policies.
 - Portable provenance and evidence bundles.
 - Notebook integration without making notebook state the execution authority.
 
@@ -732,30 +788,30 @@ The initial implementation is successful when it can demonstrate that:
 - two runs can be compared with all changed dimensions made explicit;
 - a study-level conclusion can be traced to its included experiments, runs, and
   validation evidence;
-- an autonomous agent cannot exceed configured path and resource boundaries;
+- an autonomous agent cannot direct framework-mediated operations outside
+  configured path and resource policy boundaries;
+- a run that requires process-level filesystem or resource confinement is
+  rejected unless the selected executor enforces it, and attempt records
+  distinguish enforced limits from monitored limits;
 - the same core can later accept a scheduler or alternative tracking adapter
   without changing the experiment schema.
 
-## Open design decisions
+## Deferred design topics
 
-- Whether a study must remain within one project or may reference experiments
-  from several projects and repositories.
-- How study specification revisions affect active experiments and previously
-  recorded syntheses.
-- Whether framework manifests are stored only as files or indexed in a local
-  database for efficient queries.
-- Which parts of a run manifest belong in Git and which remain generated
-  evidence referenced by Git or DVC.
-- The minimum environment snapshot required for local, compiled, MPI, and GPU
-  experiments.
-- Whether one initial workflow engine should be supported or execution should
-  begin with local processes and Slurm only.
+- Whether a later release should support Studies spanning several Projects or
+  repositories; the first release keeps each Study in one Project.
+- Concrete environment-contract schemas and materializers for compiled, MPI,
+  GPU, Conda, container, module, and other scientific runtimes.
 - Which portable provenance or research-object format should be used for
   exported evidence bundles.
-- How project policy is represented and inherited without hiding site-specific
-  scheduler or credential configuration in repositories.
-- Whether DVC Studio is sufficient for the intended collaboration model before
-  implementing any MLflow integration.
+- Which scheduler or workflow adapter should follow the local and DVC
+  executors.
+- Authentication, authorization, and transport policy for a future shared MCP
+  service.
+- Signatures, attestations, and trust roots for evidence exchanged outside its
+  owning Project.
+- Whether a concrete centralized tracking or model-registry need justifies an
+  optional MLflow adapter after DVC capabilities have been assessed.
 
 ## References
 
@@ -764,7 +820,6 @@ The initial implementation is successful when it can demonstrate that:
 - [DVC experiment management](https://dvc.org/doc/start/experiments)
 - [DVC experiment comparison](https://dvc.org/doc/user-guide/experiment-management/comparing-experiments)
 - [DVC command reference](https://dvc.org/doc/command-reference/)
-- [DVCLive](https://dvc.org/doc/dvclive)
 - [MLflow Tracking](https://mlflow.org/docs/latest/ml/tracking)
 - [Nextflow caching and resuming](https://docs.seqera.io/nextflow/cache-and-resume)
 - [Nextflow reports](https://docs.seqera.io/nextflow/reports)

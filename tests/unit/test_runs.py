@@ -23,6 +23,7 @@ from agentic_researcher.domain import (
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 TINY_STUDY_ROOT = REPOSITORY_ROOT / "examples" / "tiny-study"
+STUDY_ROOT = TINY_STUDY_ROOT / "research" / "studies" / "finite-difference-convergence"
 PLAN_SCHEMA_PATH = REPOSITORY_ROOT / "schemas" / "run-plan-v1.schema.json"
 RUN_SCHEMA_PATH = REPOSITORY_ROOT / "schemas" / "run-v1.schema.json"
 CREATED_AT = datetime(2026, 9, 2, 10, 0, tzinfo=UTC)
@@ -36,12 +37,12 @@ def _load_toml(path: Path) -> dict[str, object]:
 
 @pytest.fixture
 def study() -> StudySpec:
-    return StudySpec.model_validate(_load_toml(TINY_STUDY_ROOT / "study.toml"))
+    return StudySpec.model_validate(_load_toml(STUDY_ROOT / "study.toml"))
 
 
 @pytest.fixture
 def experiment() -> ExperimentSpec:
-    path = TINY_STUDY_ROOT / "experiments" / "mesh-convergence.toml"
+    path = STUDY_ROOT / "experiments" / "mesh-convergence.toml"
     return ExperimentSpec.model_validate(_load_toml(path))
 
 

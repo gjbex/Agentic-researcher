@@ -1,7 +1,7 @@
 # Implementation Plan
 
-- Status: proposal
-- Last updated: 2026-09-02
+- Status: active
+- Last updated: 2026-09-07
 - Related intent: [INTENT.md](INTENT.md)
 
 ## Implementation strategy
@@ -14,12 +14,12 @@ The implementation should be delivered as independently reviewable milestones.
 Each milestone must meet its exit criteria before work begins on integrations
 that depend on it.
 
-## Resolve the domain model first
+## Accepted domain foundations
 
-Two details should be resolved and recorded as architecture decisions before
-implementation begins.
+ADRs 0001 through 0010 are accepted and authoritative. In particular, ADRs
+0001 and 0003 establish the domain hierarchy and DVC mapping summarized here.
 
-### Add `ExecutionAttempt`
+### Separate `Run` from `ExecutionAttempt`
 
 Use the following hierarchy:
 
@@ -34,8 +34,10 @@ Project → Study → Experiment → Run → ExecutionAttempt
   code, and environment.
 - `ExecutionAttempt` is one invocation of that run.
 
-Retrying an infrastructure failure creates another attempt. Changing a
-parameter, input, code revision, or environment creates a new run.
+Retrying an infrastructure failure creates another attempt. Changing a frozen
+parameter, input, code revision, or environment creates a new run. Run
+identifiers and attempt identifiers are assigned automatically; researcher
+labels are metadata rather than durable identity.
 
 ### Map framework concepts to DVC
 
@@ -47,7 +49,7 @@ mapping must be explicit:
 | Project | Git/DVC repository |
 | Study | Versioned framework `StudySpec`; no native DVC equivalent |
 | Experiment | Framework specification referencing a DVC pipeline or stage |
-| Run | Framework run manifest referencing its execution attempts; no single DVC experiment revision |
+| Run | Immutable framework execution contract; related attempts are collected by exact evidence manifests, with no single DVC experiment revision |
 | Execution attempt | Individual `dvc exp run` process or scheduler job, linked to its resulting DVC experiment revision |
 | Observations | DVC metrics and plots |
 | Large evidence | DVC-tracked artifacts |
@@ -64,8 +66,9 @@ stage rather than duplicate its command, dependencies, and outputs:
 kind = "dvc-stage"
 target = "simulate"
 
-[execution.parameter_overrides]
-resolution = [64, 128, 256]
+[[execution.parameter_overrides]]
+parameter_id = "resolution"
+values = [64, 128, 256]
 ```
 
 A direct `argv` execution target should remain available for projects that do
@@ -73,47 +76,60 @@ not use a DVC pipeline.
 
 ## Technical baseline
 
-Python is the proposed initial implementation language because DVC, DVCLive,
-Pydantic, and the official MCP SDK are directly accessible from it.
+The first release uses CPython 3.11 through 3.14. Python provides the framework
+control plane; an Experiment may use a separately declared environment in any
+supported language or toolchain.
+
+The initial exact bootstrap and build references are uv 0.12.9 and `uv_build`
+0.12.9. The first DVC adapter supports `>=3.67.1,<3.68`, with 3.67.1 as its
+reference version. Compatibility declarations and the universal lock are
+reviewed together with their test matrix.
 
 Use:
 
 - `pyproject.toml` and a `src/` package layout;
-- Pydantic models as the canonical schemas;
-- the official MCP Python SDK;
+- Pydantic domain models as the implementation source for generated,
+  reviewable JSON Schemas;
+- uv as the sole repository Python dependency manager, with a committed
+  `uv.lock` and locked or frozen routine commands;
+- the official MCP Python SDK in the published `mcp` extra when that interface
+  is implemented;
+- DVC through its documented CLI behind an adapter, never through its private
+  Python API or as a base package dependency;
 - a small CLI over the same application services as MCP;
 - `pytest` for unit, contract, integration, and end-to-end tests;
-- the TOML 1.0 subset for human-authored project, study, experiment, policy,
-  and DVC parameter configuration;
+- TOML 1.0 for human-authored Project, Study, Experiment, synthesis-draft, and
+  DVC parameter configuration;
 - Markdown for scientific rationale and synthesis narrative;
 - JSON for immutable machine-generated records;
 - JSONL for append-only lifecycle events;
 - YAML only where an integrated tool requires it, initially `dvc.yaml`;
 - SQLite only as a rebuildable local query index, not as the source of truth;
-- a committed dependency lockfile selected through an architecture decision.
+- RFC 8785 JCS and the `ar-jcs-v1` profile for structured-record digests; and
+- raw-octet SHA-256 for files and artifact payloads.
 
 The initial MCP server should use `stdio`. Streamable HTTP should be added only
 when deploying a shared service.
 
 ## Configuration format and precedence
 
-Human-facing framework configuration should use TOML because project and
+Human-facing framework configuration uses TOML because Project and
 experiment settings benefit from explicit strings, numbers, booleans, arrays,
-and named tables. TOML files should stay within the TOML 1.0 subset initially
-because that is the version supported for DVC parameter files.
+and named tables. Framework documents conform to TOML 1.0; DVC parameter files
+remain within the forms accepted by the selected DVC version.
 
 Use the following format boundary:
 
 | Artifact | Format |
 |---|---|
-| Project configuration | TOML |
+| Project specification, defaults, and policy (`project.toml`) | TOML |
 | Study specification | TOML |
 | Experiment specification | TOML |
-| Execution and approval policy | TOML |
+| Site bindings and constraints, selected at bootstrap | TOML |
 | DVC parameters | TOML where practical |
 | Scientific rationale and interpretation | Markdown |
-| Structured study synthesis | TOML |
-| Finalized run manifest | JSON |
+| Study synthesis draft | TOML plus optional Markdown narrative |
+| Frozen Run, finalized attempt, accepted synthesis, and evidence manifest | JSON |
 | Lifecycle and audit events | JSONL |
 | DVC pipeline definition | YAML, as required by DVC |
 | Metrics and scientific data | Appropriate DVC-compatible or domain format |
@@ -129,10 +145,11 @@ built-in defaults
   < explicit run overrides
 ```
 
-The frozen run plan and final run manifest must record every resolved value and
-its origin. Unknown keys, malformed values, and invalid combinations are
+Before freezing, the resolved configuration view records every selected value
+and its origin. The immutable Run binds that view and exact specification
+references. Unknown keys, malformed values, and invalid combinations are
 errors. Scientific parameters must not be silently sourced from environment
-variables. Environment variables should be limited to explicitly declared
+variables. Environment variables are limited to explicitly declared
 site/runtime settings and secret references.
 
 TOML has no null value, so omission means "not specified." Where an inherited
@@ -143,7 +160,7 @@ Framework code should not rewrite human-authored TOML unless it can preserve
 comments and stable formatting. Initial commands may generate new files from
 templates and validate existing files without normalizing them in place.
 
-## Proposed repository layout
+## Target repository layout
 
 Create directories incrementally as their milestones begin rather than adding
 empty structure in advance.
@@ -188,23 +205,23 @@ src/agentic_researcher/
     cli/
     mcp/
 
-schemas/
-skills/
-examples/tiny-study/
+schemas/                    # generated public schemas
+skills/                     # researcher-facing MCP workflows
+examples/tiny-study/        # small versioned fixture
 tests/
   unit/
   contract/
   integration/
   e2e/
 docs/adr/
+  fixtures/                 # normative contract vectors
 ```
 
 A project using the framework could contain:
 
 ```text
+project.toml
 research/
-  project.toml
-  policy.toml
   studies/
     channel-flow-validation/
       study.toml
@@ -215,7 +232,7 @@ research/
       synthesis.md
 
 .research/                 # ignored local state and work areas
-results/                   # DVC-managed outputs and run bundles
+results/                   # DVC-managed outputs and evidence manifests
 data/                      # DVC-managed inputs where appropriate
 dvc.yaml
 dvc.lock
@@ -224,13 +241,17 @@ params.toml
 
 Recommended ownership is:
 
-- Git: TOML project, study, experiment, policy, validation, and structured
-  synthesis configuration, plus Markdown rationale and synthesis narrative;
+- Git: root Project specification and policy, Study and Experiment
+  specifications, validation declarations, DVC pipeline, lock, pointer, and
+  parameter files, synthesis-draft TOML, and Markdown rationale and synthesis
+  narrative;
 - `.research/`: disposable work directories, local indexes, locks, and
   transient state;
-- DVC: datasets, generated results, metrics, plots, and finalized run bundles;
-- Git and DVC experiment refs: promoted experiments and pointers to durable
-  evidence.
+- configured durable artifact backend, DVC by default: datasets, generated
+  results, metrics, plots, finalized attempt records, accepted syntheses, and
+  `RunEvidenceManifest` snapshots;
+- Git and DVC refs: locators and garbage-collection roots selected by promotion,
+  not the authority for the scientific curation decision.
 
 ## Milestones
 
@@ -243,10 +264,15 @@ Recommended ownership is:
 | 4. Application API and CLI | Stable commands for study, experiment, and run operations | The CLI completes the entire tiny-study workflow without direct DVC commands |
 | 5. MCP interface | Typed tools and resources wrapping application services | MCP and CLI produce equivalent records and errors |
 | 6. Study synthesis and skills | Evidence map, synthesis workflow, and initial skills | Multiple experiments can support a reviewable study conclusion |
-| 7. Bounded autonomy | Policy decisions, budgets, approvals, and job handles | An agent can plan and execute permitted work but cannot escape declared limits |
+| 7. Bounded autonomy | Policy decisions, budgets, approvals, and job handles | An agent can direct only policy-authorized framework operations; required process and resource enforcement fails closed when unavailable |
 
 Milestones 0 through 6 constitute the first useful release. Milestone 7 should
 begin only after the deterministic application interfaces are stable.
+
+Milestone 0 is complete. Milestone 1 is in progress: the initial Project,
+Study, Experiment, RunPlan, Run, ArtifactRef, and ExecutionAttempt models exist,
+while exact-reference, evidence-manifest, synthesis, policy-decision, and
+canonicalization models remain to be implemented.
 
 ## Milestone 0: decisions and scaffold
 
@@ -279,7 +305,7 @@ with:
 
 - The vocabulary ADR distinguishes a run from an execution attempt.
 - Storage ownership is defined for specifications, transient state, run
-  manifests, metrics, and large artifacts.
+  contracts, evidence manifests, metrics, and large artifacts.
 - Configuration precedence, unknown-key rejection, and the meaning of an
   omitted TOML value are specified.
 - The tiny study states what each expected result proves and does not prove.
@@ -296,7 +322,10 @@ Implement models without importing MCP or DVC:
 - `RunPlan`;
 - `Run`;
 - `ExecutionAttempt`;
+- `RunEvidenceManifest`;
 - `ArtifactRef`;
+- canonical digest and canonicalization-profile value types;
+- typed `SpecificationRef`, `RecordRef`, and specification-member references;
 - `Observation`;
 - `ValidationResult`;
 - `Comparison`;
@@ -308,6 +337,15 @@ Important invariants include:
 - every experiment belongs to exactly one study in the first release;
 - every run points to an immutable experiment-spec revision;
 - every artifact has exactly one owning backend;
+- every durable generated-record reference includes its record kind, UUIDv4,
+  schema version, `ar-jcs-v1` canonicalization profile, and algorithm-qualified
+  canonical digest;
+- every structured digest is produced from an explicit schema projection using
+  the normative RFC 8785 fixtures, while opaque-file digests cover exact stored
+  octets;
+- a Run is not revisioned and does not accumulate mutable evidence;
+- each citable Run-evidence snapshot names one exact Run and only finalized
+  evidence records;
 - a completed study requires a synthesis;
 - a successful attempt does not imply a verified run;
 - a verified run does not imply a completed study;
@@ -326,6 +364,8 @@ must author JSON.
 - Invalid parent relationships and illegal lifecycle transitions are rejected.
 - Schema-version handling has explicit behavior for supported and unsupported
   versions.
+- Every implementation of `ar-jcs-v1` matches the committed canonical bytes and
+  digest vectors.
 - Domain tests require no DVC, network, subprocess, or MCP runtime.
 
 ## Milestone 2: local walking skeleton
@@ -342,7 +382,7 @@ load study
 → capture environment and logs
 → hash outputs
 → evaluate validation checks
-→ finalize immutable manifest
+→ finalize the attempt record and an immutable RunEvidenceManifest
 ```
 
 Initially support a deliberately small validation vocabulary:
@@ -362,19 +402,29 @@ TOML.
 The executor must:
 
 - use argument arrays without shell interpolation;
-- restrict working paths to configured roots;
+- restrict framework-managed working, input, output, log, and temporary paths
+  to their authorized roots;
 - handle timeout and cancellation;
 - capture stdout and stderr separately;
 - write output atomically;
 - record UTC timestamps and tool versions;
+- report its process-confinement capabilities and distinguish resource limits
+  it enforces from limits it only monitors; and
 - preserve failed attempts.
+
+These path checks confine framework-mediated operations, not every access made
+by an opaque child process. If Project policy requires process-level filesystem
+or resource confinement, planning must reject an executor that cannot enforce
+the required capability before launching the process.
 
 ### Exit criteria
 
 - The tiny experiment completes from a frozen plan.
 - Passing, scientifically failing, and process-failing cases remain
   distinguishable.
-- Outputs and logs cannot escape the configured project roots.
+- Framework-managed output and log destinations are confined to authorized
+  Project roots, and the attempt records whether the child process itself was
+  sandboxed.
 - Repeating the same operation with an idempotency key cannot create duplicate
   state.
 
@@ -405,7 +455,8 @@ Initial operations are:
 - run or queue an experiment;
 - retrieve experiment parameters and metrics;
 - compare experiment revisions;
-- persist or promote an experiment;
+- create and verify the durable DVC retention root selected by a framework
+  promotion;
 - verify that required artifacts are available.
 
 DVC output parsing should use documented machine-readable output where
@@ -441,6 +492,7 @@ run submit
 run status
 run compare
 run reproduce
+run promote
 study synthesize
 ```
 
@@ -521,10 +573,13 @@ Implement an evidence graph:
 
 ```text
 Study claim
-   ├── Experiment
-   │    ├── Run
-   │    └── ValidationResult
-   └── Independent evidence or reference
+└── accepted StudySynthesis
+    ├── included or excluded evidence selection
+    │   ├── exact Run
+    │   ├── exact RunEvidenceManifest
+    │   ├── selected finalized ExecutionAttempt
+    │   └── ValidationResult and ArtifactRef records
+    └── independent evidence or reference
 ```
 
 The first skills should be:
@@ -546,7 +601,8 @@ study complete.
 
 - Every study claim reports supporting, conflicting, missing, and excluded
   evidence.
-- A synthesis names the exact experiment and run revisions it includes.
+- A synthesis names the exact StudySpec and claim members, immutable Runs,
+  RunEvidenceManifests, and selected finalized attempts it includes or excludes.
 - A completed study cannot omit its required synthesis record.
 - Skills use only documented MCP tools and do not bypass application policy.
 
@@ -562,7 +618,11 @@ observe → propose plan → validate → policy decision
 
 Implement:
 
-- CPU, GPU, wall-time, storage, and concurrency limits;
+- policy admission for requested CPU, GPU, wall-time, storage, and concurrency
+  limits;
+- executor capability requirements for enforced process, filesystem, and
+  resource confinement;
+- attempt records that distinguish enforced limits from monitored limits;
 - allowed execution backends;
 - allowed project roots;
 - network policy;
@@ -581,6 +641,8 @@ Autonomous creation of new experiments or adaptive sweeps should come later.
 - Material changes to a frozen plan invalidate its approval.
 - Policy-denied actions cannot be performed through the CLI, MCP, or internal
   application API.
+- Work requiring process or resource enforcement is rejected before launch
+  when the selected executor lacks the required capability.
 - Every autonomous decision and action has an auditable reason and result.
 
 ## Test strategy
@@ -590,6 +652,12 @@ The project needs several distinct test layers:
 - unit tests for model invariants, lifecycle transitions, and validation rules;
 - property tests for serialization round-trips, identifier behavior, and path
   confinement;
+- exact-reference tests for kind safety, immutable generated records, member
+  references, predecessor and supersession links, and rejection of active or
+  digest-mismatched attempt references as durable evidence;
+- canonical-digest contract tests that consume the committed `ar-jcs-v1`
+  vectors, exercise all schema-to-I-JSON conversions, and verify the exact site
+  and dependency projections plus raw-file line-ending sensitivity;
 - configuration tests for TOML parsing, unknown keys, precedence, omission,
   and equivalent CLI overrides;
 - adapter contract tests for filesystem, DVC, executor, and future backend
@@ -602,6 +670,8 @@ The project needs several distinct test layers:
   timeouts, cancellation, and interrupted writes;
 - security tests covering traversal, symlink escape, command injection, and
   policy bypass;
+- executor contract tests that distinguish enforced limits from monitored
+  limits and reject a required process-confinement capability when unavailable;
 - an end-to-end parity test in which the same tiny study is run through the CLI
   and MCP and produces equivalent finalized records.
 
@@ -616,13 +686,14 @@ The first demonstrable workflow is:
 ```text
 define study and experiment
   → validate the evidence plan
-  → freeze one run
+  → freeze one immutable Run
   → materialize a DVC input
-  → execute a named local DVC stage
+  → execute a named DVC stage as an ExecutionAttempt
   → record metrics and outputs
   → evaluate acceptance criteria
   → reproduce and compare
-  → update the study evidence map
+  → finalize a RunEvidenceManifest
+  → update the study evidence map and accept a synthesis
 ```
 
 This slice should include one intentionally invalid experiment and one
@@ -643,20 +714,19 @@ Do not include the following in the first implementation:
 - arbitrary validation plugins loaded from untrusted projects;
 - a graphical dashboard.
 
-## Initial implementation issue
+## Current implementation focus
 
-The first implementation issue should be:
-
-> Create the domain vocabulary ADR, implement the
-> `StudySpec`/`ExperimentSpec`/`Run`/`ExecutionAttempt` models, and add a tiny
-> versioned study whose expected evidence is known independently.
-
-This establishes the contract on which every adapter, MCP tool, and skill will
-depend.
+Complete Milestone 1 from the accepted ADRs: add exact-reference and canonical
+digest value types, the remaining immutable evidence models and lifecycles, and
+their generated schemas and tests. Complete the compatibility and dependency
+metadata changes required by ADRs 0008 and 0010. Keep the tiny-study declarations
+compatible with the implemented schema while using the final repository layout.
+Do not start DVC, MCP, or scheduler integrations until the domain exit criteria
+pass.
 
 ## References
 
-- [Intent and proposed architecture](INTENT.md)
+- [Intent and architecture](INTENT.md)
 - [TOML 1.0 specification](https://toml.io/en/v1.0.0)
 - [DVC parameter-file formats](https://dvc.org/doc/user-guide/project-structure/dvcyaml-files#parameters-files)
 - [MCP Python SDK: tools](https://github.com/modelcontextprotocol/python-sdk/blob/main/docs/servers/tools.md)

@@ -3,15 +3,23 @@
 ## Scope and boundaries
 
 This repository implements an MCP tool and skill set for reproducible
-computational studies. Follow [INTENT.md](INTENT.md) for architectural intent
-and [PLAN.md](PLAN.md) for milestone order and acceptance criteria.
+computational studies. The accepted decisions in [docs/adr/](docs/adr/) are
+authoritative. Follow [INTENT.md](INTENT.md) for their architectural summary and
+[PLAN.md](PLAN.md) for milestone order and acceptance criteria.
 
 - Keep domain and application code independent of MCP, DVC, and schedulers.
 - Keep CLI and MCP handlers thin wrappers over application services.
 - Put backend integrations behind interfaces in `ports/`.
+- Invoke DVC through its documented CLI; do not import its private Python API.
 - Treat `.research/`, caches, and root-level `results/` as generated state.
-- Use TOML 1.0 for human-authored framework configuration, Markdown for
-  narrative, and JSON/JSONL for generated records.
+- Keep root-level `project.toml` as the Project marker and Project-policy
+  source. Use TOML 1.0 for human-authored framework configuration, Markdown for
+  rationale and synthesis narrative, and JSON/JSONL for generated records.
+- Treat Runs as immutable contracts, DVC experiment revisions as external
+  identities of ExecutionAttempts, and durable evidence as exact typed records
+  collected by immutable `RunEvidenceManifest` snapshots.
+- Use the normative `ar-jcs-v1` profile for structured-record digests and
+  SHA-256 over exact octets for files and artifact payloads.
 - Do not add empty directories or speculative dependencies.
 
 Use the relevant `scientific-computing-skills:*` skills for package management,
@@ -23,9 +31,9 @@ Run the smallest relevant check first, followed by the full local checks when
 the environment is available:
 
 ```bash
-uv run pytest
-uv run ruff check .
-uv run ruff format --check .
+uv run --locked pytest
+uv run --locked ruff check .
+uv run --locked ruff format --check .
 ```
 
 State clearly when DVC, MCP, scheduler, network, or scientific integration tests
@@ -41,4 +49,3 @@ In repositories indexed by CodeGraph (a `.codegraph/` directory exists at the re
 
 If there is no `.codegraph/` directory, skip CodeGraph entirely — indexing is the user's decision.
 <!-- CODEGRAPH_END -->
-

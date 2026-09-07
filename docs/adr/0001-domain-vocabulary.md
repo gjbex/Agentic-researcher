@@ -129,7 +129,9 @@ A `Run` is an immutable scientific execution contract. It contains the exact:
 
 The frozen contract never changes. Runtime state, observations, validation
 results, and artifact references are attached through immutable records and
-append-only events rather than by rewriting the contract.
+append-only events rather than by rewriting the contract. An immutable
+`RunEvidenceManifest` names an exact snapshot of those records without becoming
+another revision of the Run.
 
 Changing any frozen field creates a new run. This includes changing an input,
 parameter, seed, code revision, dependency environment, execution target, or
@@ -204,8 +206,9 @@ attempt succeeded
 An attempt can succeed while producing results that fail validation. A run can
 be verified with failing validation results because verification means that the
 checks were performed. Study claims are assessed only through an explicit
-`StudySynthesis` that names the included and excluded run revisions, conflicts,
-limitations, and rationale.
+`StudySynthesis`. For every included or excluded result, the synthesis names the
+exact Run, `RunEvidenceManifest`, and selected finalized ExecutionAttempt where
+applicable, together with conflicts, limitations, and rationale.
 
 ### Mapping to DVC
 
@@ -217,7 +220,7 @@ versioning where its adapter is enabled.
 | Project | Git/DVC repository |
 | Study | Versioned `StudySpec`; no native DVC equivalent |
 | Experiment | `ExperimentSpec` referencing a DVC stage or pipeline |
-| Run | Framework run manifest referencing its execution attempts; no single DVC experiment revision |
+| Run | Immutable framework execution contract; related attempts are collected by exact evidence manifests, with no single DVC experiment revision |
 | ExecutionAttempt | One `dvc exp run` process or scheduler job, linked to its resulting DVC experiment revision |
 | Observations | DVC metrics and plots |
 | Large evidence | DVC-tracked artifacts |
@@ -243,9 +246,10 @@ pipeline.
   append-only attempt and lifecycle records.
 - DVC can manage experiment revisions and artifacts without becoming the owner
   of study design or synthesis.
-- Comparisons and syntheses must name exact specification and run revisions,
-  which increases record-keeping but prevents conclusions from drifting when
-  specifications change.
+- Comparisons and syntheses must name exact specification revisions, immutable
+  Run references, and evidence-manifest references. This increases
+  record-keeping but prevents conclusions from drifting when specifications or
+  accumulated Run evidence change.
 - The implementation needs separate models for `RunPlan`, `Run`, and
   `ExecutionAttempt`; collapsing them into one mutable record would violate this
   decision.
