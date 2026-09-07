@@ -100,6 +100,15 @@ def test_project_and_named_member_ids_must_be_slugs(
         ProjectSpec.model_validate(changed_adapter)
 
 
+def test_project_uid_must_be_a_canonical_uuidv4(
+    project_data: dict[str, object],
+) -> None:
+    project_data["project_uid"] = "00000000-0000-3000-8000-000000000001"
+
+    with pytest.raises(ValidationError):
+        ProjectSpec.model_validate(project_data)
+
+
 @pytest.mark.parametrize("unsafe_path", ["/tmp/outside", "../outside", "a//b"])
 def test_project_paths_must_be_canonical_and_repository_relative(
     project_data: dict[str, object], unsafe_path: str

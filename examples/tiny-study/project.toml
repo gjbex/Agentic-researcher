@@ -1,5 +1,6 @@
 schema_version = 1
 id = "tiny-study"
+project_uid = "00000000-0000-4000-8000-000000000001"
 revision = 1
 title = "Tiny finite-difference study project"
 owners = ["Numerical methods training team"]

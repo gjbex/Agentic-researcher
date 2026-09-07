@@ -515,6 +515,11 @@
     "paths": {
       "$ref": "#/$defs/ProjectPaths"
     },
+    "project_uid": {
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "title": "Project Uid",
+      "type": "string"
+    },
     "resources": {
       "$ref": "#/$defs/ProjectResourcePolicy"
     },
@@ -540,6 +545,7 @@
   "required": [
     "schema_version",
     "id",
+    "project_uid",
     "revision",
     "title",
     "owners",

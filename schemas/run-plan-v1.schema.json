@@ -159,6 +159,80 @@
       "title": "DvcStageExecution",
       "type": "object"
     },
+    "ExperimentSpecificationRef": {
+      "additionalProperties": false,
+      "description": "Exact reference to one ExperimentSpec revision with full ancestry.",
+      "properties": {
+        "canonicalization": {
+          "const": "ar-jcs-v1",
+          "title": "Canonicalization",
+          "type": "string"
+        },
+        "digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "experiment_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Experiment Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "experiment",
+          "title": "Kind",
+          "type": "string"
+        },
+        "project_uid": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Project Uid",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "study_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Study Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "project_uid",
+        "study_id",
+        "experiment_id",
+        "revision",
+        "schema_version",
+        "canonicalization",
+        "digest"
+      ],
+      "title": "ExperimentSpecificationRef",
+      "type": "object"
+    },
     "IdentityValue": {
       "additionalProperties": false,
       "description": "A resolved identity in the namespace declared by ``kind``.",
@@ -295,6 +369,66 @@
         "values"
       ],
       "title": "ParameterOverride",
+      "type": "object"
+    },
+    "ProjectSpecificationRef": {
+      "additionalProperties": false,
+      "description": "Exact reference to one ProjectSpec revision and canonical content.",
+      "properties": {
+        "canonicalization": {
+          "const": "ar-jcs-v1",
+          "title": "Canonicalization",
+          "type": "string"
+        },
+        "digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "kind": {
+          "const": "project",
+          "title": "Kind",
+          "type": "string"
+        },
+        "project_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Project Id",
+          "type": "string"
+        },
+        "project_uid": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Project Uid",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "project_uid",
+        "project_id",
+        "revision",
+        "schema_version",
+        "canonicalization",
+        "digest"
+      ],
+      "title": "ProjectSpecificationRef",
       "type": "object"
     },
     "ResourceRequest": {
@@ -448,6 +582,66 @@
       "title": "SeedAssignment",
       "type": "object"
     },
+    "StudySpecificationRef": {
+      "additionalProperties": false,
+      "description": "Exact reference to one StudySpec revision with full Project ancestry.",
+      "properties": {
+        "canonicalization": {
+          "const": "ar-jcs-v1",
+          "title": "Canonicalization",
+          "type": "string"
+        },
+        "digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "kind": {
+          "const": "study",
+          "title": "Kind",
+          "type": "string"
+        },
+        "project_uid": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Project Uid",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "study_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Study Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "project_uid",
+        "study_id",
+        "revision",
+        "schema_version",
+        "canonicalization",
+        "digest"
+      ],
+      "title": "StudySpecificationRef",
+      "type": "object"
+    },
     "ValueOrigin": {
       "additionalProperties": false,
       "description": "The precedence layer from which one resolved configuration value came.",
@@ -569,23 +763,8 @@
       "default": null,
       "title": "Execution"
     },
-    "experiment_id": {
-      "maxLength": 63,
-      "minLength": 1,
-      "not": {
-        "enum": [
-          "current",
-          "latest"
-        ]
-      },
-      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
-      "title": "Experiment Id",
-      "type": "string"
-    },
-    "experiment_revision": {
-      "minimum": 1,
-      "title": "Experiment Revision",
-      "type": "integer"
+    "experiment_spec": {
+      "$ref": "#/$defs/ExperimentSpecificationRef"
     },
     "id": {
       "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
@@ -605,6 +784,9 @@
       },
       "title": "Parameters",
       "type": "array"
+    },
+    "project_spec": {
+      "$ref": "#/$defs/ProjectSpecificationRef"
     },
     "resources": {
       "anyOf": [
@@ -638,23 +820,8 @@
       "title": "State",
       "type": "string"
     },
-    "study_id": {
-      "maxLength": 63,
-      "minLength": 1,
-      "not": {
-        "enum": [
-          "current",
-          "latest"
-        ]
-      },
-      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
-      "title": "Study Id",
-      "type": "string"
-    },
-    "study_revision": {
-      "minimum": 1,
-      "title": "Study Revision",
-      "type": "integer"
+    "study_spec": {
+      "$ref": "#/$defs/StudySpecificationRef"
     },
     "value_origins": {
       "items": {
@@ -668,10 +835,9 @@
     "schema_version",
     "id",
     "state",
-    "study_id",
-    "study_revision",
-    "experiment_id",
-    "experiment_revision",
+    "project_spec",
+    "study_spec",
+    "experiment_spec",
     "parameters",
     "inputs",
     "seeds",

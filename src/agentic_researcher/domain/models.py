@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 from pathlib import PurePosixPath
-from typing import Annotated, Literal, Self, TypeAlias
+from typing import Annotated, ClassVar, Literal, Self, TypeAlias
 
 from pydantic import (
     AwareDatetime,
@@ -19,12 +19,20 @@ from pydantic import (
     model_validator,
 )
 
-from agentic_researcher.domain.canonicalization import canonical_digest
 from agentic_researcher.domain.identifiers import (
     HumanSlug,
     PositiveRevision,
+    QualifiedSHA256,
     SupportedSchemaVersion,
     UUIDv4String,
+)
+from agentic_researcher.domain.references import (
+    ExperimentSpecificationRef,
+    ProjectSpecificationRef,
+    RecordRef,
+    StudySpecificationRef,
+    record_ref,
+    specification_ref,
 )
 
 NonEmptyString = Annotated[
@@ -162,6 +170,8 @@ class StudySpec(_SpecModel):
     from lifecycle events, while completed evidence keeps referencing this exact
     specification revision.
     """
+
+    specification_kind: ClassVar[Literal["study"]] = "study"
 
     schema_version: SupportedSchemaVersion
     id: HumanSlug
@@ -625,8 +635,11 @@ class ApprovalPolicy(_SpecModel):
 class ProjectSpec(_SpecModel):
     """An immutable revision of a project's operational boundaries and policy."""
 
+    specification_kind: ClassVar[Literal["project"]] = "project"
+
     schema_version: SupportedSchemaVersion
     id: HumanSlug
+    project_uid: UUIDv4String
     revision: PositiveRevision
     title: NonEmptyString
     owners: tuple[NonEmptyString, ...] = Field(min_length=1)
@@ -817,6 +830,8 @@ ValidationCheck: TypeAlias = Annotated[
 class ExperimentSpec(_SpecModel):
     """An immutable revision of one designed scientific experiment."""
 
+    specification_kind: ClassVar[Literal["experiment"]] = "experiment"
+
     schema_version: SupportedSchemaVersion
     id: HumanSlug
     revision: PositiveRevision
@@ -1002,25 +1017,15 @@ class NamedIdentity(_SpecModel):
     identity: IdentityValue
 
 
-class SpecificationReference(_SpecModel):
-    """An exact reference to a versioned specification and its canonical content."""
-
-    id: HumanSlug
-    revision: PositiveRevision
-    schema_version: SupportedSchemaVersion
-    sha256: DigestString
-
-
 class RunPlan(_PlanModel):
     """A mutable preparation object that can be validated and frozen once."""
 
     schema_version: SupportedSchemaVersion
     id: UUIDv4String
     state: Literal["draft", "validated", "frozen"]
-    study_id: HumanSlug
-    study_revision: PositiveRevision
-    experiment_id: HumanSlug
-    experiment_revision: PositiveRevision
+    project_spec: ProjectSpecificationRef
+    study_spec: StudySpecificationRef
+    experiment_spec: ExperimentSpecificationRef
     parameters: tuple[ParameterAssignment, ...]
     inputs: tuple[RunInput, ...]
     seeds: tuple[SeedAssignment, ...]
@@ -1047,6 +1052,11 @@ class RunPlan(_PlanModel):
         _unique_ids("dependency identity", self.dependency_identities)
         _unique_ids("environment identity", self.environment_identities)
         _unique_origins(self.value_origins)
+        _validate_specification_ancestry(
+            self.project_spec,
+            self.study_spec,
+            self.experiment_spec,
+        )
         if self.state != "draft":
             _require_ready_plan_structure(self)
         if self.state == "frozen":
@@ -1121,8 +1131,9 @@ class RunPlan(_PlanModel):
             schema_version=1,
             id=run_id,
             plan_id=self.id,
-            study_spec=_specification_reference(study),
-            experiment_spec=_specification_reference(experiment),
+            project_spec=self.project_spec,
+            study_spec=self.study_spec,
+            experiment_spec=self.experiment_spec,
             parameters=self.parameters,
             inputs=frozen_inputs,
             determinism=determinism,
@@ -1147,11 +1158,14 @@ class Run(_SpecModel):
     than this contract.
     """
 
+    record_kind: ClassVar[Literal["run"]] = "run"
+
     schema_version: SupportedSchemaVersion
     id: UUIDv4String
     plan_id: UUIDv4String
-    study_spec: SpecificationReference
-    experiment_spec: SpecificationReference
+    project_spec: ProjectSpecificationRef
+    study_spec: StudySpecificationRef
+    experiment_spec: ExperimentSpecificationRef
     parameters: tuple[ParameterAssignment, ...]
     inputs: tuple[FrozenRunInput, ...]
     determinism: DeterminismSpec
@@ -1179,6 +1193,11 @@ class Run(_SpecModel):
         _unique_ids("run output", self.expected_outputs)
         _unique_ids("run validation check", self.validation_checks)
         _unique_origins(self.value_origins)
+        _validate_specification_ancestry(
+            self.project_spec,
+            self.study_spec,
+            self.experiment_spec,
+        )
         _validate_frozen_execution(self.execution, self.parameters)
         _validate_checks_against_outputs(
             self.expected_outputs,
@@ -1195,22 +1214,9 @@ class Run(_SpecModel):
         )
         return self
 
-
-class RunReference(_SpecModel):
-    """An exact reference to the canonical content of one frozen run."""
-
-    id: UUIDv4String
-    schema_version: SupportedSchemaVersion
-    sha256: DigestString
-
-    @classmethod
-    def from_run(cls, run: Run) -> Self:
-        """Create a reference that changes whenever the frozen run changes."""
-        return cls(
-            id=run.id,
-            schema_version=run.schema_version,
-            sha256=_canonical_model_sha256(run),
-        )
+    def exact_ref(self) -> RecordRef:
+        """Return this immutable Run's exact content reference."""
+        return record_ref(self)
 
 
 class ExecutorDescriptor(_SpecModel):
@@ -1224,13 +1230,20 @@ class ExecutorDescriptor(_SpecModel):
 class ArtifactRef(_SpecModel):
     """A content-identified artifact owned by exactly one storage backend."""
 
+    record_kind: ClassVar[Literal["artifact-ref"]] = "artifact-ref"
+
+    schema_version: SupportedSchemaVersion
     id: UUIDv4String
     uri: NonEmptyString
-    digest: IdentityValue
+    content_digest: QualifiedSHA256
     size_bytes: NonNegativeInt
     media_type: NonEmptyString
     role: ArtifactRole
     owning_backend: HumanSlug
+
+    def exact_ref(self) -> RecordRef:
+        """Return the record digest separately from the payload digest."""
+        return record_ref(self)
 
 
 class TerminationReason(_SpecModel):
@@ -1319,9 +1332,11 @@ class AttemptEvent(_SpecModel):
 class ExecutionAttempt(_SpecModel):
     """One invocation of an exact frozen run, represented by its event history."""
 
+    record_kind: ClassVar[Literal["execution-attempt"]] = "execution-attempt"
+
     schema_version: SupportedSchemaVersion
     id: UUIDv4String
-    run: RunReference
+    run: RecordRef
     ordinal: PositiveInt
     purpose: AttemptPurpose
     executor: ExecutorDescriptor
@@ -1330,6 +1345,8 @@ class ExecutionAttempt(_SpecModel):
 
     @model_validator(mode="after")
     def validate_history(self) -> Self:
+        if self.run.kind != "run":
+            raise ValueError("an ExecutionAttempt must reference a Run record")
         if self.ordinal == 1 and self.purpose != "initial":
             raise ValueError("attempt ordinal 1 must have purpose 'initial'")
         if self.ordinal > 1 and self.purpose == "initial":
@@ -1385,7 +1402,7 @@ class ExecutionAttempt(_SpecModel):
         return cls(
             schema_version=1,
             id=attempt_id,
-            run=RunReference.from_run(run),
+            run=record_ref(run),
             ordinal=ordinal,
             purpose=purpose,
             executor=executor,
@@ -1483,6 +1500,15 @@ class ExecutionAttempt(_SpecModel):
     def identities(self) -> tuple[NamedIdentity, ...]:
         return tuple(identity for event in self.events for identity in event.identities)
 
+    @property
+    def is_finalized(self) -> bool:
+        """Whether the append-only event history has reached a terminal state."""
+        return self.state in _TERMINAL_ATTEMPT_STATES
+
+    def exact_ref(self) -> RecordRef:
+        """Return an exact reference only after the attempt has finalized."""
+        return record_ref(self)
+
     def _time_for(self, state: AttemptState) -> datetime | None:
         return next(
             (event.occurred_at for event in self.events if event.state == state),
@@ -1495,7 +1521,7 @@ def validate_attempt_sequence(run: Run, attempts: tuple[ExecutionAttempt, ...]) 
     if not attempts:
         raise ValueError("an attempt sequence cannot be empty")
 
-    expected_run = RunReference.from_run(run)
+    expected_run = record_ref(run)
     _reject_duplicates("execution attempt identifiers", tuple(a.id for a in attempts))
     by_ordinal = sorted(attempts, key=lambda attempt: attempt.ordinal)
     ordinals = tuple(attempt.ordinal for attempt in by_ordinal)
@@ -1759,12 +1785,19 @@ def _validate_plan_against(
     plan: RunPlan, study: StudySpec, experiment: ExperimentSpec
 ) -> None:
     validate_experiment_membership(study, experiment)
-    if plan.study_id != study.id or plan.study_revision != study.revision:
+    if study.project_id != plan.project_spec.project_id:
+        raise ValueError("run plan StudySpec belongs to a different Project")
+    expected_study = specification_ref(
+        study,
+        project_uid=plan.project_spec.project_uid,
+    )
+    if plan.study_spec != expected_study:
         raise ValueError("run plan does not reference the supplied StudySpec revision")
-    if (
-        plan.experiment_id != experiment.id
-        or plan.experiment_revision != experiment.revision
-    ):
+    expected_experiment = specification_ref(
+        experiment,
+        project_uid=plan.project_spec.project_uid,
+    )
+    if plan.experiment_spec != expected_experiment:
         raise ValueError(
             "run plan does not reference the supplied ExperimentSpec revision"
         )
@@ -1929,19 +1962,17 @@ def _validate_checks_against_outputs(
             raise ValueError(f"validation check {check.id!r} requires a metric output")
 
 
-def _specification_reference(
-    specification: StudySpec | ExperimentSpec,
-) -> SpecificationReference:
-    return SpecificationReference(
-        id=specification.id,
-        revision=specification.revision,
-        schema_version=specification.schema_version,
-        sha256=_canonical_model_sha256(specification),
-    )
-
-
-def _canonical_model_sha256(model: BaseModel) -> str:
-    return canonical_digest(model).removeprefix("sha256:")
+def _validate_specification_ancestry(
+    project: ProjectSpecificationRef,
+    study: StudySpecificationRef,
+    experiment: ExperimentSpecificationRef,
+) -> None:
+    if study.project_uid != project.project_uid:
+        raise ValueError("StudySpec reference belongs to a different Project")
+    if experiment.project_uid != project.project_uid:
+        raise ValueError("ExperimentSpec reference belongs to a different Project")
+    if experiment.study_id != study.study_id:
+        raise ValueError("ExperimentSpec reference belongs to a different Study")
 
 
 def _require_portable_project_path(value: str) -> None:

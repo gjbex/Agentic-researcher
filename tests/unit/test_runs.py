@@ -15,15 +15,18 @@ from agentic_researcher.domain import (
     DvcStageExecution,
     ExperimentSpec,
     ParameterAssignment,
+    ProjectSpec,
     Run,
     RunInput,
     RunPlan,
     StudySpec,
+    specification_ref,
 )
 from tests.domain_test_values import DOMAIN_TEST_VALUES
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 TINY_STUDY_ROOT = REPOSITORY_ROOT / "examples" / "tiny-study"
+PROJECT_PATH = TINY_STUDY_ROOT / "project.toml"
 STUDY_ROOT = TINY_STUDY_ROOT / "research" / "studies" / "finite-difference-convergence"
 PLAN_SCHEMA_PATH = REPOSITORY_ROOT / "schemas" / "run-plan-v1.schema.json"
 RUN_SCHEMA_PATH = REPOSITORY_ROOT / "schemas" / "run-v1.schema.json"
@@ -60,6 +63,7 @@ def _make_plan(
     omit_origin: tuple[str, str] | None = None,
     plan_id: str = RUN_PLAN_IDS[0],
 ) -> RunPlan:
+    project = ProjectSpec.model_validate(_load_toml(PROJECT_PATH))
     assert isinstance(experiment.execution, DvcStageExecution)
     execution = experiment.execution.model_copy(
         update={
@@ -121,10 +125,15 @@ def _make_plan(
             "schema_version": 1,
             "id": plan_id,
             "state": "draft",
-            "study_id": study.id,
-            "study_revision": study.revision,
-            "experiment_id": experiment.id,
-            "experiment_revision": experiment.revision,
+            "project_spec": specification_ref(project),
+            "study_spec": specification_ref(
+                study,
+                project_uid=project.project_uid,
+            ),
+            "experiment_spec": specification_ref(
+                experiment,
+                project_uid=project.project_uid,
+            ),
             "parameters": [{"id": "step-size", "value": parameter_value}],
             "inputs": [
                 {
@@ -188,9 +197,10 @@ def test_valid_plan_transitions_to_an_immutable_run(
     run = plan.freeze(study, experiment, run_id=RUN_IDS[0], frozen_at=FROZEN_AT)
 
     assert plan.state == "frozen"
-    assert run.experiment_spec.id == experiment.id
+    assert run.project_spec.project_uid == DOMAIN_TEST_VALUES.project_uid
+    assert run.experiment_spec.experiment_id == experiment.id
     assert run.experiment_spec.revision == experiment.revision
-    assert len(run.experiment_spec.sha256) == 64
+    assert run.experiment_spec.digest.startswith("sha256:")
     assert run.parameters == (ParameterAssignment(id="step-size", value=0.1),)
     assert run.inputs[0].resolved_identity.value == "cos(x) at x=0.5"
     assert run.expected_outputs == experiment.expected_outputs
@@ -313,6 +323,14 @@ def test_direct_argv_plan_uses_local_executor_capability(
         }
     )
     plan_data = _make_plan(study, experiment).model_dump(mode="python")
+    project_spec = plan_data["project_spec"]
+    assert isinstance(project_spec, dict)
+    project_uid = project_spec["project_uid"]
+    assert isinstance(project_uid, str)
+    plan_data["experiment_spec"] = specification_ref(
+        direct_experiment,
+        project_uid=project_uid,
+    )
     plan_data["execution"] = direct_execution
     plan_data["capabilities"] = [
         {
@@ -450,7 +468,22 @@ def test_specification_hash_detects_content_change_without_revision_change(
     )
 
     assert first.experiment_spec.revision == second.experiment_spec.revision
-    assert first.experiment_spec.sha256 != second.experiment_spec.sha256
+    assert first.experiment_spec.digest != second.experiment_spec.digest
+
+
+def test_plan_rejects_changed_specification_behind_an_exact_reference(
+    study: StudySpec, experiment: ExperimentSpec
+) -> None:
+    plan = _make_plan(study, experiment)
+    changed_experiment = ExperimentSpec.model_validate(
+        {
+            **experiment.model_dump(mode="python"),
+            "description": "Changed without updating the plan reference",
+        }
+    )
+
+    with pytest.raises(ValueError, match="does not reference the supplied"):
+        plan.validate_for(study, changed_experiment)
 
 
 def test_deserialized_run_rejects_nonconcrete_execution(

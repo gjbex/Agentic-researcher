@@ -29,7 +29,7 @@ implementation evidence discoverable.
 | `ArtifactRef` metadata and one owning backend | ADR 0002, ADR 0004, ADR 0006 | `unit/test_evidence_records.py` | planned |
 | Slug, UUIDv4, schema-version, and qualified-digest value types | ADR 0004 | `unit/test_identifiers.py` | existing |
 | `ar-jcs-v1` canonical bytes and structured/raw digest separation | ADR 0004 fixtures | `unit/test_canonicalization.py` | existing |
-| `SpecificationRef`, `RecordRef`, and specification-member references | ADR 0004 | `unit/test_references.py` | planned |
+| `SpecificationRef`, `RecordRef`, and specification-member references | ADR 0004 | `unit/test_references.py` | existing |
 | `Observation` | ADR 0001, ADR 0004, ADR 0007 | `unit/test_evidence_records.py` | planned |
 | `ValidationResult` and typed scientific findings | ADR 0001, ADR 0004, ADR 0007 | `unit/test_evidence_records.py` | planned |
 | `Comparison` and comparability findings | ADR 0001, ADR 0004 | `unit/test_evidence_records.py` | planned |
@@ -77,8 +77,8 @@ the production constraints independently.
 schema-version, canonicalization-profile, and qualified SHA-256 types. Existing
 Project, Study, Experiment, and named-member fields use the slug type; existing
 generated RunPlan, Run, ExecutionAttempt, and ArtifactRef fields use the UUIDv4
-type. `project_uid` will use the same UUIDv4 type when Deliverable 3 adds that
-accepted field to `ProjectSpec` and the exact specification references.
+type. `ProjectSpec.project_uid` and exact specification ancestry use that same
+UUIDv4 namespace type.
 
 `domain/canonicalization.py` is the single `ar-jcs-v1` implementation. It
 materializes Pydantic defaults and nulls, projects supported domain values into
@@ -86,9 +86,25 @@ I-JSON, delegates number and Unicode serialization to `rfc8785`, and exposes
 separate structured, raw-octet, and raw-file digest operations. The tests cover
 every committed ADR fixture plus rejected naive timestamps, non-finite and
 unsafe numbers, lone surrogates, unordered or unsupported values, and ambiguous
-object keys. The preliminary reference envelopes still have their pre-M1 field
-shape until Deliverable 3, but their hashes now come from these canonical bytes
-rather than sorted ordinary JSON.
+object keys. Exact-reference hashes use these canonical bytes rather than sorted
+ordinary JSON.
+
+## Exact-reference families
+
+`domain/references.py` defines closed Project, Study, and Experiment
+`SpecificationRef` variants, `RecordRef`, and typed named-member references.
+RunPlan and Run bind the exact Project, Study, and Experiment revisions with
+full ancestry; ExecutionAttempt binds an exact Run; and an attempt cannot
+produce its own exact reference before reaching a terminal state. Legacy
+`SpecificationReference` and `RunReference` imports remain aliases to the new
+families rather than retaining their preliminary shapes.
+
+`ArtifactRef.content_digest` identifies exact payload octets, while an
+ArtifactRef `RecordRef` identifies the canonical metadata record. The required
+single `owning_backend` remains structurally distinct from both identities.
+`unit/test_references.py` covers digest sensitivity, incomplete ancestry,
+aliases, bare member IDs, invalid owner/member combinations, unqualified
+digests, non-UUID generated IDs, and terminal-only attempt citation.
 
 ## Schema-version entry points
 
