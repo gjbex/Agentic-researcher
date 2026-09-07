@@ -1268,6 +1268,16 @@ class ArtifactRef(_SpecModel):
     media_type: NonEmptyString
     role: ArtifactRole
     owning_backend: HumanSlug
+    supersedes: RecordRef | None = None
+
+    @model_validator(mode="after")
+    def require_artifact_supersession(self) -> Self:
+        if self.supersedes is not None:
+            if self.supersedes.kind != "artifact-ref":
+                raise ValueError("ArtifactRef supersedes must reference an ArtifactRef")
+            if self.supersedes.id == self.id:
+                raise ValueError("an ArtifactRef cannot supersede itself")
+        return self
 
     def exact_ref(self) -> RecordRef:
         """Return the record digest separately from the payload digest."""

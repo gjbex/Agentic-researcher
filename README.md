@@ -8,8 +8,10 @@ The project is in its domain-model milestone. Versioned `ProjectSpec`,
 `StudySpec`, `ExperimentSpec`, `RunPlan`, immutable `Run`, and
 `ExecutionAttempt` models and schemas, including append-only attempt event
 history, are implemented. Immutable Study and Run lifecycle events, evidence
-gates, and pure state projectors are also available; there is no usable CLI,
-MCP server, executor, or DVC integration yet.
+gates, and pure state projectors are also available. Atomic `ArtifactRef`,
+`Observation`, `ValidationResult`, and `Comparison` evidence records carry
+exact provenance and have generated schemas; there is no usable CLI, MCP
+server, executor, or DVC integration yet.
 
 ## Design documents
 

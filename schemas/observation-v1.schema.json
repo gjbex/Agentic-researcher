@@ -1,0 +1,595 @@
+{
+  "$defs": {
+    "ExperimentSpecificationRef": {
+      "additionalProperties": false,
+      "description": "Exact reference to one ExperimentSpec revision with full ancestry.",
+      "properties": {
+        "canonicalization": {
+          "const": "ar-jcs-v1",
+          "title": "Canonicalization",
+          "type": "string"
+        },
+        "digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "experiment_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Experiment Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "experiment",
+          "title": "Kind",
+          "type": "string"
+        },
+        "project_uid": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Project Uid",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "study_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Study Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "project_uid",
+        "study_id",
+        "experiment_id",
+        "revision",
+        "schema_version",
+        "canonicalization",
+        "digest"
+      ],
+      "title": "ExperimentSpecificationRef",
+      "type": "object"
+    },
+    "ObservationContext": {
+      "additionalProperties": false,
+      "description": "Optional coordinates that identify where or how a value was observed.",
+      "properties": {
+        "aggregation": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Aggregation"
+        },
+        "case": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Case"
+        },
+        "dataset": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dataset"
+        },
+        "step": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": -9007199254740991,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Step"
+        }
+      },
+      "title": "ObservationContext",
+      "type": "object"
+    },
+    "ObservationUncertainty": {
+      "additionalProperties": false,
+      "description": "A typed uncertainty attached to one observed value.",
+      "properties": {
+        "confidence_level": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "maximum": 1.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence Level"
+        },
+        "kind": {
+          "enum": [
+            "absolute",
+            "relative",
+            "standard-deviation",
+            "standard-error",
+            "confidence-interval"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        },
+        "value": {
+          "minimum": 0.0,
+          "title": "Value",
+          "type": "number"
+        }
+      },
+      "required": [
+        "kind",
+        "value"
+      ],
+      "title": "ObservationUncertainty",
+      "type": "object"
+    },
+    "ProjectSpecificationRef": {
+      "additionalProperties": false,
+      "description": "Exact reference to one ProjectSpec revision and canonical content.",
+      "properties": {
+        "canonicalization": {
+          "const": "ar-jcs-v1",
+          "title": "Canonicalization",
+          "type": "string"
+        },
+        "digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "kind": {
+          "const": "project",
+          "title": "Kind",
+          "type": "string"
+        },
+        "project_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Project Id",
+          "type": "string"
+        },
+        "project_uid": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Project Uid",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "project_uid",
+        "project_id",
+        "revision",
+        "schema_version",
+        "canonicalization",
+        "digest"
+      ],
+      "title": "ProjectSpecificationRef",
+      "type": "object"
+    },
+    "RecordRef": {
+      "additionalProperties": false,
+      "description": "Exact reference to one immutable generated record.",
+      "properties": {
+        "canonicalization": {
+          "const": "ar-jcs-v1",
+          "title": "Canonicalization",
+          "type": "string"
+        },
+        "digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "run",
+            "execution-attempt",
+            "artifact-ref",
+            "observation",
+            "validation-result",
+            "comparison",
+            "policy-decision",
+            "study-synthesis",
+            "run-evidence-manifest",
+            "promotion",
+            "archive",
+            "deletion",
+            "hold",
+            "publication",
+            "export-manifest"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "id",
+        "schema_version",
+        "canonicalization",
+        "digest"
+      ],
+      "title": "RecordRef",
+      "type": "object"
+    },
+    "SpecificationMemberRef": {
+      "additionalProperties": false,
+      "description": "Exact reference to one named member of an exact owning record.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "adapter",
+            "executor",
+            "storage-backend",
+            "claim",
+            "dataset",
+            "planned-experiment",
+            "evidence-requirement",
+            "study-link",
+            "input",
+            "variable",
+            "parameter",
+            "seed",
+            "output",
+            "validation-check",
+            "dependency-identity",
+            "environment-identity"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "member_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Member Id",
+          "type": "string"
+        },
+        "owner": {
+          "discriminator": {
+            "mapping": {
+              "archive": "#/$defs/RecordRef",
+              "artifact-ref": "#/$defs/RecordRef",
+              "comparison": "#/$defs/RecordRef",
+              "deletion": "#/$defs/RecordRef",
+              "execution-attempt": "#/$defs/RecordRef",
+              "experiment": "#/$defs/ExperimentSpecificationRef",
+              "export-manifest": "#/$defs/RecordRef",
+              "hold": "#/$defs/RecordRef",
+              "observation": "#/$defs/RecordRef",
+              "policy-decision": "#/$defs/RecordRef",
+              "project": "#/$defs/ProjectSpecificationRef",
+              "promotion": "#/$defs/RecordRef",
+              "publication": "#/$defs/RecordRef",
+              "run": "#/$defs/RecordRef",
+              "run-evidence-manifest": "#/$defs/RecordRef",
+              "study": "#/$defs/StudySpecificationRef",
+              "study-synthesis": "#/$defs/RecordRef",
+              "validation-result": "#/$defs/RecordRef"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ProjectSpecificationRef"
+            },
+            {
+              "$ref": "#/$defs/StudySpecificationRef"
+            },
+            {
+              "$ref": "#/$defs/ExperimentSpecificationRef"
+            },
+            {
+              "$ref": "#/$defs/RecordRef"
+            }
+          ],
+          "title": "Owner"
+        }
+      },
+      "required": [
+        "owner",
+        "kind",
+        "member_id"
+      ],
+      "title": "SpecificationMemberRef",
+      "type": "object"
+    },
+    "StudySpecificationRef": {
+      "additionalProperties": false,
+      "description": "Exact reference to one StudySpec revision with full Project ancestry.",
+      "properties": {
+        "canonicalization": {
+          "const": "ar-jcs-v1",
+          "title": "Canonicalization",
+          "type": "string"
+        },
+        "digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "kind": {
+          "const": "study",
+          "title": "Kind",
+          "type": "string"
+        },
+        "project_uid": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Project Uid",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "study_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Study Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "project_uid",
+        "study_id",
+        "revision",
+        "schema_version",
+        "canonicalization",
+        "digest"
+      ],
+      "title": "StudySpecificationRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One measured or calculated quantity with exact Run provenance.",
+  "properties": {
+    "context": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ObservationContext"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "derived_from": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/RecordRef"
+      },
+      "title": "Derived From",
+      "type": "array"
+    },
+    "id": {
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "limitations": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    },
+    "method": {
+      "minLength": 1,
+      "title": "Method",
+      "type": "string"
+    },
+    "output": {
+      "$ref": "#/$defs/SpecificationMemberRef"
+    },
+    "quantity": {
+      "minLength": 1,
+      "title": "Quantity",
+      "type": "string"
+    },
+    "recorded_at": {
+      "format": "date-time",
+      "title": "Recorded At",
+      "type": "string"
+    },
+    "run": {
+      "$ref": "#/$defs/RecordRef"
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "source_artifact": {
+      "$ref": "#/$defs/RecordRef"
+    },
+    "source_attempt": {
+      "$ref": "#/$defs/RecordRef"
+    },
+    "supersedes": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RecordRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "uncertainty": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ObservationUncertainty"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "unit": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Unit"
+    },
+    "value": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Value"
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "run",
+    "output",
+    "quantity",
+    "value",
+    "method",
+    "source_attempt",
+    "source_artifact",
+    "limitations",
+    "recorded_at"
+  ],
+  "title": "Observation",
+  "type": "object"
+}

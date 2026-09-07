@@ -53,6 +53,17 @@
           "title": "Size Bytes",
           "type": "integer"
         },
+        "supersedes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RecordRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "uri": {
           "minLength": 1,
           "title": "Uri",

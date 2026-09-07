@@ -26,13 +26,13 @@ implementation evidence discoverable.
 | `RunPlan` resolution and single-use freezing | ADR 0001, ADR 0003, ADR 0009 | `unit/test_runs.py` | existing |
 | Immutable `Run` contract | ADR 0001, ADR 0003, ADR 0004 | `unit/test_runs.py` | existing |
 | Append-only `ExecutionAttempt` history | ADR 0001, ADR 0004, ADR 0007 | `unit/test_execution_attempts.py` | existing |
-| `ArtifactRef` metadata and one owning backend | ADR 0002, ADR 0004, ADR 0006 | `unit/test_evidence_records.py` | planned |
+| `ArtifactRef` metadata and one owning backend | ADR 0002, ADR 0004, ADR 0006 | `unit/test_evidence_records.py` | existing |
 | Slug, UUIDv4, schema-version, and qualified-digest value types | ADR 0004 | `unit/test_identifiers.py` | existing |
 | `ar-jcs-v1` canonical bytes and structured/raw digest separation | ADR 0004 fixtures | `unit/test_canonicalization.py` | existing |
 | `SpecificationRef`, `RecordRef`, and specification-member references | ADR 0004 | `unit/test_references.py` | existing |
-| `Observation` | ADR 0001, ADR 0004, ADR 0007 | `unit/test_evidence_records.py` | planned |
-| `ValidationResult` and typed scientific findings | ADR 0001, ADR 0004, ADR 0007 | `unit/test_evidence_records.py` | planned |
-| `Comparison` and comparability findings | ADR 0001, ADR 0004 | `unit/test_evidence_records.py` | planned |
+| `Observation` | ADR 0001, ADR 0004, ADR 0007 | `unit/test_evidence_records.py` | existing |
+| `ValidationResult` and typed scientific findings | ADR 0001, ADR 0004, ADR 0007 | `unit/test_evidence_records.py` | existing |
+| `Comparison` and comparability findings | ADR 0001, ADR 0004 | `unit/test_evidence_records.py` | existing |
 | Immutable predecessor-linked `RunEvidenceManifest` | ADR 0002, ADR 0004, ADR 0005 | `unit/test_evidence_manifest.py` | planned |
 | `StudySynthesis` claim dispositions and exact evidence | ADR 0001, ADR 0004, ADR 0005 | `unit/test_study_synthesis.py` | planned |
 | Durable `PolicyDecision` | ADR 0004, ADR 0005, ADR 0007, ADR 0009 | `unit/test_policy_decision.py` | planned |
@@ -106,6 +106,18 @@ single `owning_backend` remains structurally distinct from both identities.
 aliases, bare member IDs, invalid owner/member combinations, unqualified
 digests, non-UUID generated IDs, and terminal-only attempt citation.
 
+## Atomic evidence records
+
+`domain/evidence.py` defines immutable Observation, ValidationResult, and
+Comparison records plus typed uncertainty, context, tolerance, compatibility,
+changed-variable, and observed-difference values. ArtifactRef supports exact
+supersession for transfers or corrected metadata. Pure validators resolve
+exact references against supplied Runs, finalized attempts, artifacts, and
+atomic evidence; they reject wrong-Run or wrong-member attribution, absent or
+incompatible observation sources, undeclared checks, incomplete comparisons,
+and cross-scope corrections. Collections retain their declared order, while
+duplicate logical identities are rejected.
+
 ## Study and Run lifecycle projections
 
 `domain/lifecycles.py` defines immutable, versioned Study and Run lifecycle
@@ -121,7 +133,8 @@ validation, promotion, and Study completion.
 
 The currently implemented versioned models are `ProjectSpec`, `StudySpec`,
 `ExperimentSpec`, `RunPlan`, `Run`, `ExecutionAttempt`, `StudyLifecycleEvent`,
-and `RunLifecycleEvent`; each accepts only `schema_version = 1`. New top-level
-generated records must establish the same explicit v1 boundary in the planned
-module named above. Source-document dispatch before model construction belongs
-to the configuration loader and is not claimed by these model tests.
+`RunLifecycleEvent`, `ArtifactRef`, `Observation`, `ValidationResult`, and
+`Comparison`; each accepts only `schema_version = 1`. New top-level generated
+records must establish the same explicit v1 boundary in the planned module
+named above. Source-document dispatch before model construction belongs to the
+configuration loader and is not claimed by these model tests.
