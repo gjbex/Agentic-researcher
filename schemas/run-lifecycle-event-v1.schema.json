@@ -1,0 +1,162 @@
+{
+  "$defs": {
+    "RecordRef": {
+      "additionalProperties": false,
+      "description": "Exact reference to one immutable generated record.",
+      "properties": {
+        "canonicalization": {
+          "const": "ar-jcs-v1",
+          "title": "Canonicalization",
+          "type": "string"
+        },
+        "digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "run",
+            "execution-attempt",
+            "artifact-ref",
+            "observation",
+            "validation-result",
+            "comparison",
+            "policy-decision",
+            "study-synthesis",
+            "run-evidence-manifest",
+            "promotion",
+            "archive",
+            "deletion",
+            "hold",
+            "publication",
+            "export-manifest"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "id",
+        "schema_version",
+        "canonicalization",
+        "digest"
+      ],
+      "title": "RecordRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One transition in an immutable Run's evidence lifecycle.",
+  "properties": {
+    "detail": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Detail"
+    },
+    "failed_attempts": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/RecordRef"
+      },
+      "title": "Failed Attempts",
+      "type": "array"
+    },
+    "idempotency_key": {
+      "minLength": 1,
+      "title": "Idempotency Key",
+      "type": "string"
+    },
+    "occurred_at": {
+      "format": "date-time",
+      "title": "Occurred At",
+      "type": "string"
+    },
+    "run": {
+      "$ref": "#/$defs/RecordRef"
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "selection": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RecordRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "sequence": {
+      "minimum": 1,
+      "title": "Sequence",
+      "type": "integer"
+    },
+    "state": {
+      "enum": [
+        "frozen",
+        "staged",
+        "executing",
+        "executed",
+        "failed",
+        "verified",
+        "promoted",
+        "archived"
+      ],
+      "title": "State",
+      "type": "string"
+    },
+    "successful_attempt": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RecordRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "validation_results": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/RecordRef"
+      },
+      "title": "Validation Results",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "sequence",
+    "occurred_at",
+    "idempotency_key",
+    "run",
+    "state"
+  ],
+  "title": "RunLifecycleEvent",
+  "type": "object"
+}

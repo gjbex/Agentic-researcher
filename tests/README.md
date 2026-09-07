@@ -23,9 +23,9 @@ implementation evidence discoverable.
 | `ProjectSpec` boundaries, storage ownership, resources, and approval declarations | ADR 0002, ADR 0005, ADR 0006 | `unit/test_project_spec.py` | existing |
 | `StudySpec` claims, evidence plan, revisions, and experiment graph | ADR 0001, ADR 0004 | `unit/test_study_spec.py` | existing |
 | `ExperimentSpec` design, execution form, outputs, and checks | ADR 0001, ADR 0003 | `unit/test_experiment_spec.py` | existing |
-| `RunPlan` resolution and single-use freezing | ADR 0001, ADR 0003, ADR 0009 | `unit/test_runs.py` | existing, to extend |
-| Immutable `Run` contract | ADR 0001, ADR 0003, ADR 0004 | `unit/test_runs.py` | existing, to extend |
-| Append-only `ExecutionAttempt` history | ADR 0001, ADR 0004, ADR 0007 | `unit/test_execution_attempts.py` | existing, to extend |
+| `RunPlan` resolution and single-use freezing | ADR 0001, ADR 0003, ADR 0009 | `unit/test_runs.py` | existing |
+| Immutable `Run` contract | ADR 0001, ADR 0003, ADR 0004 | `unit/test_runs.py` | existing |
+| Append-only `ExecutionAttempt` history | ADR 0001, ADR 0004, ADR 0007 | `unit/test_execution_attempts.py` | existing |
 | `ArtifactRef` metadata and one owning backend | ADR 0002, ADR 0004, ADR 0006 | `unit/test_evidence_records.py` | planned |
 | Slug, UUIDv4, schema-version, and qualified-digest value types | ADR 0004 | `unit/test_identifiers.py` | existing |
 | `ar-jcs-v1` canonical bytes and structured/raw digest separation | ADR 0004 fixtures | `unit/test_canonicalization.py` | existing |
@@ -36,7 +36,7 @@ implementation evidence discoverable.
 | Immutable predecessor-linked `RunEvidenceManifest` | ADR 0002, ADR 0004, ADR 0005 | `unit/test_evidence_manifest.py` | planned |
 | `StudySynthesis` claim dispositions and exact evidence | ADR 0001, ADR 0004, ADR 0005 | `unit/test_study_synthesis.py` | planned |
 | Durable `PolicyDecision` | ADR 0004, ADR 0005, ADR 0007, ADR 0009 | `unit/test_policy_decision.py` | planned |
-| Study and Run lifecycle projections | ADR 0001 | `unit/test_lifecycles.py` | planned |
+| Study and Run lifecycle projections | ADR 0001 | `unit/test_lifecycles.py` | existing |
 | Complete generated-schema registry and freshness | `PLAN.md` Milestone 1 | `unit/test_schema_registry.py` | planned |
 | Python, DVC, uv, and build compatibility declarations | ADR 0008, ADR 0010 | `unit/test_project_metadata.py` | existing |
 
@@ -106,12 +106,22 @@ single `owning_backend` remains structurally distinct from both identities.
 aliases, bare member IDs, invalid owner/member combinations, unqualified
 digests, non-UUID generated IDs, and terminal-only attempt citation.
 
+## Study and Run lifecycle projections
+
+`domain/lifecycles.py` defines immutable, versioned Study and Run lifecycle
+events plus pure projection and idempotent append operations. Histories start at
+`DRAFT` or `FROZEN`, use consecutive event numbers, nondecreasing UTC times, and
+unique idempotency keys, and reject every transition outside the ADR 0001 state
+graphs. Study completion requires an exact StudySynthesis reference; Run
+execution, exhausted failure, verification, and promotion transitions carry
+their distinct exact evidence. This keeps process success separate from
+validation, promotion, and Study completion.
+
 ## Schema-version entry points
 
 The currently implemented versioned models are `ProjectSpec`, `StudySpec`,
-`ExperimentSpec`, `RunPlan`, `Run`, and `ExecutionAttempt`; each accepts only
-`schema_version = 1` and has an unsupported-version test in its owning test
-module. New top-level generated records must establish the same explicit v1
-boundary in the planned module named above. Source-document dispatch before
-model construction belongs to the configuration loader and is not claimed by
-these model tests.
+`ExperimentSpec`, `RunPlan`, `Run`, `ExecutionAttempt`, `StudyLifecycleEvent`,
+and `RunLifecycleEvent`; each accepts only `schema_version = 1`. New top-level
+generated records must establish the same explicit v1 boundary in the planned
+module named above. Source-document dispatch before model construction belongs
+to the configuration loader and is not claimed by these model tests.

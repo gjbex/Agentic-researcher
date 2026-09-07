@@ -58,9 +58,6 @@ NumericValue: TypeAlias = StrictInt | FiniteFloat
 ParameterValue: TypeAlias = StrictBool | StrictInt | FiniteFloat | StrictStr
 ArtifactRole: TypeAlias = Literal["input", "output", "stdout", "stderr", "diagnostic"]
 ExecutorKind: TypeAlias = Literal["local", "dvc", "scheduler", "workflow"]
-_FREEZE_RESOLUTION_FIELDS = frozenset(
-    {"inputs", "code_identity", "dependency_identities", "environment_identities"}
-)
 
 
 class _SpecModel(BaseModel):
@@ -1068,12 +1065,11 @@ class RunPlan(_PlanModel):
         model_fields = type(self).model_fields
         if current_state is not None and name == "state":
             raise ValueError("run-plan state changes require a lifecycle operation")
-        if (
-            current_state == "validated"
-            and name in model_fields
-            and name not in _FREEZE_RESOLUTION_FIELDS
-        ):
-            raise ValueError("cannot change scientific values in a validated run plan")
+        if current_state == "validated" and name in model_fields:
+            raise ValueError(
+                "cannot change scientific values in a validated run plan; "
+                "use identity resolution"
+            )
         if current_state == "frozen" and name in model_fields:
             raise ValueError(f"cannot change a {current_state} run plan")
         super().__setattr__(name, value)
@@ -1085,6 +1081,38 @@ class RunPlan(_PlanModel):
         _validate_plan_against(self, study, experiment)
         _require_ready_plan_structure(self)
         object.__setattr__(self, "state", "validated")
+        return self
+
+    def resolve_identities(
+        self,
+        *,
+        inputs: tuple[RunInput, ...] | None = None,
+        code_identity: CodeIdentity | None = None,
+        dependency_identities: tuple[NamedIdentity, ...] | None = None,
+        environment_identities: tuple[NamedIdentity, ...] | None = None,
+    ) -> Self:
+        """Fill freeze-time identities without changing validated intent."""
+        if self.state != "validated":
+            raise ValueError(
+                f"cannot resolve run-plan identities from state {self.state!r}"
+            )
+
+        updates = {
+            name: value
+            for name, value in {
+                "inputs": inputs,
+                "code_identity": code_identity,
+                "dependency_identities": dependency_identities,
+                "environment_identities": environment_identities,
+            }.items()
+            if value is not None
+        }
+        data = self.model_dump(mode="python")
+        data.update(updates)
+        candidate = type(self).model_validate(data)
+        _require_identity_resolution_only(self, candidate)
+        for name in updates:
+            object.__setattr__(self, name, getattr(candidate, name))
         return self
 
     def freeze(
@@ -1763,6 +1791,38 @@ def _require_ready_plan_structure(plan: RunPlan) -> None:
         plan.resources,
         plan.value_origins,
     )
+
+
+def _require_identity_resolution_only(original: RunPlan, candidate: RunPlan) -> None:
+    if len(original.inputs) != len(candidate.inputs):
+        raise ValueError("identity resolution cannot change validated inputs")
+    for original_input, candidate_input in zip(
+        original.inputs, candidate.inputs, strict=True
+    ):
+        if (
+            candidate_input.id != original_input.id
+            or candidate_input.reference != original_input.reference
+            or candidate_input.expected_identity != original_input.expected_identity
+        ):
+            raise ValueError("identity resolution cannot change validated inputs")
+        if (
+            original_input.resolved_identity is not None
+            and candidate_input.resolved_identity != original_input.resolved_identity
+        ):
+            raise ValueError("identity resolution cannot replace a resolved input")
+
+    if original.code_identity is not None and (
+        candidate.code_identity != original.code_identity
+    ):
+        raise ValueError("identity resolution cannot replace resolved code")
+    if original.dependency_identities and (
+        candidate.dependency_identities != original.dependency_identities
+    ):
+        raise ValueError("identity resolution cannot replace resolved dependencies")
+    if original.environment_identities and (
+        candidate.environment_identities != original.environment_identities
+    ):
+        raise ValueError("identity resolution cannot replace resolved environment")
 
 
 def _require_freeze_identities(plan: RunPlan) -> None:

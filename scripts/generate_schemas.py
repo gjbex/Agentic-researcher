@@ -10,7 +10,9 @@ from agentic_researcher.domain import (
     ExperimentSpec,
     ProjectSpec,
     Run,
+    RunLifecycleEvent,
     RunPlan,
+    StudyLifecycleEvent,
     StudySpec,
 )
 
@@ -23,6 +25,8 @@ def main() -> None:
         "project-spec-v1.schema.json": ProjectSpec,
         "run-plan-v1.schema.json": RunPlan,
         "run-v1.schema.json": Run,
+        "run-lifecycle-event-v1.schema.json": RunLifecycleEvent,
+        "study-lifecycle-event-v1.schema.json": StudyLifecycleEvent,
         "study-spec-v1.schema.json": StudySpec,
     }
     for filename, model in schemas.items():

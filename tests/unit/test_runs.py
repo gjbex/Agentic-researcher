@@ -385,7 +385,7 @@ def test_freeze_requires_resolved_input_identity(
         plan.freeze(study, experiment, run_id=RUN_IDS[0], frozen_at=FROZEN_AT)
     assert plan.state == "validated"
 
-    plan.inputs = (
+    resolved_inputs = (
         RunInput.model_validate(
             {
                 **plan.inputs[0].model_dump(mode="python"),
@@ -396,9 +396,39 @@ def test_freeze_requires_resolved_input_identity(
             }
         ),
     )
+    plan.resolve_identities(inputs=resolved_inputs)
     run = plan.freeze(study, experiment, run_id=RUN_IDS[0], frozen_at=FROZEN_AT)
 
     assert run.inputs[0].resolved_identity.value == "cos(x) at x=0.5"
+
+
+def test_identity_resolution_cannot_change_validated_scientific_values(
+    study: StudySpec, experiment: ExperimentSpec
+) -> None:
+    plan = _make_plan(study, experiment)
+    plan.validate_for(study, experiment)
+    original = plan.inputs[0]
+
+    with pytest.raises(ValueError, match="use identity resolution"):
+        plan.inputs = plan.inputs
+
+    with pytest.raises(ValueError, match="cannot change validated inputs"):
+        plan.resolve_identities(
+            inputs=(original.model_copy(update={"reference": "changed/reference"}),)
+        )
+
+    with pytest.raises(ValueError, match="cannot replace a resolved input"):
+        plan.resolve_identities(
+            inputs=(
+                original.model_copy(
+                    update={
+                        "resolved_identity": original.resolved_identity.model_copy(
+                            update={"value": "different-content"}
+                        )
+                    }
+                ),
+            )
+        )
 
 
 def test_freeze_requires_dependency_and_environment_identity(
