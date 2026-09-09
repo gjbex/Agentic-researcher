@@ -11,12 +11,15 @@ from agentic_researcher.domain import (
     ExecutionAttempt,
     ExperimentSpec,
     Observation,
+    PolicyDecision,
     ProjectSpec,
     Run,
+    RunEvidenceManifest,
     RunLifecycleEvent,
     RunPlan,
     StudyLifecycleEvent,
     StudySpec,
+    StudySynthesis,
     ValidationResult,
 )
 
@@ -29,12 +32,15 @@ def main() -> None:
         "execution-attempt-v1.schema.json": ExecutionAttempt,
         "experiment-spec-v1.schema.json": ExperimentSpec,
         "observation-v1.schema.json": Observation,
+        "policy-decision-v1.schema.json": PolicyDecision,
         "project-spec-v1.schema.json": ProjectSpec,
         "run-plan-v1.schema.json": RunPlan,
         "run-v1.schema.json": Run,
+        "run-evidence-manifest-v1.schema.json": RunEvidenceManifest,
         "run-lifecycle-event-v1.schema.json": RunLifecycleEvent,
         "study-lifecycle-event-v1.schema.json": StudyLifecycleEvent,
         "study-spec-v1.schema.json": StudySpec,
+        "study-synthesis-v1.schema.json": StudySynthesis,
         "validation-result-v1.schema.json": ValidationResult,
     }
     for filename, model in schemas.items():

@@ -47,6 +47,10 @@ from agentic_researcher.domain.lifecycles import (
     project_run_state,
     project_study_state,
 )
+from agentic_researcher.domain.manifests import (
+    RunEvidenceManifest,
+    validate_run_evidence_manifest,
+)
 from agentic_researcher.domain.models import (
     AdapterSpec,
     ApprovalPolicy,
@@ -111,6 +115,13 @@ from agentic_researcher.domain.models import (
     validate_experiment_policy,
     validate_study_membership,
 )
+from agentic_researcher.domain.policy import (
+    PolicyConstraint,
+    PolicyDecision,
+    PolicyReason,
+    PolicyRequestIdentity,
+    validate_policy_decision,
+)
 from agentic_researcher.domain.references import (
     ExactOwnerRef,
     ExperimentSpecificationRef,
@@ -127,6 +138,15 @@ from agentic_researcher.domain.references import (
     record_ref,
     specification_ref,
 )
+from agentic_researcher.domain.synthesis import (
+    ClaimConclusion,
+    ClaimDisposition,
+    StudySynthesis,
+    SynthesisConflict,
+    SynthesisEvidenceSelection,
+    validate_study_completion,
+    validate_study_synthesis,
+)
 
 __all__ = [
     "AdapterSpec",
@@ -141,6 +161,8 @@ __all__ = [
     "CanonicalizationError",
     "CanonicalizationProfile",
     "ClaimSpec",
+    "ClaimConclusion",
+    "ClaimDisposition",
     "ChecksumMatchesCheck",
     "ChangedVariable",
     "ChoiceSet",
@@ -182,6 +204,10 @@ __all__ = [
     "ParameterOverride",
     "ParameterSpec",
     "PlannedExperiment",
+    "PolicyConstraint",
+    "PolicyDecision",
+    "PolicyReason",
+    "PolicyRequestIdentity",
     "ProjectPaths",
     "ProjectResourcePolicy",
     "ProjectSpec",
@@ -193,6 +219,7 @@ __all__ = [
     "ResourceLimits",
     "ResourceRequest",
     "Run",
+    "RunEvidenceManifest",
     "RunLifecycleEvent",
     "RunInput",
     "RunPlan",
@@ -214,10 +241,13 @@ __all__ = [
     "StudyLink",
     "StudyLifecycleEvent",
     "StudySpec",
+    "StudySynthesis",
     "StudySpecificationRef",
     "StudyState",
     "SupportedSchemaVersion",
     "SynthesisPlan",
+    "SynthesisConflict",
+    "SynthesisEvidenceSelection",
     "TermDefinition",
     "TerminationReason",
     "VariableSpec",
@@ -242,6 +272,10 @@ __all__ = [
     "validate_experiment_membership",
     "validate_experiment_policy",
     "validate_observation_provenance",
+    "validate_policy_decision",
+    "validate_run_evidence_manifest",
+    "validate_study_completion",
     "validate_study_membership",
+    "validate_study_synthesis",
     "validate_validation_result",
 ]

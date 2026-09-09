@@ -47,7 +47,7 @@ def test_uv_bootstrap_and_build_backend_match_adr_0010() -> None:
     assert isinstance(tool, dict)
 
     assert build_system == {
-        "requires": ["uv_build==0.12.9"],
+        "requires": ["uv_build==0.12.10"],
         "build-backend": "uv_build",
     }
-    assert tool["uv"]["required-version"] == "==0.12.9"
+    assert tool["uv"]["required-version"] == "==0.12.10"

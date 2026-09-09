@@ -614,8 +614,8 @@ version admission and required capability probes occur before a mutating DVC
 operation. DVC remains optional and is exercised through a project-pinned test
 group or a separately configured compatible executable.
 
-The repository uses uv as its single Python dependency manager, with uv 0.12.9
-and `uv_build` 0.12.9 as the initial exact bootstrap and build references.
+The repository uses uv as its single Python dependency manager, with uv 0.12.10
+and `uv_build` 0.12.10 as the exact bootstrap and build references.
 Routine local commands consume the committed `uv.lock` in locked mode, while CI
 checks freshness and uses frozen synchronization and execution. The framework
 lock describes only the control plane. Every scientific program has its own

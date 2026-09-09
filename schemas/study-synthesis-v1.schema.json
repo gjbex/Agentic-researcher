@@ -1,0 +1,668 @@
+{
+  "$defs": {
+    "ClaimDisposition": {
+      "additionalProperties": false,
+      "description": "The explicit Study-level conclusion and evidence inventory for one claim.",
+      "properties": {
+        "claim": {
+          "$ref": "#/$defs/SpecificationMemberRef"
+        },
+        "conclusion": {
+          "enum": [
+            "supported",
+            "contradicted",
+            "mixed",
+            "inconclusive"
+          ],
+          "title": "Conclusion",
+          "type": "string"
+        },
+        "conflicting_evidence": {
+          "items": {
+            "maxLength": 63,
+            "minLength": 1,
+            "not": {
+              "enum": [
+                "current",
+                "latest"
+              ]
+            },
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "title": "Conflicting Evidence",
+          "type": "array"
+        },
+        "excluded_evidence": {
+          "items": {
+            "maxLength": 63,
+            "minLength": 1,
+            "not": {
+              "enum": [
+                "current",
+                "latest"
+              ]
+            },
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "title": "Excluded Evidence",
+          "type": "array"
+        },
+        "missing_evidence": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Missing Evidence",
+          "type": "array"
+        },
+        "rationale": {
+          "minLength": 1,
+          "title": "Rationale",
+          "type": "string"
+        },
+        "supporting_evidence": {
+          "items": {
+            "maxLength": 63,
+            "minLength": 1,
+            "not": {
+              "enum": [
+                "current",
+                "latest"
+              ]
+            },
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "title": "Supporting Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "claim",
+        "conclusion",
+        "supporting_evidence",
+        "conflicting_evidence",
+        "missing_evidence",
+        "excluded_evidence",
+        "rationale"
+      ],
+      "title": "ClaimDisposition",
+      "type": "object"
+    },
+    "ExperimentSpecificationRef": {
+      "additionalProperties": false,
+      "description": "Exact reference to one ExperimentSpec revision with full ancestry.",
+      "properties": {
+        "canonicalization": {
+          "const": "ar-jcs-v1",
+          "title": "Canonicalization",
+          "type": "string"
+        },
+        "digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "experiment_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Experiment Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "experiment",
+          "title": "Kind",
+          "type": "string"
+        },
+        "project_uid": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Project Uid",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "study_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Study Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "project_uid",
+        "study_id",
+        "experiment_id",
+        "revision",
+        "schema_version",
+        "canonicalization",
+        "digest"
+      ],
+      "title": "ExperimentSpecificationRef",
+      "type": "object"
+    },
+    "ProjectSpecificationRef": {
+      "additionalProperties": false,
+      "description": "Exact reference to one ProjectSpec revision and canonical content.",
+      "properties": {
+        "canonicalization": {
+          "const": "ar-jcs-v1",
+          "title": "Canonicalization",
+          "type": "string"
+        },
+        "digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "kind": {
+          "const": "project",
+          "title": "Kind",
+          "type": "string"
+        },
+        "project_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Project Id",
+          "type": "string"
+        },
+        "project_uid": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Project Uid",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "project_uid",
+        "project_id",
+        "revision",
+        "schema_version",
+        "canonicalization",
+        "digest"
+      ],
+      "title": "ProjectSpecificationRef",
+      "type": "object"
+    },
+    "RecordRef": {
+      "additionalProperties": false,
+      "description": "Exact reference to one immutable generated record.",
+      "properties": {
+        "canonicalization": {
+          "const": "ar-jcs-v1",
+          "title": "Canonicalization",
+          "type": "string"
+        },
+        "digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "run",
+            "execution-attempt",
+            "artifact-ref",
+            "observation",
+            "validation-result",
+            "comparison",
+            "policy-decision",
+            "study-synthesis",
+            "run-evidence-manifest",
+            "promotion",
+            "archive",
+            "deletion",
+            "hold",
+            "publication",
+            "export-manifest"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "id",
+        "schema_version",
+        "canonicalization",
+        "digest"
+      ],
+      "title": "RecordRef",
+      "type": "object"
+    },
+    "SpecificationMemberRef": {
+      "additionalProperties": false,
+      "description": "Exact reference to one named member of an exact owning record.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "adapter",
+            "executor",
+            "storage-backend",
+            "claim",
+            "dataset",
+            "planned-experiment",
+            "evidence-requirement",
+            "study-link",
+            "input",
+            "variable",
+            "parameter",
+            "seed",
+            "output",
+            "validation-check",
+            "dependency-identity",
+            "environment-identity"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "member_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Member Id",
+          "type": "string"
+        },
+        "owner": {
+          "discriminator": {
+            "mapping": {
+              "archive": "#/$defs/RecordRef",
+              "artifact-ref": "#/$defs/RecordRef",
+              "comparison": "#/$defs/RecordRef",
+              "deletion": "#/$defs/RecordRef",
+              "execution-attempt": "#/$defs/RecordRef",
+              "experiment": "#/$defs/ExperimentSpecificationRef",
+              "export-manifest": "#/$defs/RecordRef",
+              "hold": "#/$defs/RecordRef",
+              "observation": "#/$defs/RecordRef",
+              "policy-decision": "#/$defs/RecordRef",
+              "project": "#/$defs/ProjectSpecificationRef",
+              "promotion": "#/$defs/RecordRef",
+              "publication": "#/$defs/RecordRef",
+              "run": "#/$defs/RecordRef",
+              "run-evidence-manifest": "#/$defs/RecordRef",
+              "study": "#/$defs/StudySpecificationRef",
+              "study-synthesis": "#/$defs/RecordRef",
+              "validation-result": "#/$defs/RecordRef"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ProjectSpecificationRef"
+            },
+            {
+              "$ref": "#/$defs/StudySpecificationRef"
+            },
+            {
+              "$ref": "#/$defs/ExperimentSpecificationRef"
+            },
+            {
+              "$ref": "#/$defs/RecordRef"
+            }
+          ],
+          "title": "Owner"
+        }
+      },
+      "required": [
+        "owner",
+        "kind",
+        "member_id"
+      ],
+      "title": "SpecificationMemberRef",
+      "type": "object"
+    },
+    "StudySpecificationRef": {
+      "additionalProperties": false,
+      "description": "Exact reference to one StudySpec revision with full Project ancestry.",
+      "properties": {
+        "canonicalization": {
+          "const": "ar-jcs-v1",
+          "title": "Canonicalization",
+          "type": "string"
+        },
+        "digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "kind": {
+          "const": "study",
+          "title": "Kind",
+          "type": "string"
+        },
+        "project_uid": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Project Uid",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "study_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Study Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "project_uid",
+        "study_id",
+        "revision",
+        "schema_version",
+        "canonicalization",
+        "digest"
+      ],
+      "title": "StudySpecificationRef",
+      "type": "object"
+    },
+    "SynthesisConflict": {
+      "additionalProperties": false,
+      "description": "A conflict among selected evidence that must remain visible.",
+      "properties": {
+        "claims": {
+          "items": {
+            "$ref": "#/$defs/SpecificationMemberRef"
+          },
+          "minItems": 1,
+          "title": "Claims",
+          "type": "array"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "maxLength": 63,
+            "minLength": 1,
+            "not": {
+              "enum": [
+                "current",
+                "latest"
+              ]
+            },
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "resolution": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resolution"
+        }
+      },
+      "required": [
+        "id",
+        "claims",
+        "evidence",
+        "description"
+      ],
+      "title": "SynthesisConflict",
+      "type": "object"
+    },
+    "SynthesisEvidenceSelection": {
+      "additionalProperties": false,
+      "description": "One included or excluded result attributed to a Study claim.",
+      "properties": {
+        "claim": {
+          "$ref": "#/$defs/SpecificationMemberRef"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/RecordRef"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "evidence_manifest": {
+          "$ref": "#/$defs/RecordRef"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "rationale": {
+          "minLength": 1,
+          "title": "Rationale",
+          "type": "string"
+        },
+        "run": {
+          "$ref": "#/$defs/RecordRef"
+        },
+        "selected_attempt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RecordRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "claim",
+        "run",
+        "evidence_manifest",
+        "evidence",
+        "rationale"
+      ],
+      "title": "SynthesisEvidenceSelection",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One immutable, researcher-approved conclusion over exact Study evidence.",
+  "properties": {
+    "accepted_at": {
+      "format": "date-time",
+      "title": "Accepted At",
+      "type": "string"
+    },
+    "approved_by": {
+      "minLength": 1,
+      "title": "Approved By",
+      "type": "string"
+    },
+    "claim_dispositions": {
+      "items": {
+        "$ref": "#/$defs/ClaimDisposition"
+      },
+      "minItems": 1,
+      "title": "Claim Dispositions",
+      "type": "array"
+    },
+    "conflicts": {
+      "items": {
+        "$ref": "#/$defs/SynthesisConflict"
+      },
+      "title": "Conflicts",
+      "type": "array"
+    },
+    "excluded_evidence": {
+      "items": {
+        "$ref": "#/$defs/SynthesisEvidenceSelection"
+      },
+      "title": "Excluded Evidence",
+      "type": "array"
+    },
+    "id": {
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "included_evidence": {
+      "items": {
+        "$ref": "#/$defs/SynthesisEvidenceSelection"
+      },
+      "title": "Included Evidence",
+      "type": "array"
+    },
+    "limitations": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    },
+    "rationale": {
+      "minLength": 1,
+      "title": "Rationale",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "study": {
+      "$ref": "#/$defs/StudySpecificationRef"
+    },
+    "supersedes": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RecordRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "unresolved_questions": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Unresolved Questions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "study",
+    "included_evidence",
+    "excluded_evidence",
+    "claim_dispositions",
+    "conflicts",
+    "limitations",
+    "unresolved_questions",
+    "rationale",
+    "approved_by",
+    "accepted_at"
+  ],
+  "title": "StudySynthesis",
+  "type": "object"
+}

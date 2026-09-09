@@ -6,7 +6,7 @@ boundaries in [PLAN.md](PLAN.md).
 
 ## Development workflow
 
-Use uv 0.12.9, as declared in `pyproject.toml`. Create or synchronize the
+Use uv 0.12.10, as declared in `pyproject.toml`. Create or synchronize the
 project environment and run the local checks with:
 
 ```bash

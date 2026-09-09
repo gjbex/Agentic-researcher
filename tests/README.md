@@ -33,9 +33,9 @@ implementation evidence discoverable.
 | `Observation` | ADR 0001, ADR 0004, ADR 0007 | `unit/test_evidence_records.py` | existing |
 | `ValidationResult` and typed scientific findings | ADR 0001, ADR 0004, ADR 0007 | `unit/test_evidence_records.py` | existing |
 | `Comparison` and comparability findings | ADR 0001, ADR 0004 | `unit/test_evidence_records.py` | existing |
-| Immutable predecessor-linked `RunEvidenceManifest` | ADR 0002, ADR 0004, ADR 0005 | `unit/test_evidence_manifest.py` | planned |
-| `StudySynthesis` claim dispositions and exact evidence | ADR 0001, ADR 0004, ADR 0005 | `unit/test_study_synthesis.py` | planned |
-| Durable `PolicyDecision` | ADR 0004, ADR 0005, ADR 0007, ADR 0009 | `unit/test_policy_decision.py` | planned |
+| Immutable predecessor-linked `RunEvidenceManifest` | ADR 0002, ADR 0004, ADR 0005 | `unit/test_evidence_manifest.py` | existing |
+| `StudySynthesis` claim dispositions and exact evidence | ADR 0001, ADR 0004, ADR 0005 | `unit/test_study_synthesis.py` | existing |
+| Durable `PolicyDecision` | ADR 0004, ADR 0005, ADR 0007, ADR 0009 | `unit/test_policy_decision.py` | existing |
 | Study and Run lifecycle projections | ADR 0001 | `unit/test_lifecycles.py` | existing |
 | Complete generated-schema registry and freshness | `PLAN.md` Milestone 1 | `unit/test_schema_registry.py` | planned |
 | Python, DVC, uv, and build compatibility declarations | ADR 0008, ADR 0010 | `unit/test_project_metadata.py` | existing |
@@ -133,8 +133,9 @@ validation, promotion, and Study completion.
 
 The currently implemented versioned models are `ProjectSpec`, `StudySpec`,
 `ExperimentSpec`, `RunPlan`, `Run`, `ExecutionAttempt`, `StudyLifecycleEvent`,
-`RunLifecycleEvent`, `ArtifactRef`, `Observation`, `ValidationResult`, and
-`Comparison`; each accepts only `schema_version = 1`. New top-level generated
-records must establish the same explicit v1 boundary in the planned module
-named above. Source-document dispatch before model construction belongs to the
-configuration loader and is not claimed by these model tests.
+`RunLifecycleEvent`, `ArtifactRef`, `Observation`, `ValidationResult`,
+`Comparison`, `RunEvidenceManifest`, `StudySynthesis`, and `PolicyDecision`;
+each accepts only `schema_version = 1`. New top-level generated records must
+establish the same explicit v1 boundary in the planned module named above.
+Source-document dispatch before model construction belongs to the configuration
+loader and is not claimed by these model tests.

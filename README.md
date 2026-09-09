@@ -10,8 +10,10 @@ The project is in its domain-model milestone. Versioned `ProjectSpec`,
 history, are implemented. Immutable Study and Run lifecycle events, evidence
 gates, and pure state projectors are also available. Atomic `ArtifactRef`,
 `Observation`, `ValidationResult`, and `Comparison` evidence records carry
-exact provenance and have generated schemas; there is no usable CLI, MCP
-server, executor, or DVC integration yet.
+exact provenance and have generated schemas. Immutable `RunEvidenceManifest`,
+researcher-approved `StudySynthesis`, and auditable `PolicyDecision` records are
+also implemented; there is no usable CLI, MCP server, executor, or DVC
+integration yet.
 
 ## Design documents
 
@@ -26,7 +28,7 @@ server, executor, or DVC integration yet.
 The architecture targets CPython 3.11 through 3.14 and uses `uv` as its sole
 repository Python environment and dependency manager. The machine-readable
 compatibility declaration is in `pyproject.toml`; the repository requires uv
-0.12.9, and Python 3.11 is the reference local environment.
+0.12.10, and Python 3.11 is the reference local environment.
 
 ```bash
 uv sync --locked
