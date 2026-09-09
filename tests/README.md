@@ -38,6 +38,7 @@ implementation evidence discoverable.
 | Durable `PolicyDecision` | ADR 0004, ADR 0005, ADR 0007, ADR 0009 | `unit/test_policy_decision.py` | existing |
 | Study and Run lifecycle projections | ADR 0001 | `unit/test_lifecycles.py` | existing |
 | Complete generated-schema registry and freshness | `PLAN.md` Milestone 1 | `unit/test_schema_registry.py` | existing |
+| Backend-independent domain import boundary | `PLAN.md` Milestone 1 | `unit/test_package_layout.py` | existing |
 | Python, DVC, uv, and build compatibility declarations | ADR 0008, ADR 0010 | `unit/test_project_metadata.py` | existing |
 
 ### Invariant coverage
@@ -146,7 +147,15 @@ loader and is not claimed by these model tests.
 `unit/test_schema_registry.py` independently enumerates every public Milestone 1
 schema root, verifies that the registry contains each root exactly once in
 stable filename order, and compares every committed file with current Pydantic
-output. It also exercises the generator's non-mutating `--check` behavior for a
-complete directory and for simultaneous missing, stale, and unregistered files.
-The exact-reference roots are committed independently even though their variants
-also appear under other schemas' `$defs`.
+output. One valid deterministic value per root must round-trip through JSON and
+reject unknown fields and unsupported schema versions. The module also exercises
+the generator's non-mutating `--check` behavior for a complete directory and for
+simultaneous missing, stale, and unregistered files. The exact-reference roots
+are committed independently even though their variants also appear under other
+schemas' `$defs`.
+
+`unit/test_package_layout.py` parses every domain module and permits only Python
+standard-library, Pydantic, RFC 8785, and intra-domain imports. This keeps MCP,
+DVC, schedulers, subprocess execution, networking, and sibling implementation
+layers outside the domain dependency boundary without importing those systems
+in the test itself.

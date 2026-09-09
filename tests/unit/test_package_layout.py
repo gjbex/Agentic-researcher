@@ -1,4 +1,10 @@
-"""Smoke tests for the initial package layout."""
+"""Package-layout and backend-independent domain boundary tests."""
+
+from __future__ import annotations
+
+import ast
+import sys
+from pathlib import Path
 
 from agentic_researcher import (
     __version__,
@@ -10,6 +16,10 @@ from agentic_researcher import (
     ports,
 )
 from agentic_researcher import validation as validation_package
+
+REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+DOMAIN_ROOT = REPOSITORY_ROOT / "src" / "agentic_researcher" / "domain"
+ALLOWED_DOMAIN_DEPENDENCIES = frozenset({"pydantic", "rfc8785"})
 
 
 def test_package_is_importable() -> None:
@@ -28,3 +38,33 @@ def test_architectural_packages_are_importable() -> None:
     )
 
     assert all(package.__doc__ for package in packages)
+
+
+def test_domain_imports_remain_backend_independent() -> None:
+    violations: list[str] = []
+
+    for path in sorted(DOMAIN_ROOT.glob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(tree):
+            modules: tuple[str, ...]
+            if isinstance(node, ast.Import):
+                modules = tuple(alias.name for alias in node.names)
+            elif isinstance(node, ast.ImportFrom) and node.module is not None:
+                modules = (node.module,)
+            else:
+                continue
+
+            for module in modules:
+                root = module.partition(".")[0]
+                allowed = (
+                    root in sys.stdlib_module_names
+                    or root in ALLOWED_DOMAIN_DEPENDENCIES
+                    or module == "agentic_researcher.domain"
+                    or module.startswith("agentic_researcher.domain.")
+                )
+                if not allowed:
+                    violations.append(f"{path.name}:{node.lineno}: {module}")
+
+    assert violations == [], "domain import boundary violations:\n" + "\n".join(
+        violations
+    )
