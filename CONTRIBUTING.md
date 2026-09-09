@@ -1,8 +1,8 @@
 # Contributing
 
-This repository is implementing its domain-model milestone. Changes should
-follow the accepted decisions under `docs/adr/` and the milestones and
-boundaries in [PLAN.md](PLAN.md).
+This repository has completed its domain-model milestone and is preparing the
+local walking skeleton. Changes should follow the accepted decisions under
+`docs/adr/` and the milestones and boundaries in [PLAN.md](PLAN.md).
 
 ## Development workflow
 
@@ -11,6 +11,7 @@ project environment and run the local checks with:
 
 ```bash
 uv sync --locked
+uv run --locked python scripts/generate_schemas.py --check
 uv run --locked pytest
 uv run --locked ruff check .
 uv run --locked ruff format --check .

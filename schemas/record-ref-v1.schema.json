@@ -1,0 +1,56 @@
+{
+  "additionalProperties": false,
+  "description": "Exact reference to one immutable generated record.",
+  "properties": {
+    "canonicalization": {
+      "const": "ar-jcs-v1",
+      "title": "Canonicalization",
+      "type": "string"
+    },
+    "digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Digest",
+      "type": "string"
+    },
+    "id": {
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "run",
+        "execution-attempt",
+        "artifact-ref",
+        "observation",
+        "validation-result",
+        "comparison",
+        "policy-decision",
+        "study-synthesis",
+        "run-evidence-manifest",
+        "promotion",
+        "archive",
+        "deletion",
+        "hold",
+        "publication",
+        "export-manifest"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "kind",
+    "id",
+    "schema_version",
+    "canonicalization",
+    "digest"
+  ],
+  "title": "RecordRef",
+  "type": "object"
+}

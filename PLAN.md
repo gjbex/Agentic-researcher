@@ -269,10 +269,11 @@ Recommended ownership is:
 Milestones 0 through 6 constitute the first useful release. Milestone 7 should
 begin only after the deterministic application interfaces are stable.
 
-Milestone 0 is complete. Milestone 1 is in progress: the initial Project,
-Study, Experiment, RunPlan, Run, ArtifactRef, and ExecutionAttempt models exist,
-while exact-reference, evidence-manifest, synthesis, policy-decision, and
-canonicalization models remain to be implemented.
+Milestones 0 and 1 are complete. The backend-independent domain now includes
+all listed specifications, immutable generated records, exact-reference
+families, canonicalization and digest primitives, lifecycle rules, relationship
+validators, and a complete generated-schema registry. This completion does not
+claim a repository service, local executor, CLI, MCP server, or DVC integration.
 
 ## Milestone 0: decisions and scaffold
 
@@ -723,13 +724,11 @@ Do not include the following in the first implementation:
 
 ## Current implementation focus
 
-Complete Milestone 1 from the accepted ADRs: add exact-reference and canonical
-digest value types, the remaining immutable evidence models and lifecycles, and
-their generated schemas and tests. Complete the compatibility and dependency
-metadata changes required by ADRs 0008 and 0010. Keep the tiny-study declarations
-compatible with the implemented schema while using the final repository layout.
-Do not start DVC, MCP, or scheduler integrations until the domain exit criteria
-pass.
+Begin Milestone 2 with the local walking skeleton: add repository ports and
+filesystem adapters, configuration loading, application services, a confined
+local executor, validation evaluation, and durable record persistence for the
+tiny study. Preserve the completed domain contracts and keep DVC, MCP, and
+scheduler integrations deferred to their own milestones.
 
 ## References
 

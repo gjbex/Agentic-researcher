@@ -4,7 +4,7 @@ Agentic Researcher is an MCP tool and skill-set project for designing,
 executing, validating, comparing, and reproducing computational studies. It is
 intended to support direct researcher workflows and bounded autonomous use.
 
-The project is in its domain-model milestone. Versioned `ProjectSpec`,
+The domain-model milestone is complete. Versioned `ProjectSpec`,
 `StudySpec`, `ExperimentSpec`, `RunPlan`, immutable `Run`, and
 `ExecutionAttempt` models and schemas, including append-only attempt event
 history, are implemented. Immutable Study and Run lifecycle events, evidence
@@ -12,8 +12,10 @@ gates, and pure state projectors are also available. Atomic `ArtifactRef`,
 `Observation`, `ValidationResult`, and `Comparison` evidence records carry
 exact provenance and have generated schemas. Immutable `RunEvidenceManifest`,
 researcher-approved `StudySynthesis`, and auditable `PolicyDecision` records are
-also implemented; there is no usable CLI, MCP server, executor, or DVC
-integration yet.
+also implemented. A complete, deterministic schema registry covers every public
+Milestone 1 root, including lifecycle event entries and exact-reference
+envelopes. There is no usable CLI, MCP server, executor, repository service, or
+DVC integration yet.
 
 ## Design documents
 
@@ -32,6 +34,7 @@ compatibility declaration is in `pyproject.toml`; the repository requires uv
 
 ```bash
 uv sync --locked
+uv run --locked python scripts/generate_schemas.py --check
 uv run --locked pytest
 uv run --locked ruff check .
 uv run --locked ruff format --check .
@@ -55,7 +58,7 @@ implementation milestones begin.
 - `tests/` contains tests against the installed package.
 - `examples/` contains small versioned research fixtures that become runnable
   as their execution milestones are implemented.
-- `schemas/` contains generated, reviewable schemas for implemented models.
+- `schemas/` contains the generated, reviewable public Milestone 1 schema set.
 - `skills/` will contain researcher-facing workflow skills.
 
 Generated runtime state belongs under `.research/` and generated root-level
@@ -67,6 +70,11 @@ Study and Experiment declarations below `research/studies/<study-id>/`.
 Editable rationale and synthesis drafts remain in Git. Accepted syntheses,
 finalized attempts, and `RunEvidenceManifest` snapshots are immutable generated
 evidence owned by the configured durable backend.
+
+JSON round trips preserve the validated meaning of these records. They do not
+preserve comments, ordering, whitespace, quoting, or other presentation from
+human-authored TOML; lossless TOML editing is deferred to the configuration
+layer.
 
 ## License
 

@@ -1,9 +1,29 @@
 # Schemas
 
-This directory contains versioned JSON Schemas generated from the domain
-models. Human-authored Project files (including policy), Study and Experiment
-specifications, and synthesis drafts use TOML; JSON Schema describes the
-parsed logical model.
+This directory contains the complete set of versioned JSON Schema roots for
+the public Milestone 1 domain contracts. The registry is defined in
+`agentic_researcher.schema_registry` and covers:
+
+- Project, Study, and Experiment specifications plus RunPlan;
+- immutable Runs, attempts, atomic evidence, manifests, syntheses, and policy
+  decisions;
+- individual Study and Run lifecycle event entries; and
+- `SpecificationRef`, `RecordRef`, and `SpecificationMemberRef` exact-reference
+  envelopes.
+
+Nested value objects are emitted under each root schema's `$defs`; they are not
+separate public persistence boundaries. Lifecycle files use JSONL, with each
+line conforming to the appropriate event schema. Sequence, transition, and
+cross-record invariants require the domain projectors and validators because a
+single-entry JSON Schema cannot validate an append-only history or resolve
+referenced records.
+
+Human-authored Project files (including policy), Study and Experiment
+specifications, and synthesis drafts use TOML. Their JSON Schemas describe the
+parsed logical values. A TOML-to-model-to-JSON round trip therefore preserves
+domain meaning, not comments, key order, whitespace, quoting choices, or other
+authorial presentation. Lossless TOML editing belongs to a later configuration
+layer.
 
 Generated schemas should not be edited manually. Regenerate the implemented
 schemas with:
@@ -11,3 +31,15 @@ schemas with:
 ```bash
 uv run --locked python scripts/generate_schemas.py
 ```
+
+Check that the registered set is complete and byte-for-byte fresh without
+rewriting any file:
+
+```bash
+uv run --locked python scripts/generate_schemas.py --check
+```
+
+Generation uses stable `<record-kind>-v1.schema.json` filenames, sorted
+registry order, sorted JSON object keys, two-space indentation, UTF-8, and one
+trailing newline. Check mode reports missing, stale, and unregistered schema
+files.
