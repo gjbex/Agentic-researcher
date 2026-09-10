@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import errno
+import hashlib
 import os
 import secrets
 import stat
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
+from typing import BinaryIO
 
 from agentic_researcher.application.paths import (
     ProjectPathAuthorizer,
@@ -22,6 +25,7 @@ from agentic_researcher.ports.errors import (
 from agentic_researcher.ports.paths import (
     AnchoredPath,
     EntryKind,
+    FileContentIdentity,
     FilesystemIdentity,
     LogicalPathAuthorization,
     PathEntry,
@@ -34,6 +38,7 @@ _READ_OPERATIONS = frozenset({"read", "hash"})
 _MUTATING_OPERATIONS = frozenset(
     {"write", "generated-state", "results", "log", "temporary"}
 )
+PathFaultInjector = Callable[[str, str], None]
 
 
 @dataclass(slots=True)
@@ -54,6 +59,7 @@ def _identity(status: os.stat_result) -> FilesystemIdentity:
         device=status.st_dev,
         inode=status.st_ino,
         kind=kind,
+        permissions=stat.S_IMODE(status.st_mode),
         size=status.st_size,
         modified_ns=status.st_mtime_ns,
         changed_ns=status.st_ctime_ns,
@@ -79,6 +85,7 @@ class AnchoredPathResolver:
         project: ProjectSpec,
         *,
         context: OperationContext,
+        fault_injector: PathFaultInjector | None = None,
     ) -> None:
         self._ensure_primitives(context)
         if project.paths.repository_root != ".":
@@ -94,6 +101,7 @@ class AnchoredPathResolver:
         self._project_ref = specification_ref(project)
         self._marker = object()
         self._closed = False
+        self._fault_injector = fault_injector
         self._bound_roots: dict[tuple[str, str], PinnedRoot] = {}
         self._tokens: list[_RootToken] = []
         try:
@@ -253,6 +261,36 @@ class AnchoredPathResolver:
         finally:
             os.close(parent_fd)
 
+    def hash_file(
+        self, capability: AnchoredPath, *, context: OperationContext
+    ) -> FileContentIdentity:
+        """Hash a stable file as a stream without retaining its payload."""
+        if (
+            capability.operation not in _READ_OPERATIONS
+            or capability.expected_kind != "file"
+        ):
+            raise self._wrong_capability(
+                "Hashing requires a file read or hash capability.", context
+            )
+        self.revalidate(capability, context=context)
+        parent_fd, name = self._open_parent(capability, context)
+        try:
+            if capability.entry_identity is None:
+                raise self._changed(capability, context)
+            return self._hash_at(
+                parent_fd,
+                name,
+                capability.entry_identity,
+                capability,
+                context,
+            )
+        except FrameworkFailure:
+            raise
+        except OSError as error:
+            raise self._read_failure(capability, context, error) from error
+        finally:
+            os.close(parent_fd)
+
     def atomic_create(
         self,
         capability: AnchoredPath,
@@ -287,12 +325,14 @@ class AnchoredPathResolver:
         try:
             temporary_name, temporary_fd = self._create_temporary(parent_fd)
             try:
+                self._inject("write", capability)
                 view = memoryview(payload)
                 while view:
                     written = os.write(temporary_fd, view)
                     if written == 0:
                         raise OSError(errno.EIO, "zero-byte file write")
                     view = view[written:]
+                self._inject("flush", capability)
                 os.fsync(temporary_fd)
             finally:
                 os.close(temporary_fd)
@@ -300,6 +340,7 @@ class AnchoredPathResolver:
             current = self._stat_optional(parent_fd, name, capability, context)
             if current != capability.entry_identity:
                 raise self._changed(capability, context)
+            self._inject("rename", capability)
             if capability.replacement == "forbid":
                 try:
                     os.link(
@@ -323,6 +364,7 @@ class AnchoredPathResolver:
                 temporary_name = None
             published = True
             os.fsync(parent_fd)
+            self._inject("verification", capability)
             entry = self._stat_required(parent_fd, name, capability, context)
             if entry.kind != "file":
                 raise self._changed(capability, context)
@@ -369,6 +411,257 @@ class AnchoredPathResolver:
                     os.unlink(temporary_name, dir_fd=parent_fd)
                 except OSError:
                     pass
+            os.close(parent_fd)
+
+    def atomic_copy(
+        self,
+        source: AnchoredPath,
+        destination: AnchoredPath,
+        expected: FileContentIdentity,
+        *,
+        context: OperationContext,
+    ) -> AnchoredPath:
+        """Stream one stable source into an atomically published destination."""
+        if (
+            source.operation not in _READ_OPERATIONS
+            or source.expected_kind != "file"
+            or destination.operation not in _MUTATING_OPERATIONS
+            or destination.expected_kind != "file"
+        ):
+            raise self._wrong_capability(
+                "Atomic copy requires a readable file and a writable file target.",
+                context,
+            )
+        if destination.relative_path == ".":
+            raise self._wrong_capability(
+                "A bound root cannot be replaced as a file target.", context
+            )
+        if (
+            destination.replacement == "forbid"
+            and destination.entry_identity is not None
+        ):
+            raise framework_failure(
+                "conflict.already-exists",
+                "The file creation capability does not permit replacement.",
+                context=context,
+                retry="never",
+                effect="none",
+                details={"logical_path": destination.logical_path},
+            )
+        self.revalidate(source, context=context)
+        self.revalidate(destination, context=context)
+        source_parent, source_name = self._open_parent(source, context)
+        try:
+            destination_parent, destination_name = self._open_parent(
+                destination, context
+            )
+        except BaseException:
+            os.close(source_parent)
+            raise
+        temporary_name: str | None = None
+        source_fd: int | None = None
+        published = False
+        try:
+            source_fd = os.open(
+                source_name,
+                os.O_RDONLY | os.O_NOFOLLOW,
+                dir_fd=source_parent,
+            )
+            before = _identity(os.fstat(source_fd))
+            if before != source.entry_identity or before.kind != "file":
+                raise self._changed(source, context)
+            temporary_name, temporary_fd = self._create_temporary(destination_parent)
+            digest = hashlib.sha256()
+            size = 0
+            try:
+                self._inject("write", destination)
+                while chunk := os.read(source_fd, 1024 * 1024):
+                    digest.update(chunk)
+                    size += len(chunk)
+                    view = memoryview(chunk)
+                    while view:
+                        written = os.write(temporary_fd, view)
+                        if written == 0:
+                            raise OSError(errno.EIO, "zero-byte file write")
+                        view = view[written:]
+                if _identity(os.fstat(source_fd)) != before:
+                    raise self._changed(source, context)
+                actual = FileContentIdentity(
+                    digest=f"sha256:{digest.hexdigest()}", size_bytes=size
+                )
+                if actual != expected:
+                    raise self._changed(source, context)
+                self._inject("flush", destination)
+                os.fsync(temporary_fd)
+            finally:
+                os.close(temporary_fd)
+
+            current = self._stat_optional(
+                destination_parent, destination_name, destination, context
+            )
+            if current != destination.entry_identity:
+                raise self._changed(destination, context)
+            self._inject("rename", destination)
+            if destination.replacement == "forbid":
+                try:
+                    os.link(
+                        temporary_name,
+                        destination_name,
+                        src_dir_fd=destination_parent,
+                        dst_dir_fd=destination_parent,
+                        follow_symlinks=False,
+                    )
+                except FileExistsError as error:
+                    raise self._changed(destination, context) from error
+                os.unlink(temporary_name, dir_fd=destination_parent)
+                temporary_name = None
+            else:
+                os.replace(
+                    temporary_name,
+                    destination_name,
+                    src_dir_fd=destination_parent,
+                    dst_dir_fd=destination_parent,
+                )
+                temporary_name = None
+            published = True
+            os.fsync(destination_parent)
+            self._inject("verification", destination)
+            entry = self._stat_required(
+                destination_parent, destination_name, destination, context
+            )
+            verified = self._hash_at(
+                destination_parent,
+                destination_name,
+                entry,
+                destination,
+                context,
+            )
+            if verified != expected:
+                raise framework_failure(
+                    "integrity.digest-mismatch",
+                    "Atomic file readback did not match the expected content identity.",
+                    context=context,
+                    retry="unknown",
+                    effect="partial",
+                    details={"logical_path": destination.logical_path},
+                )
+            return replace(
+                destination,
+                parent_identity=_identity(os.fstat(destination_parent)),
+                entry_identity=entry,
+            )
+        except FrameworkFailure as error:
+            if published and error.error.error.effect == "none":
+                raise framework_failure(
+                    error.code,
+                    error.error.error.message,
+                    context=context,
+                    retry="unknown",
+                    effect="unknown",
+                    details={"logical_path": destination.logical_path},
+                ) from error
+            raise
+        except OSError as error:
+            effect: EffectState = "none"
+            if published:
+                try:
+                    entry = self._stat_required(
+                        destination_parent,
+                        destination_name,
+                        destination,
+                        context,
+                    )
+                    effect = (
+                        "complete"
+                        if self._hash_at(
+                            destination_parent,
+                            destination_name,
+                            entry,
+                            destination,
+                            context,
+                        )
+                        == expected
+                        else "partial"
+                    )
+                except (FrameworkFailure, OSError):
+                    effect = "unknown"
+            raise self._write_failure(destination, context, error, effect) from error
+        finally:
+            if source_fd is not None:
+                os.close(source_fd)
+            if temporary_name is not None:
+                try:
+                    os.unlink(temporary_name, dir_fd=destination_parent)
+                except OSError:
+                    pass
+            os.close(destination_parent)
+            os.close(source_parent)
+
+    def open_new_file(
+        self, capability: AnchoredPath, *, context: OperationContext
+    ) -> BinaryIO:
+        """Exclusively open a confined file for a later process to write.
+
+        The returned descriptor, rather than a host path, is intended to be
+        handed to a subprocess. Callers must close it and obtain a fresh read
+        capability before finalization because writing changes its identity.
+        """
+        if (
+            capability.operation not in _MUTATING_OPERATIONS
+            or capability.expected_kind != "file"
+            or capability.replacement != "forbid"
+        ):
+            raise self._wrong_capability(
+                "Opening a new file requires a non-replacing writable capability.",
+                context,
+            )
+        if capability.relative_path == "." or capability.entry_identity is not None:
+            raise framework_failure(
+                "conflict.already-exists",
+                "The file creation target already exists.",
+                context=context,
+                retry="never",
+                effect="none",
+                details={"logical_path": capability.logical_path},
+            )
+        self.revalidate(capability, context=context)
+        parent_fd, name = self._open_parent(capability, context)
+        descriptor: int | None = None
+        created = False
+        try:
+            descriptor = os.open(
+                name,
+                os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                0o600,
+                dir_fd=parent_fd,
+            )
+            created = True
+            os.fsync(parent_fd)
+            entry = self._stat_required(parent_fd, name, capability, context)
+            if entry.kind != "file":
+                raise self._changed(capability, context)
+            stream = os.fdopen(descriptor, "wb", closefd=True)
+            descriptor = None
+            return stream
+        except FileExistsError as error:
+            raise self._changed(capability, context) from error
+        except FrameworkFailure as error:
+            if created and error.error.error.effect == "none":
+                raise framework_failure(
+                    error.code,
+                    error.error.error.message,
+                    context=context,
+                    retry="unknown",
+                    effect="unknown",
+                    details={"logical_path": capability.logical_path},
+                ) from error
+            raise
+        except OSError as error:
+            effect: EffectState = "complete" if created else "none"
+            raise self._write_failure(capability, context, error, effect) from error
+        finally:
+            if descriptor is not None:
+                os.close(descriptor)
             os.close(parent_fd)
 
     def create_directory(
@@ -872,6 +1165,35 @@ class AnchoredPathResolver:
         finally:
             os.close(descriptor)
 
+    def _hash_at(
+        self,
+        parent_fd: int,
+        name: str,
+        expected: FilesystemIdentity,
+        capability: AnchoredPath,
+        context: OperationContext,
+    ) -> FileContentIdentity:
+        descriptor = os.open(
+            name,
+            os.O_RDONLY | os.O_NOFOLLOW,
+            dir_fd=parent_fd,
+        )
+        try:
+            if _identity(os.fstat(descriptor)) != expected:
+                raise self._changed(capability, context)
+            digest = hashlib.sha256()
+            size = 0
+            while chunk := os.read(descriptor, 1024 * 1024):
+                digest.update(chunk)
+                size += len(chunk)
+            if _identity(os.fstat(descriptor)) != expected:
+                raise self._changed(capability, context)
+            return FileContentIdentity(
+                digest=f"sha256:{digest.hexdigest()}", size_bytes=size
+            )
+        finally:
+            os.close(descriptor)
+
     @staticmethod
     def _create_temporary(parent_fd: int) -> tuple[str, int]:
         for _ in range(32):
@@ -1062,6 +1384,10 @@ class AnchoredPathResolver:
                 retry="after-change",
                 effect="none",
             )
+
+    def _inject(self, stage: str, capability: AnchoredPath) -> None:
+        if self._fault_injector is not None:
+            self._fault_injector(stage, capability.logical_path)
 
     @staticmethod
     def _ensure_primitives(context: OperationContext) -> None:

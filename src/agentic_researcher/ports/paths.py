@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Literal, Protocol
+from typing import BinaryIO, Literal, Protocol
 
-from agentic_researcher.domain import ProjectSpecificationRef
+from agentic_researcher.domain import ProjectSpecificationRef, QualifiedSHA256
 from agentic_researcher.ports.errors import OperationContext
 
 PathOperation = Literal[
@@ -37,6 +37,7 @@ class FilesystemIdentity:
     device: int
     inode: int
     kind: Literal["file", "directory", "other"]
+    permissions: int
     size: int
     modified_ns: int
     changed_ns: int
@@ -93,6 +94,14 @@ class PathEntry:
     identity: FilesystemIdentity
 
 
+@dataclass(frozen=True, slots=True)
+class FileContentIdentity:
+    """SHA-256 identity and exact length of one stable file read."""
+
+    digest: QualifiedSHA256
+    size_bytes: int
+
+
 class PathResolverPort(Protocol):
     """Authorize and consume race-checked local path capabilities."""
 
@@ -117,6 +126,10 @@ class PathResolverPort(Protocol):
         self, capability: AnchoredPath, *, context: OperationContext
     ) -> bytes: ...
 
+    def hash_file(
+        self, capability: AnchoredPath, *, context: OperationContext
+    ) -> FileContentIdentity: ...
+
     def atomic_create(
         self,
         capability: AnchoredPath,
@@ -124,6 +137,19 @@ class PathResolverPort(Protocol):
         *,
         context: OperationContext,
     ) -> AnchoredPath: ...
+
+    def atomic_copy(
+        self,
+        source: AnchoredPath,
+        destination: AnchoredPath,
+        expected: FileContentIdentity,
+        *,
+        context: OperationContext,
+    ) -> AnchoredPath: ...
+
+    def open_new_file(
+        self, capability: AnchoredPath, *, context: OperationContext
+    ) -> BinaryIO: ...
 
     def create_directory(
         self, capability: AnchoredPath, *, context: OperationContext
@@ -137,6 +163,7 @@ class PathResolverPort(Protocol):
 __all__ = [
     "AnchoredPath",
     "EntryKind",
+    "FileContentIdentity",
     "FilesystemIdentity",
     "LogicalPathAuthorization",
     "PathEntry",

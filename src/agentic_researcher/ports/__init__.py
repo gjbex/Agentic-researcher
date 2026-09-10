@@ -1,6 +1,10 @@
 """Interfaces for persistence, artifacts, pipelines, executors, and policy."""
 
-from agentic_researcher.ports.artifacts import ArtifactRegistrationPort
+from agentic_researcher.ports.artifacts import (
+    ArtifactCaptureRequest,
+    ArtifactRegistrationPort,
+    ArtifactStorePort,
+)
 from agentic_researcher.ports.errors import (
     FrameworkFailure,
     OperationContext,
@@ -10,6 +14,7 @@ from agentic_researcher.ports.executors import ExecutorPort
 from agentic_researcher.ports.paths import (
     AnchoredPath,
     EntryKind,
+    FileContentIdentity,
     FilesystemIdentity,
     LogicalPathAuthorization,
     PathEntry,
@@ -33,11 +38,14 @@ from agentic_researcher.ports.repositories import (
 
 __all__ = [
     "ArtifactRegistrationPort",
+    "ArtifactCaptureRequest",
+    "ArtifactStorePort",
     "AnchoredPath",
     "AttemptOrdinalRepository",
     "AttemptOrdinalReservation",
     "ExecutorPort",
     "EntryKind",
+    "FileContentIdentity",
     "FinalizationJournal",
     "FilesystemIdentity",
     "FrameworkFailure",

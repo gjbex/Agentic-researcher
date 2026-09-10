@@ -1,5 +1,6 @@
 """Filesystem configuration and persistence adapters."""
 
+from agentic_researcher.adapters.filesystem.artifacts import LocalArtifactStore
 from agentic_researcher.adapters.filesystem.configuration import (
     FilesystemConfigurationLoader,
 )
@@ -22,4 +23,5 @@ __all__ = [
     "FileRecordRepository",
     "FileSpecificationRepository",
     "FilesystemConfigurationLoader",
+    "LocalArtifactStore",
 ]
