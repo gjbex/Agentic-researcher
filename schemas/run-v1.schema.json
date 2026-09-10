@@ -1216,6 +1216,48 @@
       "title": "SeedSpec",
       "type": "object"
     },
+    "SiteProfileProvenance": {
+      "additionalProperties": false,
+      "description": "Redacted identity of the selected trusted site profile.",
+      "properties": {
+        "canonicalization": {
+          "const": "ar-jcs-v1",
+          "title": "Canonicalization",
+          "type": "string"
+        },
+        "digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "profile_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Profile Id",
+          "type": "string"
+        },
+        "projection": {
+          "const": "site-provenance-v1",
+          "title": "Projection",
+          "type": "string"
+        }
+      },
+      "required": [
+        "profile_id",
+        "projection",
+        "canonicalization",
+        "digest"
+      ],
+      "title": "SiteProfileProvenance",
+      "type": "object"
+    },
     "StudySpecificationRef": {
       "additionalProperties": false,
       "description": "Exact reference to one StudySpec revision with full Project ancestry.",
@@ -1425,6 +1467,16 @@
       "title": "Schema Version",
       "type": "integer"
     },
+    "site_profile": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SiteProfileProvenance"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "study_spec": {
       "$ref": "#/$defs/StudySpecificationRef"
     },
@@ -1498,6 +1550,7 @@
     "code_identity",
     "dependency_identities",
     "environment_identities",
+    "site_profile",
     "expected_outputs",
     "validation_checks",
     "frozen_at"

@@ -166,6 +166,7 @@ def _make_plan(
                     "identity": {"kind": "interpreter", "value": "CPython 3.11"},
                 }
             ],
+            "site_profile": None,
             "created_at": CREATED_AT,
         }
     )
@@ -222,6 +223,29 @@ def test_plan_and_run_round_trip_deterministically(
     assert RunPlan.model_validate_json(plan.model_dump_json()) == plan
     assert Run.model_validate_json(run_json) == run
     assert run.model_dump_json() == run_json
+
+
+def test_site_profile_provenance_is_explicit_and_frozen_with_the_run(
+    study: StudySpec, experiment: ExperimentSpec
+) -> None:
+    no_site_plan = _make_plan(study, experiment)
+    assert no_site_plan.site_profile is None
+    no_site_run = _freeze(no_site_plan, study, experiment)
+    assert no_site_run.site_profile is None
+
+    data = _make_plan(study, experiment).model_dump(mode="python")
+    data["site_profile"] = {
+        "profile_id": "local-lab",
+        "projection": "site-provenance-v1",
+        "canonicalization": "ar-jcs-v1",
+        "digest": "sha256:" + "e" * 64,
+    }
+    plan = RunPlan.model_validate(data)
+    run = _freeze(plan, study, experiment)
+
+    assert run.site_profile == plan.site_profile
+    assert run.site_profile is not None
+    assert run.site_profile.profile_id == "local-lab"
 
 
 def test_draft_values_can_change_but_validated_values_cannot(

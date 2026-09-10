@@ -1,0 +1,281 @@
+{
+  "$defs": {
+    "ApprovalRule": {
+      "additionalProperties": false,
+      "description": "A project-specific decision for one class of action.",
+      "properties": {
+        "action": {
+          "enum": [
+            "inspect",
+            "plan",
+            "execute",
+            "network-access",
+            "artifact-promotion",
+            "data-replacement",
+            "destructive-cleanup",
+            "budget-increase",
+            "study-completion",
+            "publication"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "decision": {
+          "enum": [
+            "allow",
+            "require-approval",
+            "deny"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "decision",
+        "reason"
+      ],
+      "title": "ApprovalRule",
+      "type": "object"
+    },
+    "ExecutableBinding": {
+      "additionalProperties": false,
+      "description": "Trusted host binding for one portable executable identifier.",
+      "properties": {
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "identity": {
+          "$ref": "#/$defs/IdentityValue"
+        },
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "path",
+        "identity"
+      ],
+      "title": "ExecutableBinding",
+      "type": "object"
+    },
+    "IdentityValue": {
+      "additionalProperties": false,
+      "description": "A resolved identity in the namespace declared by ``kind``.",
+      "properties": {
+        "kind": {
+          "minLength": 1,
+          "title": "Kind",
+          "type": "string"
+        },
+        "value": {
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "value"
+      ],
+      "title": "IdentityValue",
+      "type": "object"
+    },
+    "ProjectSiteProfile": {
+      "additionalProperties": false,
+      "description": "Bindings and restrictions selected for one exact Project namespace.",
+      "properties": {
+        "approval_rules": {
+          "items": {
+            "$ref": "#/$defs/ApprovalRule"
+          },
+          "title": "Approval Rules",
+          "type": "array"
+        },
+        "executables": {
+          "items": {
+            "$ref": "#/$defs/ExecutableBinding"
+          },
+          "title": "Executables",
+          "type": "array"
+        },
+        "project_uid": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Project Uid",
+          "type": "string"
+        },
+        "resource_limits": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SiteResourceLimits"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "project_uid",
+        "executables",
+        "approval_rules"
+      ],
+      "title": "ProjectSiteProfile",
+      "type": "object"
+    },
+    "SiteResourceLimits": {
+      "additionalProperties": false,
+      "description": "Optional stricter site ceilings; omitted values impose no site ceiling.",
+      "properties": {
+        "automatic_retries": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Automatic Retries"
+        },
+        "concurrent_attempts": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Concurrent Attempts"
+        },
+        "cpu_cores": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cpu Cores"
+        },
+        "gpu_count": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gpu Count"
+        },
+        "memory_mb": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Memory Mb"
+        },
+        "storage_mb": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Storage Mb"
+        },
+        "wall_time_seconds": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Wall Time Seconds"
+        }
+      },
+      "title": "SiteResourceLimits",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Small first local-site contract; secret-bearing bindings are unsupported.",
+  "properties": {
+    "profile_id": {
+      "maxLength": 63,
+      "minLength": 1,
+      "not": {
+        "enum": [
+          "current",
+          "latest"
+        ]
+      },
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+      "title": "Profile Id",
+      "type": "string"
+    },
+    "projects": {
+      "items": {
+        "$ref": "#/$defs/ProjectSiteProfile"
+      },
+      "title": "Projects",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "schema_version",
+    "profile_id",
+    "projects"
+  ],
+  "title": "SiteProfile",
+  "type": "object"
+}

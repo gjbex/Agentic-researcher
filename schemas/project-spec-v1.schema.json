@@ -201,13 +201,31 @@
           ],
           "title": "Kind",
           "type": "string"
+        },
+        "required_capabilities": {
+          "items": {
+            "enum": [
+              "framework-path-confinement",
+              "process-filesystem-sandbox",
+              "wall-timeout",
+              "cancellation",
+              "cpu-limit",
+              "memory-limit",
+              "gpu-limit",
+              "atomic-output-registration"
+            ],
+            "type": "string"
+          },
+          "title": "Required Capabilities",
+          "type": "array"
         }
       },
       "required": [
         "id",
         "kind",
         "adapter_id",
-        "enabled"
+        "enabled",
+        "required_capabilities"
       ],
       "title": "ExecutorPolicy",
       "type": "object"
@@ -438,6 +456,19 @@
           "title": "Backends",
           "type": "array"
         },
+        "generated_records_backend": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Generated Records Backend",
+          "type": "string"
+        },
         "rules": {
           "items": {
             "$ref": "#/$defs/ArtifactStorageRule"
@@ -448,6 +479,7 @@
         }
       },
       "required": [
+        "generated_records_backend",
         "backends",
         "rules"
       ],

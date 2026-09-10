@@ -11,6 +11,7 @@ from pydantic import ValidationError
 
 from agentic_researcher.domain import (
     ArtifactRef,
+    AttemptExecutionContext,
     ExecutionAttempt,
     ExecutorDescriptor,
     IdentityValue,
@@ -127,6 +128,7 @@ def run() -> Run:
                     "identity": {"kind": "interpreter", "value": "CPython 3.11"},
                 }
             ],
+            "site_profile": None,
             "expected_outputs": [
                 {
                     "id": "result",
@@ -191,6 +193,79 @@ def _artifact(identifier: str, role: str) -> ArtifactRef:
     )
 
 
+def _execution_context(
+    *, captured_at: datetime = STAGED_AT + timedelta(seconds=3)
+) -> AttemptExecutionContext:
+    return AttemptExecutionContext.model_validate(
+        {
+            "resolver": {
+                "id": "local-path-resolver",
+                "identity": {"kind": "implementation", "value": "ar-local-v1"},
+            },
+            "bindings": [
+                {
+                    "kind": "project-root",
+                    "logical_root": ".",
+                    "physical_root": "/work/project",
+                    "identity": {"kind": "device-inode", "value": "1:2"},
+                },
+                {
+                    "kind": "results-root",
+                    "logical_root": "results",
+                    "physical_root": "/work/project/results",
+                },
+            ],
+            "capabilities": [
+                {
+                    "capability": capability,
+                    "level": level,
+                    "detail": detail,
+                }
+                for capability, level, detail in (
+                    (
+                        "framework-path-confinement",
+                        "enforced",
+                        "Anchored no-follow paths were used.",
+                    ),
+                    (
+                        "process-filesystem-sandbox",
+                        "unavailable",
+                        "The child inherited launcher filesystem permissions.",
+                    ),
+                    ("wall-timeout", "enforced", "A wall-clock timeout was active."),
+                    ("cancellation", "enforced", "Cancellation was available."),
+                    ("cpu-limit", "monitored", "CPU use was observed."),
+                    ("memory-limit", "monitored", "Memory use was observed."),
+                    ("gpu-limit", "unavailable", "No GPU limiter was available."),
+                    (
+                        "atomic-output-registration",
+                        "enforced",
+                        "Final artifacts use atomic registration.",
+                    ),
+                )
+            ],
+            "child_filesystem_sandbox": "not-sandboxed",
+            "process": {
+                "pid": 1234,
+                "executable": {"kind": "sha256", "value": "python-digest"},
+            },
+            "environment": [
+                {
+                    "id": "python",
+                    "identity": {"kind": "interpreter", "value": "CPython 3.11"},
+                }
+            ],
+            "resource_usage": {
+                "wall_time_seconds": 0.25,
+                "cpu_time_seconds": 0.1,
+                "peak_memory_mb": 12.0,
+                "gpu_count": 0,
+            },
+            "captured_at": captured_at,
+        }
+    )
+
+
 def test_attempt_and_artifact_ids_must_be_uuidv4(
     run: Run, executor: ExecutorDescriptor
 ) -> None:
@@ -225,6 +300,7 @@ def _run_to_failure(attempt: ExecutionAttempt) -> ExecutionAttempt:
         termination=TerminationReason(
             kind="exit-status", message="process returned status 2"
         ),
+        execution_context=_execution_context(),
     )
 
 
@@ -249,6 +325,7 @@ def _run_to_success(attempt: ExecutionAttempt) -> ExecutionAttempt:
             _artifact(ARTIFACT_IDS["stderr"], "stderr"),
             _artifact(ARTIFACT_IDS["result"], "output"),
         ),
+        execution_context=_execution_context(),
     )
 
 
@@ -282,6 +359,89 @@ def test_attempt_lifecycle_projects_times_identities_and_outputs(
         "output",
     )
     assert run.validation_checks[0].required_for_acceptance is True
+    assert succeeded.execution_context is not None
+    assert succeeded.execution_context.child_filesystem_sandbox == "not-sandboxed"
+    enforcement = {
+        report.capability: report.level
+        for report in succeeded.execution_context.capabilities
+    }
+    assert enforcement["framework-path-confinement"] == "enforced"
+    assert enforcement["process-filesystem-sandbox"] == "unavailable"
+    assert enforcement["cpu-limit"] == "monitored"
+    assert succeeded.execution_context.resource_usage.wall_time_seconds == 0.25
+
+
+def test_finalized_attempt_requires_complete_runtime_context(
+    run: Run, executor: ExecutorDescriptor
+) -> None:
+    running = (
+        _stage(run, executor)
+        .transition(
+            "submitted",
+            occurred_at=STAGED_AT + timedelta(seconds=1),
+            idempotency_key="submitted",
+        )
+        .transition(
+            "running",
+            occurred_at=STAGED_AT + timedelta(seconds=2),
+            idempotency_key="running",
+        )
+    )
+
+    with pytest.raises(ValidationError, match="requires an execution context"):
+        running.transition(
+            "succeeded",
+            occurred_at=STAGED_AT + timedelta(seconds=3),
+            idempotency_key="terminal-without-context",
+            exit_status=0,
+        )
+
+    incomplete = _execution_context().model_dump(mode="python")
+    incomplete["capabilities"] = incomplete["capabilities"][:-1]
+    with pytest.raises(ValidationError, match="missing capability reports"):
+        AttemptExecutionContext.model_validate(incomplete)
+
+
+def test_runtime_context_rejects_false_sandbox_and_binding_claims() -> None:
+    contradictory = _execution_context().model_dump(mode="python")
+    contradictory["child_filesystem_sandbox"] = "sandboxed"
+    with pytest.raises(ValidationError, match="contradicts"):
+        AttemptExecutionContext.model_validate(contradictory)
+
+    duplicate = _execution_context().model_dump(mode="python")
+    duplicate["bindings"] = (*duplicate["bindings"], duplicate["bindings"][0])
+    with pytest.raises(ValidationError, match="duplicate attempt filesystem bindings"):
+        AttemptExecutionContext.model_validate(duplicate)
+
+
+def test_runtime_context_is_terminal_and_cannot_predate_outcome(
+    run: Run, executor: ExecutorDescriptor
+) -> None:
+    staged = _stage(run, executor)
+    data = staged.model_dump(mode="python")
+    data["execution_context"] = _execution_context()
+    with pytest.raises(ValidationError, match="only a finalized attempt"):
+        ExecutionAttempt.model_validate(data)
+
+    running = staged.transition(
+        "submitted",
+        occurred_at=STAGED_AT + timedelta(seconds=1),
+        idempotency_key="submitted",
+    ).transition(
+        "running",
+        occurred_at=STAGED_AT + timedelta(seconds=2),
+        idempotency_key="running",
+    )
+    with pytest.raises(ValidationError, match="cannot predate"):
+        running.transition(
+            "succeeded",
+            occurred_at=STAGED_AT + timedelta(seconds=3),
+            idempotency_key="succeeded",
+            exit_status=0,
+            execution_context=_execution_context(
+                captured_at=STAGED_AT + timedelta(seconds=2)
+            ),
+        )
 
 
 def test_transition_is_idempotent_but_rejects_conflicting_reuse(

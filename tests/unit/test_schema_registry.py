@@ -1,4 +1,4 @@
-"""Contract tests for the complete public Milestone 1 schema registry."""
+"""Contract tests for the complete implemented public schema registry."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ from agentic_researcher.domain import (
     Comparison,
     ExecutionAttempt,
     ExperimentSpec,
+    FrameworkError,
     Observation,
     PolicyDecision,
     ProjectSpec,
@@ -24,6 +25,8 @@ from agentic_researcher.domain import (
     RunEvidenceManifest,
     RunLifecycleEvent,
     RunPlan,
+    RunRequest,
+    SiteProfile,
     SpecificationMemberRef,
     SpecificationRef,
     StudyLifecycleEvent,
@@ -32,7 +35,11 @@ from agentic_researcher.domain import (
     ValidationResult,
     specification_ref,
 )
-from agentic_researcher.schema_registry import PUBLIC_M1_SCHEMAS, PublicSchema
+from agentic_researcher.schema_registry import (
+    PUBLIC_M1_SCHEMAS,
+    PUBLIC_SCHEMAS,
+    PublicSchema,
+)
 from scripts.generate_schemas import check_schemas, main, write_schemas
 from tests.unit.test_evidence_manifest import _manifest
 from tests.unit.test_evidence_records import (
@@ -43,8 +50,11 @@ from tests.unit.test_evidence_records import (
     _successful_attempt,
     _validation_result,
 )
+from tests.unit.test_framework_errors import _framework_error
 from tests.unit.test_policy_decision import _decision
+from tests.unit.test_run_request import _run_request
 from tests.unit.test_runs import _freeze, _make_plan
+from tests.unit.test_site_profile import _site_profile
 from tests.unit.test_study_synthesis import _specifications, _synthesis_graph
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
@@ -55,6 +65,7 @@ EXPECTED_PUBLIC_ROOTS = {
     "comparison-v1.schema.json": Comparison,
     "execution-attempt-v1.schema.json": ExecutionAttempt,
     "experiment-spec-v1.schema.json": ExperimentSpec,
+    "framework-error-v1.schema.json": FrameworkError,
     "observation-v1.schema.json": Observation,
     "policy-decision-v1.schema.json": PolicyDecision,
     "project-spec-v1.schema.json": ProjectSpec,
@@ -62,7 +73,9 @@ EXPECTED_PUBLIC_ROOTS = {
     "run-evidence-manifest-v1.schema.json": RunEvidenceManifest,
     "run-lifecycle-event-v1.schema.json": RunLifecycleEvent,
     "run-plan-v1.schema.json": RunPlan,
+    "run-request-v1.schema.json": RunRequest,
     "run-v1.schema.json": Run,
+    "site-profile-v1.schema.json": SiteProfile,
     "specification-member-ref-v1.schema.json": SpecificationMemberRef,
     "specification-ref-v1.schema.json": SpecificationRef,
     "study-lifecycle-event-v1.schema.json": StudyLifecycleEvent,
@@ -143,6 +156,7 @@ def public_values() -> dict[str, object]:
         "comparison-v1.schema.json": comparison,
         "execution-attempt-v1.schema.json": first_attempt,
         "experiment-spec-v1.schema.json": experiment,
+        "framework-error-v1.schema.json": _framework_error(),
         "observation-v1.schema.json": first_observation,
         "policy-decision-v1.schema.json": policy_decision,
         "project-spec-v1.schema.json": project,
@@ -150,7 +164,9 @@ def public_values() -> dict[str, object]:
         "run-evidence-manifest-v1.schema.json": manifest,
         "run-lifecycle-event-v1.schema.json": run_event,
         "run-plan-v1.schema.json": plan,
+        "run-request-v1.schema.json": _run_request(),
         "run-v1.schema.json": run,
+        "site-profile-v1.schema.json": _site_profile(),
         "specification-member-ref-v1.schema.json": member_ref,
         "specification-ref-v1.schema.json": project_ref,
         "study-lifecycle-event-v1.schema.json": study_event,
@@ -160,8 +176,8 @@ def public_values() -> dict[str, object]:
     }
 
 
-def test_registry_contains_every_public_m1_root_once_in_filename_order() -> None:
-    filenames = tuple(registration.filename for registration in PUBLIC_M1_SCHEMAS)
+def test_registry_contains_every_public_root_once_in_filename_order() -> None:
+    filenames = tuple(registration.filename for registration in PUBLIC_SCHEMAS)
 
     assert filenames == tuple(sorted(EXPECTED_PUBLIC_ROOTS))
     assert len(filenames) == len(set(filenames))
@@ -169,8 +185,22 @@ def test_registry_contains_every_public_m1_root_once_in_filename_order() -> None
         re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*-v1\.schema\.json", filename)
         for filename in filenames
     )
-    for registration in PUBLIC_M1_SCHEMAS:
+    for registration in PUBLIC_SCHEMAS:
         assert registration.root_type is EXPECTED_PUBLIC_ROOTS[registration.filename]
+
+
+def test_milestone_1_compatibility_view_keeps_original_roots() -> None:
+    filenames = {registration.filename for registration in PUBLIC_M1_SCHEMAS}
+
+    assert len(filenames) == 18
+    assert filenames <= {registration.filename for registration in PUBLIC_SCHEMAS}
+    assert filenames.isdisjoint(
+        {
+            "framework-error-v1.schema.json",
+            "run-request-v1.schema.json",
+            "site-profile-v1.schema.json",
+        }
+    )
 
 
 def test_registry_covers_every_public_top_level_domain_contract() -> None:
@@ -182,6 +212,7 @@ def test_registry_covers_every_public_top_level_domain_contract() -> None:
         and (
             getattr(value, "specification_kind", None) is not None
             or getattr(value, "record_kind", None) is not None
+            or getattr(value, "schema_kind", None) is not None
             or name.endswith("LifecycleEvent")
             or name == "RunPlan"
         )
@@ -194,9 +225,7 @@ def test_registry_covers_every_public_top_level_domain_contract() -> None:
     }
 
 
-@pytest.mark.parametrize(
-    "registration", PUBLIC_M1_SCHEMAS, ids=lambda item: item.filename
-)
+@pytest.mark.parametrize("registration", PUBLIC_SCHEMAS, ids=lambda item: item.filename)
 def test_every_public_root_round_trips_deterministically(
     registration: PublicSchema,
     public_values: dict[str, object],
@@ -209,9 +238,7 @@ def test_every_public_root_round_trips_deterministically(
     assert restored == public_values[registration.filename]
 
 
-@pytest.mark.parametrize(
-    "registration", PUBLIC_M1_SCHEMAS, ids=lambda item: item.filename
-)
+@pytest.mark.parametrize("registration", PUBLIC_SCHEMAS, ids=lambda item: item.filename)
 def test_every_public_root_rejects_unknown_fields(
     registration: PublicSchema,
     public_values: dict[str, object],
@@ -225,9 +252,7 @@ def test_every_public_root_rejects_unknown_fields(
         adapter.validate_python(data)
 
 
-@pytest.mark.parametrize(
-    "registration", PUBLIC_M1_SCHEMAS, ids=lambda item: item.filename
-)
+@pytest.mark.parametrize("registration", PUBLIC_SCHEMAS, ids=lambda item: item.filename)
 def test_every_public_root_rejects_unsupported_schema_versions(
     registration: PublicSchema,
     public_values: dict[str, object],
@@ -246,9 +271,7 @@ def test_every_public_root_rejects_unsupported_schema_versions(
         adapter.validate_python(data)
 
 
-@pytest.mark.parametrize(
-    "registration", PUBLIC_M1_SCHEMAS, ids=lambda item: item.filename
-)
+@pytest.mark.parametrize("registration", PUBLIC_SCHEMAS, ids=lambda item: item.filename)
 def test_committed_schema_matches_registered_pydantic_contract(
     registration: PublicSchema,
 ) -> None:
@@ -269,8 +292,8 @@ def test_check_mode_reports_all_drift_without_modifying_files(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     write_schemas(tmp_path)
-    missing = tmp_path / PUBLIC_M1_SCHEMAS[0].filename
-    stale = tmp_path / PUBLIC_M1_SCHEMAS[1].filename
+    missing = tmp_path / PUBLIC_SCHEMAS[0].filename
+    stale = tmp_path / PUBLIC_SCHEMAS[1].filename
     unexpected = tmp_path / "obsolete-v1.schema.json"
     missing.unlink()
     stale.write_text("{}\n", encoding="utf-8")

@@ -177,6 +177,117 @@
       "title": "AttemptEvent",
       "type": "object"
     },
+    "AttemptExecutionContext": {
+      "additionalProperties": false,
+      "description": "Structured host bindings, enforcement, and runtime attempt provenance.",
+      "properties": {
+        "bindings": {
+          "items": {
+            "$ref": "#/$defs/FilesystemBinding"
+          },
+          "minItems": 1,
+          "title": "Bindings",
+          "type": "array"
+        },
+        "capabilities": {
+          "items": {
+            "$ref": "#/$defs/CapabilityEnforcement"
+          },
+          "minItems": 1,
+          "title": "Capabilities",
+          "type": "array"
+        },
+        "captured_at": {
+          "format": "date-time",
+          "title": "Captured At",
+          "type": "string"
+        },
+        "child_filesystem_sandbox": {
+          "enum": [
+            "sandboxed",
+            "not-sandboxed"
+          ],
+          "title": "Child Filesystem Sandbox",
+          "type": "string"
+        },
+        "environment": {
+          "items": {
+            "$ref": "#/$defs/NamedIdentity"
+          },
+          "title": "Environment",
+          "type": "array"
+        },
+        "process": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProcessIdentity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "resolver": {
+          "$ref": "#/$defs/NamedIdentity"
+        },
+        "resource_usage": {
+          "$ref": "#/$defs/RuntimeResourceUsage"
+        }
+      },
+      "required": [
+        "resolver",
+        "bindings",
+        "capabilities",
+        "child_filesystem_sandbox",
+        "environment",
+        "resource_usage",
+        "captured_at"
+      ],
+      "title": "AttemptExecutionContext",
+      "type": "object"
+    },
+    "CapabilityEnforcement": {
+      "additionalProperties": false,
+      "description": "How one executor capability was enforced for an attempt.",
+      "properties": {
+        "capability": {
+          "enum": [
+            "framework-path-confinement",
+            "process-filesystem-sandbox",
+            "wall-timeout",
+            "cancellation",
+            "cpu-limit",
+            "memory-limit",
+            "gpu-limit",
+            "atomic-output-registration"
+          ],
+          "title": "Capability",
+          "type": "string"
+        },
+        "detail": {
+          "minLength": 1,
+          "title": "Detail",
+          "type": "string"
+        },
+        "level": {
+          "enum": [
+            "enforced",
+            "monitored",
+            "unavailable"
+          ],
+          "title": "Level",
+          "type": "string"
+        }
+      },
+      "required": [
+        "capability",
+        "level",
+        "detail"
+      ],
+      "title": "CapabilityEnforcement",
+      "type": "object"
+    },
     "ExecutorDescriptor": {
       "additionalProperties": false,
       "description": "Backend-neutral identity of the executor handling an attempt.",
@@ -215,6 +326,53 @@
         "name"
       ],
       "title": "ExecutorDescriptor",
+      "type": "object"
+    },
+    "FilesystemBinding": {
+      "additionalProperties": false,
+      "description": "One logical root bound to a host path for an attempt.",
+      "properties": {
+        "identity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IdentityValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "kind": {
+          "enum": [
+            "project-root",
+            "readable-root",
+            "writable-root",
+            "generated-state-root",
+            "results-root",
+            "log-root",
+            "temporary-root"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "logical_root": {
+          "minLength": 1,
+          "title": "Logical Root",
+          "type": "string"
+        },
+        "physical_root": {
+          "minLength": 1,
+          "title": "Physical Root",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "logical_root",
+        "physical_root"
+      ],
+      "title": "FilesystemBinding",
       "type": "object"
     },
     "IdentityValue": {
@@ -265,6 +423,26 @@
         "identity"
       ],
       "title": "NamedIdentity",
+      "type": "object"
+    },
+    "ProcessIdentity": {
+      "additionalProperties": false,
+      "description": "Diagnostic identity of a launched local process.",
+      "properties": {
+        "executable": {
+          "$ref": "#/$defs/IdentityValue"
+        },
+        "pid": {
+          "minimum": 1,
+          "title": "Pid",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "pid",
+        "executable"
+      ],
+      "title": "ProcessIdentity",
       "type": "object"
     },
     "RecordRef": {
@@ -366,6 +544,61 @@
       "title": "ResourceRequest",
       "type": "object"
     },
+    "RuntimeResourceUsage": {
+      "additionalProperties": false,
+      "description": "Observed attempt resource usage, distinct from assigned resources.",
+      "properties": {
+        "cpu_time_seconds": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cpu Time Seconds"
+        },
+        "gpu_count": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gpu Count"
+        },
+        "peak_memory_mb": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Peak Memory Mb"
+        },
+        "wall_time_seconds": {
+          "minimum": 0.0,
+          "title": "Wall Time Seconds",
+          "type": "number"
+        }
+      },
+      "required": [
+        "wall_time_seconds"
+      ],
+      "title": "RuntimeResourceUsage",
+      "type": "object"
+    },
     "TerminationReason": {
       "additionalProperties": false,
       "description": "Structured explanation for an attempt that did not succeed.",
@@ -410,6 +643,17 @@
       "minItems": 1,
       "title": "Events",
       "type": "array"
+    },
+    "execution_context": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AttemptExecutionContext"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "executor": {
       "$ref": "#/$defs/ExecutorDescriptor"

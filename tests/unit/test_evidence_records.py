@@ -47,6 +47,7 @@ from agentic_researcher.domain import (
     validate_validation_result,
 )
 from tests.domain_test_values import DOMAIN_TEST_VALUES
+from tests.unit.test_execution_attempts import _execution_context
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 SCHEMAS = {
@@ -185,6 +186,7 @@ def _run(*, ordinal: int, parameter: float) -> Run:
                     "identity": {"kind": "interpreter", "value": "CPython 3.11"},
                 }
             ],
+            "site_profile": None,
             "expected_outputs": [
                 {
                     "id": "result",
@@ -258,6 +260,9 @@ def _successful_attempt(
         idempotency_key=f"attempt-{ordinal}:succeeded",
         exit_status=0,
         artifacts=(artifact,),
+        execution_context=_execution_context(
+            captured_at=RECORDED_AT + timedelta(seconds=3)
+        ),
     )
 
 

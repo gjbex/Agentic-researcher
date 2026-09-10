@@ -20,6 +20,7 @@ from pydantic import (
 )
 
 from agentic_researcher.domain.identifiers import (
+    CanonicalizationProfile,
     HumanSlug,
     PositiveRevision,
     QualifiedSHA256,
@@ -58,6 +59,17 @@ NumericValue: TypeAlias = StrictInt | FiniteFloat
 ParameterValue: TypeAlias = StrictBool | StrictInt | FiniteFloat | StrictStr
 ArtifactRole: TypeAlias = Literal["input", "output", "stdout", "stderr", "diagnostic"]
 ExecutorKind: TypeAlias = Literal["local", "dvc", "scheduler", "workflow"]
+ExecutorCapability: TypeAlias = Literal[
+    "framework-path-confinement",
+    "process-filesystem-sandbox",
+    "wall-timeout",
+    "cancellation",
+    "cpu-limit",
+    "memory-limit",
+    "gpu-limit",
+    "atomic-output-registration",
+]
+EnforcementLevel: TypeAlias = Literal["enforced", "monitored", "unavailable"]
 
 
 class _SpecModel(BaseModel):
@@ -519,6 +531,7 @@ class ArtifactStorageRule(_SpecModel):
 class StoragePolicy(_SpecModel):
     """Configured artifact stores and unambiguous default role ownership."""
 
+    generated_records_backend: HumanSlug
     backends: tuple[StorageBackendSpec, ...] = Field(min_length=1)
     rules: tuple[ArtifactStorageRule, ...] = Field(min_length=1)
 
@@ -538,6 +551,14 @@ class StoragePolicy(_SpecModel):
             tuple(rule.owning_backend for rule in self.rules),
             backend_ids,
         )
+        _require_known(
+            "generated record storage backend",
+            (self.generated_records_backend,),
+            backend_ids,
+        )
+        backends = {backend.id: backend for backend in self.backends}
+        if backends[self.generated_records_backend].durability != "durable":
+            raise ValueError("generated records require a durable storage backend")
         return self
 
 
@@ -548,6 +569,15 @@ class ExecutorPolicy(_SpecModel):
     kind: ExecutorKind
     adapter_id: HumanSlug
     enabled: StrictBool
+    required_capabilities: tuple[ExecutorCapability, ...]
+
+    @model_validator(mode="after")
+    def require_unique_capabilities(self) -> Self:
+        _reject_duplicates(
+            f"required capabilities for executor {self.id!r}",
+            self.required_capabilities,
+        )
+        return self
 
 
 class ResourceLimits(_SpecModel):
@@ -1014,6 +1044,15 @@ class NamedIdentity(_SpecModel):
     identity: IdentityValue
 
 
+class SiteProfileProvenance(_SpecModel):
+    """Redacted identity of the selected trusted site profile."""
+
+    profile_id: HumanSlug
+    projection: Literal["site-provenance-v1"]
+    canonicalization: CanonicalizationProfile
+    digest: QualifiedSHA256
+
+
 class RunPlan(_PlanModel):
     """A mutable preparation object that can be validated and frozen once."""
 
@@ -1033,6 +1072,7 @@ class RunPlan(_PlanModel):
     code_identity: CodeIdentity | None = None
     dependency_identities: tuple[NamedIdentity, ...]
     environment_identities: tuple[NamedIdentity, ...]
+    site_profile: SiteProfileProvenance | None
     created_at: AwareDatetime
 
     @field_validator("created_at")
@@ -1171,6 +1211,7 @@ class RunPlan(_PlanModel):
             code_identity=code_identity,
             dependency_identities=self.dependency_identities,
             environment_identities=self.environment_identities,
+            site_profile=self.site_profile,
             expected_outputs=experiment.expected_outputs,
             validation_checks=experiment.validation_checks,
             frozen_at=frozen_at,
@@ -1203,6 +1244,7 @@ class Run(_SpecModel):
     code_identity: CodeIdentity
     dependency_identities: tuple[NamedIdentity, ...] = Field(min_length=1)
     environment_identities: tuple[NamedIdentity, ...] = Field(min_length=1)
+    site_profile: SiteProfileProvenance | None
     expected_outputs: tuple[OutputSpec, ...] = Field(min_length=1)
     validation_checks: tuple[ValidationCheck, ...] = Field(min_length=1)
     frozen_at: AwareDatetime
@@ -1253,6 +1295,102 @@ class ExecutorDescriptor(_SpecModel):
     kind: ExecutorKind
     name: NonEmptyString
     version: NonEmptyString | None = None
+
+
+class CapabilityEnforcement(_SpecModel):
+    """How one executor capability was enforced for an attempt."""
+
+    capability: ExecutorCapability
+    level: EnforcementLevel
+    detail: NonEmptyString
+
+
+class FilesystemBinding(_SpecModel):
+    """One logical root bound to a host path for an attempt."""
+
+    kind: Literal[
+        "project-root",
+        "readable-root",
+        "writable-root",
+        "generated-state-root",
+        "results-root",
+        "log-root",
+        "temporary-root",
+    ]
+    logical_root: NonEmptyString
+    physical_root: NonEmptyString
+    identity: IdentityValue | None = None
+
+
+class ProcessIdentity(_SpecModel):
+    """Diagnostic identity of a launched local process."""
+
+    pid: PositiveInt
+    executable: IdentityValue
+
+
+class RuntimeResourceUsage(_SpecModel):
+    """Observed attempt resource usage, distinct from assigned resources."""
+
+    wall_time_seconds: NonNegativeFloat
+    cpu_time_seconds: NonNegativeFloat | None = None
+    peak_memory_mb: NonNegativeFloat | None = None
+    gpu_count: NonNegativeInt | None = None
+
+
+class AttemptExecutionContext(_SpecModel):
+    """Structured host bindings, enforcement, and runtime attempt provenance."""
+
+    resolver: NamedIdentity
+    bindings: tuple[FilesystemBinding, ...] = Field(min_length=1)
+    capabilities: tuple[CapabilityEnforcement, ...] = Field(min_length=1)
+    child_filesystem_sandbox: Literal["sandboxed", "not-sandboxed"]
+    process: ProcessIdentity | None = None
+    environment: tuple[NamedIdentity, ...]
+    resource_usage: RuntimeResourceUsage
+    captured_at: AwareDatetime
+
+    @field_validator("captured_at")
+    @classmethod
+    def require_utc_captured_at(cls, value: datetime) -> datetime:
+        return _require_utc("captured_at", value)
+
+    @model_validator(mode="after")
+    def validate_runtime_context(self) -> Self:
+        binding_keys = tuple(
+            (binding.kind, binding.logical_root) for binding in self.bindings
+        )
+        _reject_duplicates("attempt filesystem bindings", binding_keys)
+        _unique_ids("attempt environment identity", self.environment)
+        _reject_duplicates(
+            "attempt capability reports",
+            tuple(report.capability for report in self.capabilities),
+        )
+
+        reported = {report.capability: report.level for report in self.capabilities}
+        required_reports = {
+            "framework-path-confinement",
+            "process-filesystem-sandbox",
+            "wall-timeout",
+            "cancellation",
+            "cpu-limit",
+            "memory-limit",
+            "gpu-limit",
+            "atomic-output-registration",
+        }
+        missing = required_reports - reported.keys()
+        if missing:
+            raise ValueError(
+                "attempt context is missing capability reports: "
+                + ", ".join(sorted(missing))
+            )
+
+        sandbox_enforced = reported["process-filesystem-sandbox"] == "enforced"
+        if sandbox_enforced != (self.child_filesystem_sandbox == "sandboxed"):
+            raise ValueError(
+                "child filesystem sandbox status contradicts its capability report"
+            )
+        return self
 
 
 class ArtifactRef(_SpecModel):
@@ -1380,6 +1518,7 @@ class ExecutionAttempt(_SpecModel):
     executor: ExecutorDescriptor
     assigned_resources: ResourceRequest
     events: tuple[AttemptEvent, ...] = Field(min_length=1)
+    execution_context: AttemptExecutionContext | None = None
 
     @model_validator(mode="after")
     def validate_history(self) -> Self:
@@ -1420,6 +1559,16 @@ class ExecutionAttempt(_SpecModel):
                 raise ValueError(
                     f"invalid attempt transition: {previous.state} -> {current.state}"
                 )
+        terminal = self.events[-1].state in _TERMINAL_ATTEMPT_STATES
+        if terminal and self.execution_context is None:
+            raise ValueError("a finalized attempt requires an execution context")
+        if not terminal and self.execution_context is not None:
+            raise ValueError("only a finalized attempt may record execution context")
+        if (
+            self.execution_context is not None
+            and self.execution_context.captured_at < self.events[-1].occurred_at
+        ):
+            raise ValueError("execution context cannot predate the terminal event")
         return self
 
     @classmethod
@@ -1469,6 +1618,7 @@ class ExecutionAttempt(_SpecModel):
         exit_status: int | None = None,
         termination: TerminationReason | None = None,
         artifacts: tuple[ArtifactRef, ...] = (),
+        execution_context: AttemptExecutionContext | None = None,
     ) -> Self:
         """Return a validated snapshot with one event appended.
 
@@ -1496,12 +1646,16 @@ class ExecutionAttempt(_SpecModel):
             artifacts=artifacts,
         )
         if existing is not None:
-            if event == existing:
+            if event == existing and (
+                execution_context is None or execution_context == self.execution_context
+            ):
                 return self
             raise ValueError("an idempotency key cannot identify different events")
 
         data = self.model_dump(mode="python")
         data["events"] = self.events + (event,)
+        if execution_context is not None:
+            data["execution_context"] = execution_context
         return type(self).model_validate(data)
 
     @property

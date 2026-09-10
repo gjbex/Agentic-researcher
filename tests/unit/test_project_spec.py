@@ -207,6 +207,24 @@ def test_enabled_executor_requires_enabled_execution_adapter(
         ProjectSpec.model_validate(wrong_capability)
 
 
+def test_executor_required_capabilities_are_closed_and_unique(
+    project_data: dict[str, object],
+) -> None:
+    duplicate = deepcopy(project_data)
+    executors = duplicate["executors"]
+    assert isinstance(executors, list)
+    executors[1]["required_capabilities"].append("wall-timeout")
+    with pytest.raises(ValidationError, match="duplicate required capabilities"):
+        ProjectSpec.model_validate(duplicate)
+
+    unsupported = deepcopy(project_data)
+    executors = unsupported["executors"]
+    assert isinstance(executors, list)
+    executors[1]["required_capabilities"] = ["best-effort-sandbox"]
+    with pytest.raises(ValidationError):
+        ProjectSpec.model_validate(unsupported)
+
+
 def test_pipeline_executor_requires_pipeline_capability(
     project_data: dict[str, object],
 ) -> None:
@@ -316,6 +334,26 @@ def test_every_artifact_role_has_one_known_owner(
     rules[0]["owning_backend"] = "missing"
     with pytest.raises(ValidationError, match="unknown artifact storage backends"):
         ProjectSpec.model_validate(unknown)
+
+
+def test_generated_records_have_one_explicit_durable_owner(
+    project: ProjectSpec, project_data: dict[str, object]
+) -> None:
+    assert project.storage.generated_records_backend == "dvc"
+
+    unknown = deepcopy(project_data)
+    storage = unknown["storage"]
+    assert isinstance(storage, dict)
+    storage["generated_records_backend"] = "missing"
+    with pytest.raises(ValidationError, match="unknown generated record"):
+        ProjectSpec.model_validate(unknown)
+
+    transient = deepcopy(project_data)
+    storage = transient["storage"]
+    assert isinstance(storage, dict)
+    storage["generated_records_backend"] = "attempt-logs"
+    with pytest.raises(ValidationError, match="require a durable"):
+        ProjectSpec.model_validate(transient)
 
 
 @pytest.mark.parametrize(

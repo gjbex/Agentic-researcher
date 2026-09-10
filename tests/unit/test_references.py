@@ -25,6 +25,7 @@ from agentic_researcher.domain import (
     specification_ref,
 )
 from tests.domain_test_values import DOMAIN_TEST_VALUES
+from tests.unit.test_execution_attempts import _execution_context
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 TINY_STUDY_ROOT = REPOSITORY_ROOT / "examples" / "tiny-study"
@@ -193,30 +194,33 @@ def _attempt(*, finalized: bool) -> ExecutionAttempt:
                 "artifacts": [],
             }
         )
-    return ExecutionAttempt.model_validate(
-        {
+    data = {
+        "schema_version": 1,
+        "id": DOMAIN_TEST_VALUES.attempt_ids[0],
+        "run": {
+            "kind": "run",
+            "id": DOMAIN_TEST_VALUES.run_ids[0],
             "schema_version": 1,
-            "id": DOMAIN_TEST_VALUES.attempt_ids[0],
-            "run": {
-                "kind": "run",
-                "id": DOMAIN_TEST_VALUES.run_ids[0],
-                "schema_version": 1,
-                "canonicalization": "ar-jcs-v1",
-                "digest": DIGEST,
-            },
-            "ordinal": 1,
-            "purpose": "initial",
-            "executor": {"kind": "local", "name": "subprocess", "version": None},
-            "assigned_resources": {
-                "cpu_cores": 1,
-                "gpu_count": 0,
-                "memory_mb": 128,
-                "wall_time_seconds": 60,
-                "scientifically_relevant": [],
-            },
-            "events": events,
-        }
-    )
+            "canonicalization": "ar-jcs-v1",
+            "digest": DIGEST,
+        },
+        "ordinal": 1,
+        "purpose": "initial",
+        "executor": {"kind": "local", "name": "subprocess", "version": None},
+        "assigned_resources": {
+            "cpu_cores": 1,
+            "gpu_count": 0,
+            "memory_mb": 128,
+            "wall_time_seconds": 60,
+            "scientifically_relevant": [],
+        },
+        "events": events,
+    }
+    if finalized:
+        data["execution_context"] = _execution_context(
+            captured_at=timestamp + timedelta(seconds=3)
+        )
+    return ExecutionAttempt.model_validate(data)
 
 
 def test_only_finalized_attempts_have_exact_record_references() -> None:
