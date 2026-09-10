@@ -17,6 +17,10 @@ from agentic_researcher.application.configuration import (
     RunConfigurationService,
     SiteConfiguration,
 )
+from agentic_researcher.application.paths import (
+    ProjectPathAuthorizer,
+    portable_path_parts,
+)
 
 __all__ = [
     "ConfigurationIssue",
@@ -30,8 +34,10 @@ __all__ = [
     "PortableConfiguration",
     "PreparedRunPlan",
     "ProjectAnchor",
+    "ProjectPathAuthorizer",
     "ResolvedInputIdentity",
     "ResolutionTrace",
     "RunConfigurationService",
     "SiteConfiguration",
+    "portable_path_parts",
 ]

@@ -16,8 +16,6 @@ from agentic_researcher.domain import (
     DvcStageExecution,
     ErrorCode,
     ExperimentSpec,
-    FrameworkError,
-    FrameworkErrorBody,
     FrameworkErrorRelated,
     IdentityValue,
     NamedIdentity,
@@ -42,6 +40,11 @@ from agentic_researcher.domain import (
     validate_experiment_policy,
     validate_study_membership,
 )
+from agentic_researcher.ports.errors import (
+    FrameworkFailure,
+    OperationContext,
+    framework_failure,
+)
 
 ModelT = TypeVar("ModelT", bound=BaseModel)
 
@@ -59,18 +62,6 @@ class ConfigurationIssue(ValueError):
         super().__init__(message)
         self.code = code
         self.details = details or {}
-
-
-class FrameworkFailure(RuntimeError):
-    """Python exception carrying ADR 0007's transport-neutral error value."""
-
-    def __init__(self, error: FrameworkError) -> None:
-        super().__init__(error.error.message)
-        self.error = error
-
-    @property
-    def code(self) -> ErrorCode:
-        return self.error.error.code
 
 
 @dataclass(frozen=True, slots=True)
@@ -845,34 +836,22 @@ def _require_exact(
 def _framework_failure(
     issue: ConfigurationIssue, correlation_id: str
 ) -> FrameworkFailure:
-    category = issue.code.partition(".")[0]
-    return FrameworkFailure(
-        FrameworkError(
-            kind="error",
-            error=FrameworkErrorBody.model_validate(
-                {
-                    "schema_version": 1,
-                    "code": issue.code,
-                    "category": category,
-                    "message": str(issue),
-                    "operation": "experiment.plan",
-                    "retry": (
-                        "after-change"
-                        if issue.code
-                        not in {
-                            "input.invalid",
-                            "input.unknown-field",
-                            "input.path-invalid",
-                        }
-                        else "never"
-                    ),
-                    "effect": "none",
-                    "correlation_id": correlation_id,
-                    "related": FrameworkErrorRelated(),
-                    "details": issue.details,
-                }
-            ),
-        )
+    return framework_failure(
+        issue.code,
+        str(issue),
+        context=OperationContext(
+            correlation_id=correlation_id,
+            operation="experiment.plan",
+            related=FrameworkErrorRelated(),
+        ),
+        retry=(
+            "after-change"
+            if issue.code
+            not in {"input.invalid", "input.unknown-field", "input.path-invalid"}
+            else "never"
+        ),
+        effect="none",
+        details=issue.details,
     )
 
 
