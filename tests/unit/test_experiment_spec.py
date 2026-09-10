@@ -114,6 +114,37 @@ def test_direct_execution_uses_an_argument_vector(
     assert experiment.execution.argv[0] == "python"
 
 
+@pytest.mark.parametrize(
+    ("field", "unsafe_path"),
+    [
+        ("working_directory", "../outside"),
+        ("working_directory", "$HOME/work"),
+        ("output", "results\\metrics.json"),
+        ("output", "results//metrics.json"),
+        ("input", "/external/input.dat"),
+    ],
+)
+def test_portable_experiment_paths_reject_noncanonical_spelling(
+    experiment_data: dict[str, object], field: str, unsafe_path: str
+) -> None:
+    if field == "working_directory":
+        execution = experiment_data["execution"]
+        assert isinstance(execution, dict)
+        execution["working_directory"] = unsafe_path
+    elif field == "output":
+        outputs = experiment_data["expected_outputs"]
+        assert isinstance(outputs, list)
+        outputs[0]["path"] = unsafe_path
+    else:
+        inputs = experiment_data["inputs"]
+        assert isinstance(inputs, list)
+        inputs[0]["kind"] = "path"
+        inputs[0]["reference"] = unsafe_path
+
+    with pytest.raises(ValidationError, match="project path"):
+        ExperimentSpec.model_validate(experiment_data)
+
+
 def test_parameter_default_must_be_inside_its_domain(
     experiment_data: dict[str, object],
 ) -> None:

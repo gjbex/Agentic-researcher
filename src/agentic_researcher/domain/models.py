@@ -279,6 +279,12 @@ class InputSpec(_SpecModel):
     reference: NonEmptyString
     expected_identity: NonEmptyString
 
+    @model_validator(mode="after")
+    def validate_path_reference(self) -> Self:
+        if self.kind == "path":
+            _require_portable_project_path(self.reference)
+        return self
+
 
 class VariableSpec(_SpecModel):
     """A scientific variable and its role in the experiment design."""
@@ -427,6 +433,12 @@ class DvcStageExecution(_SpecModel):
     parameter_overrides: tuple[ParameterOverride, ...]
     environment: tuple[RuntimeEnvironmentSetting, ...]
 
+    @field_validator("working_directory")
+    @classmethod
+    def validate_working_directory(cls, value: str) -> str:
+        _require_portable_project_path(value)
+        return value
+
 
 class ArgvExecution(_SpecModel):
     """Direct execution as an argument vector, never as a shell command."""
@@ -435,6 +447,12 @@ class ArgvExecution(_SpecModel):
     argv: tuple[NonEmptyString, ...] = Field(min_length=1)
     working_directory: NonEmptyString
     environment: tuple[RuntimeEnvironmentSetting, ...]
+
+    @field_validator("working_directory")
+    @classmethod
+    def validate_working_directory(cls, value: str) -> str:
+        _require_portable_project_path(value)
+        return value
 
 
 ExecutionSpec: TypeAlias = Annotated[
@@ -753,6 +771,12 @@ class OutputSpec(_SpecModel):
     path: NonEmptyString
     owning_backend: HumanSlug
     observed_variable_ids: tuple[HumanSlug, ...]
+
+    @field_validator("path")
+    @classmethod
+    def validate_path(cls, value: str) -> str:
+        _require_portable_project_path(value)
+        return value
 
 
 class _ValidationCheck(_SpecModel):
@@ -2274,12 +2298,21 @@ def _validate_specification_ancestry(
 
 def _require_portable_project_path(value: str) -> None:
     path = PurePosixPath(value)
-    if path.is_absolute():
+    expansion_characters = frozenset("~$*?[]{}%")
+    first_component = value.partition("/")[0]
+    if path.is_absolute() or ":" in first_component:
         raise ValueError(f"project path {value!r} must be repository-relative")
-    if ".." in path.parts:
-        raise ValueError(f"project path {value!r} cannot contain '..'")
-    if value != "." and str(path) != value:
+    if (
+        "\\" in value
+        or "\0" in value
+        or value.endswith("/")
+        or "//" in value
+        or any(character in value for character in expansion_characters)
+    ):
         raise ValueError(f"project path {value!r} must use canonical POSIX syntax")
+    parts = tuple(value.split("/"))
+    if value != "." and any(part in {"", ".", ".."} for part in parts):
+        raise ValueError(f"project path {value!r} contains a forbidden component")
 
 
 def _path_is_within_any(path: str, roots: tuple[str, ...]) -> bool:

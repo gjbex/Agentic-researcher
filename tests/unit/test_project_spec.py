@@ -109,7 +109,19 @@ def test_project_uid_must_be_a_canonical_uuidv4(
         ProjectSpec.model_validate(project_data)
 
 
-@pytest.mark.parametrize("unsafe_path", ["/tmp/outside", "../outside", "a//b"])
+@pytest.mark.parametrize(
+    "unsafe_path",
+    [
+        "/tmp/outside",
+        "../outside",
+        "a//b",
+        "a\\b",
+        "a/./b",
+        "a/b/",
+        "$HOME/results",
+        "C:/outside",
+    ],
+)
 def test_project_paths_must_be_canonical_and_repository_relative(
     project_data: dict[str, object], unsafe_path: str
 ) -> None:
