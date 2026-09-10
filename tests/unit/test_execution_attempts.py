@@ -34,6 +34,16 @@ STAGED_AT = DOMAIN_TEST_VALUES.utc_timestamp
 
 @pytest.fixture
 def run() -> Run:
+    experiment_reference = {
+        "kind": "experiment",
+        "project_uid": DOMAIN_TEST_VALUES.project_uid,
+        "study_id": "study-1",
+        "experiment_id": "experiment-1",
+        "revision": 1,
+        "schema_version": 1,
+        "canonicalization": "ar-jcs-v1",
+        "digest": "sha256:" + "2" * 64,
+    }
     origins = [
         {"category": "execution", "name": "kind", "source": "experiment"},
         {"category": "execution", "name": "argv", "source": "experiment"},
@@ -55,6 +65,15 @@ def run() -> Run:
             "name": "scientifically_relevant",
             "source": "experiment",
         },
+    ]
+    origins = [
+        {
+            **origin,
+            "field_path": f"/{origin['category']}/{origin['name']}",
+            "explicit": True,
+            "source_reference": experiment_reference,
+        }
+        for origin in origins
     ]
     return Run.model_validate(
         {
@@ -79,16 +98,7 @@ def run() -> Run:
                 "canonicalization": "ar-jcs-v1",
                 "digest": "sha256:" + "1" * 64,
             },
-            "experiment_spec": {
-                "kind": "experiment",
-                "project_uid": DOMAIN_TEST_VALUES.project_uid,
-                "study_id": "study-1",
-                "experiment_id": "experiment-1",
-                "revision": 1,
-                "schema_version": 1,
-                "canonicalization": "ar-jcs-v1",
-                "digest": "sha256:" + "2" * 64,
-            },
+            "experiment_spec": experiment_reference,
             "parameters": [],
             "inputs": [],
             "determinism": {

@@ -1,4 +1,4 @@
-"""Generate or check reviewable JSON Schemas for the public M1 contracts."""
+"""Generate or check reviewable JSON Schemas for implemented public contracts."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from agentic_researcher.schema_registry import PUBLIC_M1_SCHEMAS
+from agentic_researcher.schema_registry import PUBLIC_SCHEMAS
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_DIRECTORY = REPOSITORY_ROOT / "schemas"
@@ -16,7 +16,7 @@ SCHEMA_DIRECTORY = REPOSITORY_ROOT / "schemas"
 def write_schemas(schema_directory: Path = SCHEMA_DIRECTORY) -> None:
     """Write every registered schema using deterministic presentation."""
     schema_directory.mkdir(parents=True, exist_ok=True)
-    for registration in PUBLIC_M1_SCHEMAS:
+    for registration in PUBLIC_SCHEMAS:
         (schema_directory / registration.filename).write_text(
             registration.rendered(),
             encoding="utf-8",
@@ -27,7 +27,7 @@ def check_schemas(schema_directory: Path = SCHEMA_DIRECTORY) -> tuple[str, ...]:
     """Return deterministic diagnostics without modifying committed schemas."""
     expected = {
         registration.filename: registration.rendered()
-        for registration in PUBLIC_M1_SCHEMAS
+        for registration in PUBLIC_SCHEMAS
     }
     present = {
         path.name: path

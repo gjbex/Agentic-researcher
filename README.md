@@ -14,8 +14,18 @@ exact provenance and have generated schemas. Immutable `RunEvidenceManifest`,
 researcher-approved `StudySynthesis`, and auditable `PolicyDecision` records are
 also implemented. A complete, deterministic schema registry covers every public
 Milestone 1 root, including lifecycle event entries and exact-reference
-envelopes. There is no usable CLI, MCP server, executor, repository service, or
-DVC integration yet.
+envelopes.
+
+Milestone 2 now includes its public contract foundation:
+structured attempt runtime and enforcement provenance, Project-required
+executor capabilities, explicit durable generated-record ownership, a stable
+`FrameworkError`, typed `RunRequest`, and a deliberately small non-secret
+`SiteProfile`. Read-only Project discovery and strict conventional TOML loading
+now feed a transport-independent service that resolves typed requests into
+validated RunPlans, records exact value origins and precedence traces, and
+rechecks source and identity snapshots before freezing. There is still no
+usable CLI, MCP server, executor, record repository, general path resolver, or
+DVC integration.
 
 ## Design documents
 
@@ -58,7 +68,7 @@ implementation milestones begin.
 - `tests/` contains tests against the installed package.
 - `examples/` contains small versioned research fixtures that become runnable
   as their execution milestones are implemented.
-- `schemas/` contains the generated, reviewable public Milestone 1 schema set.
+- `schemas/` contains the generated, reviewable implemented public schema set.
 - `skills/` will contain researcher-facing workflow skills.
 
 Generated runtime state belongs under `.research/` and generated root-level

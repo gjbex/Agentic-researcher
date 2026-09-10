@@ -1,7 +1,7 @@
 # Schemas
 
-This directory contains the complete set of versioned JSON Schema roots for
-the public Milestone 1 domain contracts. The registry is defined in
+This directory contains the complete set of implemented public, versioned JSON
+Schema roots. The registry is defined in
 `agentic_researcher.schema_registry` and covers:
 
 - Project, Study, and Experiment specifications plus RunPlan;
@@ -9,7 +9,18 @@ the public Milestone 1 domain contracts. The registry is defined in
   decisions;
 - individual Study and Run lifecycle event entries; and
 - `SpecificationRef`, `RecordRef`, and `SpecificationMemberRef` exact-reference
-  envelopes.
+  envelopes;
+- the transport-neutral `FrameworkError` envelope;
+- the typed `RunRequest` application input; and
+- the trusted, non-secret `SiteProfile` bootstrap contract.
+
+The Project, RunPlan, Run, and ExecutionAttempt roots also contain the M2
+contract foundation for durable generated-record ownership, required executor
+capabilities, selected site provenance, exact per-value source/request
+provenance, and structured attempt runtime facts. These schemas define data
+contracts; the configuration tests separately prove TOML loading and RunPlan
+resolution. Neither proves that the planned repositories, general path
+resolver, policy service, or executor exist.
 
 Nested value objects are emitted under each root schema's `$defs`; they are not
 separate public persistence boundaries. Lifecycle files use JSONL, with each

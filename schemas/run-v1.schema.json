@@ -1320,7 +1320,7 @@
     },
     "ValueOrigin": {
       "additionalProperties": false,
-      "description": "The precedence layer from which one resolved configuration value came.",
+      "description": "Exact provenance for one value entering a frozen Run contract.",
       "properties": {
         "category": {
           "enum": [
@@ -1347,10 +1347,58 @@
           "default": null,
           "title": "Detail"
         },
+        "explicit": {
+          "title": "Explicit",
+          "type": "boolean"
+        },
+        "field_path": {
+          "minLength": 1,
+          "title": "Field Path",
+          "type": "string"
+        },
+        "framework_version": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Framework Version"
+        },
         "name": {
           "minLength": 1,
           "title": "Name",
           "type": "string"
+        },
+        "request_id": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Request Id"
+        },
+        "request_idempotency_key": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Request Idempotency Key"
         },
         "source": {
           "enum": [
@@ -1362,12 +1410,44 @@
           ],
           "title": "Source",
           "type": "string"
+        },
+        "source_reference": {
+          "anyOf": [
+            {
+              "discriminator": {
+                "mapping": {
+                  "experiment": "#/$defs/ExperimentSpecificationRef",
+                  "project": "#/$defs/ProjectSpecificationRef",
+                  "study": "#/$defs/StudySpecificationRef"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/ProjectSpecificationRef"
+                },
+                {
+                  "$ref": "#/$defs/StudySpecificationRef"
+                },
+                {
+                  "$ref": "#/$defs/ExperimentSpecificationRef"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Reference"
         }
       },
       "required": [
         "category",
         "name",
-        "source"
+        "source",
+        "field_path",
+        "explicit"
       ],
       "title": "ValueOrigin",
       "type": "object"

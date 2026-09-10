@@ -6,6 +6,7 @@ from typing import ClassVar, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, model_validator
 
+from agentic_researcher.domain.canonicalization import canonical_digest
 from agentic_researcher.domain.identifiers import (
     HumanSlug,
     SupportedSchemaVersion,
@@ -17,6 +18,7 @@ from agentic_researcher.domain.models import (
     NonEmptyString,
     NonNegativeInt,
     PositiveInt,
+    SiteProfileProvenance,
 )
 
 
@@ -86,9 +88,56 @@ class SiteProfile(_SiteModel):
         return self
 
 
+def site_profile_projection(
+    profile: SiteProfile,
+    *,
+    project_uid: str,
+) -> dict[str, object]:
+    """Build ADR 0009's non-secret ``site-provenance-v1`` projection."""
+    project = next(
+        (item for item in profile.projects if item.project_uid == project_uid),
+        None,
+    )
+    return {
+        "schema_version": profile.schema_version,
+        "profile_id": profile.profile_id,
+        "project_uid": project_uid,
+        "global": {},
+        "project": (
+            {}
+            if project is None
+            else project.model_dump(
+                mode="python",
+                exclude={"project_uid"},
+                exclude_none=False,
+                exclude_unset=False,
+                exclude_defaults=False,
+            )
+        ),
+        "redacted_fields": [],
+    }
+
+
+def site_profile_provenance(
+    profile: SiteProfile,
+    *,
+    project_uid: str,
+) -> SiteProfileProvenance:
+    """Return the exact redacted site identity retained by a RunPlan."""
+    projection = site_profile_projection(profile, project_uid=project_uid)
+    return SiteProfileProvenance(
+        profile_id=profile.profile_id,
+        projection="site-provenance-v1",
+        canonicalization="ar-jcs-v1",
+        digest=canonical_digest(projection),
+    )
+
+
 __all__ = [
     "ExecutableBinding",
     "ProjectSiteProfile",
     "SiteProfile",
     "SiteResourceLimits",
+    "site_profile_projection",
+    "site_profile_provenance",
 ]

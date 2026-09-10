@@ -1,4 +1,4 @@
-"""Complete registry of public Milestone 1 JSON Schema roots."""
+"""Complete registry of implemented public JSON Schema roots."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from agentic_researcher.domain import (
     Comparison,
     ExecutionAttempt,
     ExperimentSpec,
+    FrameworkError,
     Observation,
     PolicyDecision,
     ProjectSpec,
@@ -22,6 +23,8 @@ from agentic_researcher.domain import (
     RunEvidenceManifest,
     RunLifecycleEvent,
     RunPlan,
+    RunRequest,
+    SiteProfile,
     SpecificationMemberRef,
     SpecificationRef,
     StudyLifecycleEvent,
@@ -47,11 +50,12 @@ class PublicSchema:
         return json.dumps(self.json_schema(), indent=2, sort_keys=True) + "\n"
 
 
-PUBLIC_M1_SCHEMAS: tuple[PublicSchema, ...] = (
+PUBLIC_SCHEMAS: tuple[PublicSchema, ...] = (
     PublicSchema("artifact-ref-v1.schema.json", ArtifactRef),
     PublicSchema("comparison-v1.schema.json", Comparison),
     PublicSchema("execution-attempt-v1.schema.json", ExecutionAttempt),
     PublicSchema("experiment-spec-v1.schema.json", ExperimentSpec),
+    PublicSchema("framework-error-v1.schema.json", FrameworkError),
     PublicSchema("observation-v1.schema.json", Observation),
     PublicSchema("policy-decision-v1.schema.json", PolicyDecision),
     PublicSchema("project-spec-v1.schema.json", ProjectSpec),
@@ -59,7 +63,9 @@ PUBLIC_M1_SCHEMAS: tuple[PublicSchema, ...] = (
     PublicSchema("run-evidence-manifest-v1.schema.json", RunEvidenceManifest),
     PublicSchema("run-lifecycle-event-v1.schema.json", RunLifecycleEvent),
     PublicSchema("run-plan-v1.schema.json", RunPlan),
+    PublicSchema("run-request-v1.schema.json", RunRequest),
     PublicSchema("run-v1.schema.json", Run),
+    PublicSchema("site-profile-v1.schema.json", SiteProfile),
     PublicSchema("specification-member-ref-v1.schema.json", SpecificationMemberRef),
     PublicSchema("specification-ref-v1.schema.json", SpecificationRef),
     PublicSchema("study-lifecycle-event-v1.schema.json", StudyLifecycleEvent),
@@ -69,4 +75,18 @@ PUBLIC_M1_SCHEMAS: tuple[PublicSchema, ...] = (
 )
 
 
-__all__ = ["PUBLIC_M1_SCHEMAS", "PublicSchema"]
+# Compatibility view for callers of the completed 18-root Milestone 1 registry.
+_M2_SCHEMA_FILENAMES = frozenset(
+    {
+        "framework-error-v1.schema.json",
+        "run-request-v1.schema.json",
+        "site-profile-v1.schema.json",
+    }
+)
+PUBLIC_M1_SCHEMAS = tuple(
+    registration
+    for registration in PUBLIC_SCHEMAS
+    if registration.filename not in _M2_SCHEMA_FILENAMES
+)
+
+__all__ = ["PUBLIC_M1_SCHEMAS", "PUBLIC_SCHEMAS", "PublicSchema"]

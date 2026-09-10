@@ -64,6 +64,10 @@ def _make_plan(
     plan_id: str = RUN_PLAN_IDS[0],
 ) -> RunPlan:
     project = ProjectSpec.model_validate(_load_toml(PROJECT_PATH))
+    experiment_reference = specification_ref(
+        experiment,
+        project_uid=project.project_uid,
+    )
     assert isinstance(experiment.execution, DvcStageExecution)
     execution = experiment.execution.model_copy(
         update={
@@ -105,6 +109,22 @@ def _make_plan(
             for origin in origins
             if (origin["category"], origin["name"]) != omit_origin
         ]
+    origins = [
+        {
+            **origin,
+            "field_path": f"/{origin['category']}/{origin['name']}",
+            "explicit": True,
+            **(
+                {
+                    "request_id": "00000000-0000-4000-8000-000000000091",
+                    "request_idempotency_key": "run-plan-test-request",
+                }
+                if origin["source"] == "run-override"
+                else {"source_reference": experiment_reference}
+            ),
+        }
+        for origin in origins
+    ]
     resolved_identity = (
         {"kind": "analytic-definition", "value": "cos(x) at x=0.5"}
         if resolved_input
@@ -130,10 +150,7 @@ def _make_plan(
                 study,
                 project_uid=project.project_uid,
             ),
-            "experiment_spec": specification_ref(
-                experiment,
-                project_uid=project.project_uid,
-            ),
+            "experiment_spec": experiment_reference,
             "parameters": [{"id": "step-size", "value": parameter_value}],
             "inputs": [
                 {
@@ -246,6 +263,21 @@ def test_site_profile_provenance_is_explicit_and_frozen_with_the_run(
     assert run.site_profile == plan.site_profile
     assert run.site_profile is not None
     assert run.site_profile.profile_id == "local-lab"
+
+
+def test_value_origins_require_typed_source_specific_provenance(
+    study: StudySpec, experiment: ExperimentSpec
+) -> None:
+    plan = _make_plan(study, experiment)
+    data = plan.value_origins[0].model_dump(mode="python")
+    data["request_id"] = None
+    with pytest.raises(ValidationError, match="requires request identity"):
+        type(plan.value_origins[0]).model_validate(data)
+
+    experiment_origin = plan.value_origins[1].model_dump(mode="python")
+    experiment_origin["source_reference"] = None
+    with pytest.raises(ValidationError, match="exact source reference"):
+        type(plan.value_origins[1]).model_validate(experiment_origin)
 
 
 def test_draft_values_can_change_but_validated_values_cannot(

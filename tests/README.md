@@ -7,8 +7,47 @@ Tests are added with the implementation milestone they validate:
 - `integration/` covers real local tools such as Git and DVC;
 - `e2e/` covers equivalent CLI and MCP workflows through the tiny study.
 
-Only `unit/` exists because domain-model behavior is the only implemented and
-testable milestone so far.
+Only `unit/` exists because the implemented Milestone 2 work currently covers
+the public contract foundation plus read-only configuration loading and RunPlan
+resolution. Repository persistence, general path authorization, execution, and
+the end-to-end path have not been implemented yet.
+
+## Milestone 2 contract map
+
+This map traces the local walking skeleton to its accepted decisions and test
+destinations. `existing` means the named contract is implemented. `planned`
+means the destination is reserved for the M2 delivery that introduces the
+runtime behavior; accepted ADR text alone is not implementation evidence.
+
+| M2 contract or exit evidence | Authoritative decisions | Test destination | Status |
+|---|---|---|---|
+| Structured attempt bindings, resource enforcement, process identity, and explicit child sandbox status | ADR 0003, ADR 0006, ADR 0008 | `unit/test_execution_attempts.py` | existing |
+| Project-required executor capabilities and explicit durable generated-record owner | ADR 0002, ADR 0006 | `unit/test_project_spec.py` | existing |
+| Transport-neutral stable errors, retry advice, and side-effect state | ADR 0007 | `unit/test_framework_errors.py` | existing |
+| Typed Run request restricted to parameter, seed, and resource selection | ADR 0001, ADR 0003, ADR 0009 | `unit/test_run_request.py` | existing |
+| Trusted executable bindings and stricter non-secret site constraints | ADR 0006, ADR 0009 | `unit/test_site_profile.py` | existing |
+| Explicit selected or absent site-profile provenance on frozen Runs | ADR 0006, ADR 0009 | `unit/test_runs.py` | existing |
+| Project discovery, strict TOML loading, layout agreement, and source-staleness detection | ADR 0004, ADR 0006, ADR 0009 | `unit/test_configuration_loading.py` | existing |
+| Deterministic value resolution, exact origins, identity completion, and Run freezing | ADR 0001, ADR 0003, ADR 0008, ADR 0009 | `unit/test_configuration_resolution.py` | existing |
+| Exact immutable repositories, attempt ordinals, journals, and operation idempotency | ADR 0002, ADR 0004, ADR 0007 | `contract/test_record_repository.py`, `contract/test_idempotency_repository.py` | planned |
+| Lexical and physical Project-path confinement with no symlink traversal | ADR 0006 | `contract/test_path_resolver.py`, `integration/test_local_path_confinement.py` | planned |
+| Shell-free argv execution, separate logs, timeout, cancellation, and failed-attempt preservation | ADR 0001, ADR 0003, ADR 0006, ADR 0007 | `contract/test_executor.py`, `integration/test_local_executor.py` | planned |
+| Atomic artifact registration, exact-byte hashing, read-back verification, and recoverable finalization | ADR 0002, ADR 0004, ADR 0006, ADR 0007 | `contract/test_artifact_store.py`, `integration/test_finalization_recovery.py` | planned |
+| All eight structured check kinds with pass, fail, and permitted unavailable findings | ADR 0001, ADR 0007 | `unit/test_validation_engine.py` | planned |
+| Immutable finalized attempt, observations, ValidationResults, and graph-valid RunEvidenceManifest | ADR 0001, ADR 0002, ADR 0004 | `integration/test_local_walking_skeleton.py` | planned |
+| Passing, scientific-failing, and process-failing outcomes remain distinct | ADR 0001, ADR 0007 | `e2e/test_tiny_study_local.py` | planned |
+| Same-key redelivery cannot duplicate a Run, attempt, artifact, result, or manifest | ADR 0004, ADR 0007 | `integration/test_local_walking_skeleton.py`, `e2e/test_tiny_study_local.py` | planned |
+
+The current M2 implementation adds three public roots—`FrameworkError`,
+`RunRequest`, and `SiteProfile`—and extends the Project, RunPlan, Run, and
+ExecutionAttempt schemas. Its read-only filesystem adapter loads only the
+conventional portable sources, records source presence and separate byte/model
+digests, and detects replacement or mutation through freeze. The application
+service resolves only typed request fields, exposes absent/inapplicable
+precedence layers, records exact source/request origins, applies Project and
+site resource ceilings, and rechecks injected identities and capabilities at
+freeze. It does not claim repository persistence, general filesystem
+authorization, process execution, or durable storage.
 
 ## Milestone 1 contract map
 
@@ -133,18 +172,18 @@ validation, promotion, and Study completion.
 ## Schema-version entry points
 
 The currently implemented versioned models are `ProjectSpec`, `StudySpec`,
-`ExperimentSpec`, `RunPlan`, `Run`, `ExecutionAttempt`, `StudyLifecycleEvent`,
-`RunLifecycleEvent`, `ArtifactRef`, `Observation`, `ValidationResult`,
-`Comparison`, `RunEvidenceManifest`, `StudySynthesis`, and `PolicyDecision`;
-each accepts only `schema_version = 1`. New top-level generated records must
-establish the same explicit v1 boundary and be registered in
-`agentic_researcher.schema_registry`.
-Source-document dispatch before model construction belongs to the configuration
-loader and is not claimed by these model tests.
+`ExperimentSpec`, `RunPlan`, `RunRequest`, `Run`, `ExecutionAttempt`,
+`StudyLifecycleEvent`, `RunLifecycleEvent`, `ArtifactRef`, `Observation`,
+`ValidationResult`, `Comparison`, `RunEvidenceManifest`, `StudySynthesis`,
+`PolicyDecision`, `FrameworkError`, and `SiteProfile`; each accepts only
+`schema_version = 1`. New top-level generated records must establish the same
+explicit v1 boundary and be registered in `agentic_researcher.schema_registry`.
+`unit/test_configuration_loading.py` additionally proves root-version dispatch
+before a parsed source is interpreted as a specific domain model.
 
 ## Complete public schema registry
 
-`unit/test_schema_registry.py` independently enumerates every public Milestone 1
+`unit/test_schema_registry.py` independently enumerates every implemented public
 schema root, verifies that the registry contains each root exactly once in
 stable filename order, and compares every committed file with current Pydantic
 output. One valid deterministic value per root must round-trip through JSON and

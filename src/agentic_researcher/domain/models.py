@@ -31,6 +31,7 @@ from agentic_researcher.domain.references import (
     ExperimentSpecificationRef,
     ProjectSpecificationRef,
     RecordRef,
+    SpecificationRef,
     StudySpecificationRef,
     record_ref,
     specification_ref,
@@ -996,7 +997,7 @@ class SeedAssignment(_SpecModel):
 
 
 class ValueOrigin(_SpecModel):
-    """The precedence layer from which one resolved configuration value came."""
+    """Exact provenance for one value entering a frozen Run contract."""
 
     category: Literal[
         "parameter", "input", "seed", "execution", "resource", "environment"
@@ -1009,7 +1010,79 @@ class ValueOrigin(_SpecModel):
         "experiment",
         "run-override",
     ]
+    field_path: NonEmptyString
+    explicit: StrictBool
+    source_reference: SpecificationRef | None = None
+    request_id: UUIDv4String | None = None
+    request_idempotency_key: NonEmptyString | None = None
+    framework_version: NonEmptyString | None = None
     detail: NonEmptyString | None = None
+
+    @model_validator(mode="after")
+    def require_source_specific_identity(self) -> Self:
+        portable_sources = {
+            "project-default": "project",
+            "study-default": "study",
+            "experiment": "experiment",
+        }
+        expected_kind = portable_sources.get(self.source)
+        if expected_kind is not None:
+            if self.source_reference is None:
+                raise ValueError(
+                    f"{self.source} value origin requires an exact source reference"
+                )
+            if self.source_reference.kind != expected_kind:
+                raise ValueError(
+                    f"{self.source} value origin requires a {expected_kind} reference"
+                )
+            if not self.explicit:
+                raise ValueError("portable specification values are explicit")
+            if any(
+                value is not None
+                for value in (
+                    self.request_id,
+                    self.request_idempotency_key,
+                    self.framework_version,
+                )
+            ):
+                raise ValueError(
+                    "portable specification origins cannot carry request or "
+                    "framework-default identity"
+                )
+            return self
+
+        if self.source == "run-override":
+            if self.request_id is None or self.request_idempotency_key is None:
+                raise ValueError("run-override value origin requires request identity")
+            if not self.explicit:
+                raise ValueError("Run overrides are explicit")
+            if self.source_reference is not None or self.framework_version is not None:
+                raise ValueError(
+                    "Run override origins cannot carry specification or "
+                    "framework-default identity"
+                )
+            return self
+
+        if self.source != "built-in-default":
+            raise ValueError(f"unsupported value-origin source: {self.source!r}")
+        if self.framework_version is None:
+            raise ValueError(
+                "built-in-default value origin requires a framework version"
+            )
+        if self.explicit:
+            raise ValueError("built-in defaults are not explicit")
+        if any(
+            value is not None
+            for value in (
+                self.source_reference,
+                self.request_id,
+                self.request_idempotency_key,
+            )
+        ):
+            raise ValueError(
+                "built-in default origins cannot carry specification or request identity"
+            )
+        return self
 
 
 class CapabilityCheck(_SpecModel):

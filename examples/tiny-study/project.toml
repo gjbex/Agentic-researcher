@@ -1,7 +1,7 @@
 schema_version = 1
 id = "tiny-study"
 project_uid = "00000000-0000-4000-8000-000000000001"
-revision = 1
+revision = 2
 title = "Tiny finite-difference study project"
 owners = ["Numerical methods training team"]
 default_executor_id = "dvc"
@@ -42,12 +42,27 @@ id = "dvc"
 kind = "dvc"
 adapter_id = "dvc"
 enabled = true
+required_capabilities = [
+  "framework-path-confinement",
+  "wall-timeout",
+  "cancellation",
+  "atomic-output-registration",
+]
 
 [[executors]]
 id = "local"
 kind = "local"
 adapter_id = "local-process"
 enabled = true
+required_capabilities = [
+  "framework-path-confinement",
+  "wall-timeout",
+  "cancellation",
+  "atomic-output-registration",
+]
+
+[storage]
+generated_records_backend = "dvc"
 
 [[storage.backends]]
 id = "dvc"

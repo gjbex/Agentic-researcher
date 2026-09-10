@@ -168,6 +168,8 @@ from agentic_researcher.domain.site import (
     ProjectSiteProfile,
     SiteProfile,
     SiteResourceLimits,
+    site_profile_projection,
+    site_profile_provenance,
 )
 from agentic_researcher.domain.synthesis import (
     ClaimConclusion,
@@ -334,4 +336,6 @@ __all__ = [
     "validate_study_membership",
     "validate_study_synthesis",
     "validate_validation_result",
+    "site_profile_projection",
+    "site_profile_provenance",
 ]

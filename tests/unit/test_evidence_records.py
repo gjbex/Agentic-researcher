@@ -76,142 +76,160 @@ def _record_ref(kind: str, suffix: int, digit: str = "0") -> RecordRef:
 
 
 def _run(*, ordinal: int, parameter: float) -> Run:
-    return Run.model_validate(
-        {
+    data = {
+        "schema_version": 1,
+        "id": DOMAIN_TEST_VALUES.run_ids[ordinal - 1],
+        "plan_id": DOMAIN_TEST_VALUES.run_plan_ids[ordinal - 1],
+        "project_spec": {
+            "kind": "project",
+            "project_uid": DOMAIN_TEST_VALUES.project_uid,
+            "project_id": "project-1",
+            "revision": 1,
             "schema_version": 1,
-            "id": DOMAIN_TEST_VALUES.run_ids[ordinal - 1],
-            "plan_id": DOMAIN_TEST_VALUES.run_plan_ids[ordinal - 1],
-            "project_spec": {
-                "kind": "project",
-                "project_uid": DOMAIN_TEST_VALUES.project_uid,
-                "project_id": "project-1",
-                "revision": 1,
-                "schema_version": 1,
-                "canonicalization": "ar-jcs-v1",
-                "digest": "sha256:" + "0" * 64,
+            "canonicalization": "ar-jcs-v1",
+            "digest": "sha256:" + "0" * 64,
+        },
+        "study_spec": {
+            "kind": "study",
+            "project_uid": DOMAIN_TEST_VALUES.project_uid,
+            "study_id": "study-1",
+            "revision": 1,
+            "schema_version": 1,
+            "canonicalization": "ar-jcs-v1",
+            "digest": "sha256:" + "1" * 64,
+        },
+        "experiment_spec": {
+            "kind": "experiment",
+            "project_uid": DOMAIN_TEST_VALUES.project_uid,
+            "study_id": "study-1",
+            "experiment_id": "experiment-1",
+            "revision": 1,
+            "schema_version": 1,
+            "canonicalization": "ar-jcs-v1",
+            "digest": "sha256:" + "2" * 64,
+        },
+        "parameters": [{"id": "step-size", "value": parameter}],
+        "inputs": [],
+        "determinism": {
+            "mode": "deterministic",
+            "seeds": [],
+            "expectation": "Repeated execution has the same outputs.",
+            "variability_sources": [],
+        },
+        "execution": {
+            "kind": "argv",
+            "argv": ["python", "solve.py"],
+            "working_directory": ".",
+            "environment": [],
+        },
+        "resources": {
+            "cpu_cores": 1,
+            "gpu_count": 0,
+            "memory_mb": 512,
+            "wall_time_seconds": 60,
+            "scientifically_relevant": [],
+        },
+        "value_origins": [
+            {
+                "category": "parameter",
+                "name": "step-size",
+                "source": "run-override",
             },
-            "study_spec": {
-                "kind": "study",
-                "project_uid": DOMAIN_TEST_VALUES.project_uid,
-                "study_id": "study-1",
-                "revision": 1,
-                "schema_version": 1,
-                "canonicalization": "ar-jcs-v1",
-                "digest": "sha256:" + "1" * 64,
+            {"category": "execution", "name": "kind", "source": "experiment"},
+            {"category": "execution", "name": "argv", "source": "experiment"},
+            {
+                "category": "execution",
+                "name": "working_directory",
+                "source": "experiment",
             },
-            "experiment_spec": {
-                "kind": "experiment",
-                "project_uid": DOMAIN_TEST_VALUES.project_uid,
-                "study_id": "study-1",
-                "experiment_id": "experiment-1",
-                "revision": 1,
-                "schema_version": 1,
-                "canonicalization": "ar-jcs-v1",
-                "digest": "sha256:" + "2" * 64,
+            {
+                "category": "resource",
+                "name": "cpu_cores",
+                "source": "experiment",
             },
-            "parameters": [{"id": "step-size", "value": parameter}],
-            "inputs": [],
-            "determinism": {
-                "mode": "deterministic",
-                "seeds": [],
-                "expectation": "Repeated execution has the same outputs.",
-                "variability_sources": [],
+            {
+                "category": "resource",
+                "name": "gpu_count",
+                "source": "experiment",
             },
-            "execution": {
-                "kind": "argv",
-                "argv": ["python", "solve.py"],
-                "working_directory": ".",
-                "environment": [],
+            {
+                "category": "resource",
+                "name": "memory_mb",
+                "source": "experiment",
             },
-            "resources": {
-                "cpu_cores": 1,
-                "gpu_count": 0,
-                "memory_mb": 512,
-                "wall_time_seconds": 60,
-                "scientifically_relevant": [],
+            {
+                "category": "resource",
+                "name": "wall_time_seconds",
+                "source": "experiment",
             },
-            "value_origins": [
-                {
-                    "category": "parameter",
-                    "name": "step-size",
-                    "source": "run-override",
-                },
-                {"category": "execution", "name": "kind", "source": "experiment"},
-                {"category": "execution", "name": "argv", "source": "experiment"},
-                {
-                    "category": "execution",
-                    "name": "working_directory",
-                    "source": "experiment",
-                },
-                {
-                    "category": "resource",
-                    "name": "cpu_cores",
-                    "source": "experiment",
-                },
-                {
-                    "category": "resource",
-                    "name": "gpu_count",
-                    "source": "experiment",
-                },
-                {
-                    "category": "resource",
-                    "name": "memory_mb",
-                    "source": "experiment",
-                },
-                {
-                    "category": "resource",
-                    "name": "wall_time_seconds",
-                    "source": "experiment",
-                },
-                {
-                    "category": "resource",
-                    "name": "scientifically_relevant",
-                    "source": "experiment",
-                },
-            ],
-            "code_identity": {
-                "repository": ".",
-                "revision": "0123456789abcdef0123456789abcdef01234567",
-                "dirty": False,
+            {
+                "category": "resource",
+                "name": "scientifically_relevant",
+                "source": "experiment",
             },
-            "dependency_identities": [
+        ],
+        "code_identity": {
+            "repository": ".",
+            "revision": "0123456789abcdef0123456789abcdef01234567",
+            "dirty": False,
+        },
+        "dependency_identities": [
+            {
+                "id": "python-environment",
+                "identity": {"kind": "lockfile-sha256", "value": "lock-digest"},
+            }
+        ],
+        "environment_identities": [
+            {
+                "id": "python",
+                "identity": {"kind": "interpreter", "value": "CPython 3.11"},
+            }
+        ],
+        "site_profile": None,
+        "expected_outputs": [
+            {
+                "id": "result",
+                "description": "Computed result",
+                "kind": "metric",
+                "path": "results/result.json",
+                "owning_backend": "dvc",
+                "observed_variable_ids": [],
+            }
+        ],
+        "validation_checks": [
+            {
+                "kind": "scalar-range",
+                "id": "result-range",
+                "description": "Result lies in its expected range.",
+                "required_for_acceptance": True,
+                "output_id": "result",
+                "selector": "value",
+                "minimum": 0.0,
+                "maximum": 2.0,
+            }
+        ],
+        "frozen_at": RECORDED_AT - timedelta(minutes=1),
+    }
+    experiment_reference = data["experiment_spec"]
+    origins = data["value_origins"]
+    assert isinstance(origins, list)
+    data["value_origins"] = [
+        {
+            **origin,
+            "field_path": f"/{origin['category']}/{origin['name']}",
+            "explicit": True,
+            **(
                 {
-                    "id": "python-environment",
-                    "identity": {"kind": "lockfile-sha256", "value": "lock-digest"},
+                    "request_id": "00000000-0000-4000-8000-000000000091",
+                    "request_idempotency_key": "evidence-record-test-request",
                 }
-            ],
-            "environment_identities": [
-                {
-                    "id": "python",
-                    "identity": {"kind": "interpreter", "value": "CPython 3.11"},
-                }
-            ],
-            "site_profile": None,
-            "expected_outputs": [
-                {
-                    "id": "result",
-                    "description": "Computed result",
-                    "kind": "metric",
-                    "path": "results/result.json",
-                    "owning_backend": "dvc",
-                    "observed_variable_ids": [],
-                }
-            ],
-            "validation_checks": [
-                {
-                    "kind": "scalar-range",
-                    "id": "result-range",
-                    "description": "Result lies in its expected range.",
-                    "required_for_acceptance": True,
-                    "output_id": "result",
-                    "selector": "value",
-                    "minimum": 0.0,
-                    "maximum": 2.0,
-                }
-            ],
-            "frozen_at": RECORDED_AT - timedelta(minutes=1),
+                if origin["source"] == "run-override"
+                else {"source_reference": experiment_reference}
+            ),
         }
-    )
+        for origin in origins
+    ]
+    return Run.model_validate(data)
 
 
 def _artifact(*, ordinal: int, role: str = "output") -> ArtifactRef:

@@ -5,7 +5,11 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from agentic_researcher.domain import SiteProfile
+from agentic_researcher.domain import (
+    SiteProfile,
+    site_profile_projection,
+    site_profile_provenance,
+)
 from tests.domain_test_values import DOMAIN_TEST_VALUES
 
 
@@ -85,6 +89,42 @@ def test_site_profile_rejects_secret_or_scientific_configuration_fields() -> Non
     scientific["projects"][0]["parameters"] = {"step-size": 0.1}
     with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
         SiteProfile.model_validate(scientific)
+
+
+def test_site_provenance_excludes_other_projects_and_physical_source_location() -> None:
+    profile = _site_profile()
+    projection = site_profile_projection(
+        profile,
+        project_uid=DOMAIN_TEST_VALUES.project_uid,
+    )
+    provenance = site_profile_provenance(
+        profile,
+        project_uid=DOMAIN_TEST_VALUES.project_uid,
+    )
+
+    assert projection["profile_id"] == "local-lab"
+    assert projection["project_uid"] == DOMAIN_TEST_VALUES.project_uid
+    assert "project_uid" not in projection["project"]
+    assert projection["redacted_fields"] == []
+    assert provenance.projection == "site-provenance-v1"
+    assert provenance.digest.startswith("sha256:")
+
+    data = profile.model_dump(mode="python")
+    data["projects"] = (
+        *data["projects"],
+        {
+            **data["projects"][0],
+            "project_uid": "00000000-0000-4000-8000-000000000002",
+        },
+    )
+    with_other_project = SiteProfile.model_validate(data)
+    assert (
+        site_profile_provenance(
+            with_other_project,
+            project_uid=DOMAIN_TEST_VALUES.project_uid,
+        )
+        == provenance
+    )
 
 
 __all__ = ["_site_profile"]
