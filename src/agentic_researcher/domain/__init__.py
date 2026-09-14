@@ -63,6 +63,8 @@ from agentic_researcher.domain.manifests import (
 )
 from agentic_researcher.domain.models import (
     AdapterSpec,
+    ApprovalAction,
+    ApprovalDecision,
     ApprovalPolicy,
     ApprovalRule,
     ArgvExecution,
@@ -184,6 +186,8 @@ from agentic_researcher.domain.synthesis import (
 
 __all__ = [
     "AdapterSpec",
+    "ApprovalAction",
+    "ApprovalDecision",
     "ApprovalPolicy",
     "ApprovalRule",
     "ArgvExecution",

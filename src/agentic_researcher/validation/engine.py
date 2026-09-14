@@ -88,11 +88,13 @@ class ValidationEngine:
         *,
         output_artifacts: Mapping[str, ArtifactRef],
         context: OperationContext,
+        evaluated_at: datetime | None = None,
+        identity_seed: str | None = None,
     ) -> ValidationBatch:
         """Evaluate every frozen check and return immutable evidence records."""
         artifacts = dict(output_artifacts)
         self._validate_scope(run, attempt, artifacts, context)
-        evaluated_at = self._clock()
+        evaluated_at = evaluated_at or self._clock()
         attempt_ref = attempt.exact_ref()
         run_ref = run.exact_ref()
         documents: dict[str, dict[str, JsonValue]] = {}
@@ -204,6 +206,7 @@ class ValidationEngine:
                                 value=value,
                                 index=index if len(values) > 1 else None,
                                 recorded_at=evaluated_at,
+                                identity_seed=identity_seed,
                             )
                             for index, value in enumerate(values)
                         )
@@ -234,7 +237,7 @@ class ValidationEngine:
             results.append(
                 ValidationResult(
                     schema_version=1,
-                    id=str(self._uuid_factory()),
+                    id=self._identity(f"validation-result:{check.id}", identity_seed),
                     run=run_ref,
                     check=SpecificationMemberRef(
                         owner=run_ref,
@@ -397,10 +400,13 @@ class ValidationEngine:
         value: Numeric,
         index: int | None,
         recorded_at: datetime,
+        identity_seed: str | None,
     ) -> Observation:
         return Observation(
             schema_version=1,
-            id=str(self._uuid_factory()),
+            id=self._identity(
+                f"observation:{output_id}:{selector}:{index}", identity_seed
+            ),
             run=run.exact_ref(),
             output=SpecificationMemberRef(
                 owner=run.exact_ref(), kind="output", member_id=output_id
@@ -417,6 +423,11 @@ class ValidationEngine:
             limitations=(),
             recorded_at=recorded_at,
         )
+
+    def _identity(self, label: str, seed: str | None) -> str:
+        if seed is None:
+            return str(self._uuid_factory())
+        return _stable_uuid4(seed, label)
 
 
 def _check_values(
@@ -534,6 +545,16 @@ def _process_limitation(attempt: ExecutionAttempt) -> str:
         "Metric evidence was not evaluated because the source attempt did not "
         f"succeed ({reason})."
     )
+
+
+def _stable_uuid4(seed: str, label: str) -> str:
+    """Create a replay-stable UUID with RFC 4122 version/variant bits."""
+    import hashlib
+
+    raw = bytearray(hashlib.sha256(f"{seed}\0{label}".encode()).digest()[:16])
+    raw[6] = (raw[6] & 0x0F) | 0x40
+    raw[8] = (raw[8] & 0x3F) | 0x80
+    return str(uuid.UUID(bytes=bytes(raw)))
 
 
 __all__ = ["ValidationBatch", "ValidationEngine"]

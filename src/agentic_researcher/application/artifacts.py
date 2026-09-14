@@ -544,6 +544,100 @@ class ArtifactFinalizationService:
             reservation=reservation,
         )
 
+    def recover_sealed_attempt(
+        self,
+        run: Run,
+        work_area: AttemptWorkArea,
+        *,
+        context: OperationContext,
+    ) -> tuple[ExecutionAttempt, FinalizedAttemptResult] | None:
+        """Reload and verify a terminal attempt completed before interruption."""
+        reservation = self._journal.read(context=context)
+        if reservation is None or reservation.state != "completed":
+            return None
+        reference = reservation.result
+        if reference is None or reference.kind != "execution-attempt":
+            raise framework_failure(
+                "integrity.corrupt-record",
+                "The completed finalization does not identify an attempt record.",
+                context=context,
+                retry="never",
+                effect="none",
+            )
+        attempt = self._records.read(reference, ExecutionAttempt, context=context)
+        if (
+            not attempt.is_finalized
+            or attempt.id != work_area.attempt_id
+            or attempt.run != run.exact_ref()
+        ):
+            raise framework_failure(
+                "integrity.corrupt-record",
+                "The recovered terminal attempt has the wrong execution scope.",
+                context=context,
+                retry="never",
+                effect="none",
+            )
+        plan_payload = self._read_optional(work_area.finalization_plan_path, context)
+        if plan_payload is None:
+            raise framework_failure(
+                "integrity.corrupt-record",
+                "A completed finalization has no artifact plan.",
+                context=context,
+                retry="never",
+                effect="none",
+            )
+        plan = self._decode_plan(plan_payload, run, work_area, attempt.state, context)
+        artifacts_by_id = {artifact.id: artifact for artifact in attempt.artifacts}
+        finalized = []
+        for item in plan:
+            artifact = artifacts_by_id.get(item.artifact_id)
+            if artifact is None:
+                raise framework_failure(
+                    "integrity.incomplete-inventory",
+                    "The recovered attempt is missing a planned artifact.",
+                    context=context,
+                    retry="never",
+                    effect="none",
+                    details={"artifact_name": item.name},
+                )
+            artifact_reference = artifact.exact_ref()
+            if (
+                self._records.read(artifact_reference, ArtifactRef, context=context)
+                != artifact
+            ):
+                raise framework_failure(
+                    "integrity.digest-mismatch",
+                    "A recovered attempt artifact changed after finalization.",
+                    context=context,
+                    retry="never",
+                    effect="none",
+                )
+            self._stores[artifact.owning_backend].verify(artifact, context=context)
+            finalized.append(
+                FinalizedArtifact(
+                    name=item.name,
+                    artifact=artifact,
+                    record=artifact_reference,
+                    owner_is_durable=(
+                        self._backends[artifact.owning_backend].durability == "durable"
+                    ),
+                )
+            )
+        records_backend = self._backends[
+            self._project.storage.generated_records_backend
+        ]
+        result = FinalizedAttemptResult(
+            attempt=reference,
+            artifacts=tuple(finalized),
+            cleanup_eligible=(
+                attempt.state == "succeeded"
+                and records_backend.durability == "durable"
+                and all(item.owner_is_durable for item in finalized)
+            ),
+            reservation=reservation,
+        )
+        return attempt, result
+
     def _load_or_create_plan(
         self,
         run: Run,

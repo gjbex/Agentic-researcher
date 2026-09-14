@@ -41,8 +41,16 @@ class IdempotencyReservation:
     state: Literal["in-progress", "completed"]
     recovery_handle: str
     completed_steps: tuple[str, ...] = ()
+    step_payloads: tuple[str | None, ...] = ()
     result: RecordRef | None = None
     revision: int = 1
+
+    def payload_for(self, step: str) -> str | None:
+        """Return the payload bound to one completed checkpoint, if present."""
+        try:
+            return self.step_payloads[self.completed_steps.index(step)]
+        except ValueError:
+            return None
 
 
 class SpecificationRepository(Protocol):
@@ -106,6 +114,7 @@ class IdempotencyRepository(Protocol):
         reservation: IdempotencyReservation,
         step: str,
         *,
+        payload: str | None = None,
         context: OperationContext,
     ) -> IdempotencyReservation: ...
 

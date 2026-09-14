@@ -233,7 +233,12 @@ def test_finalization_steps_survive_interruption_as_bounded_json(
     context = _context(operation="record.finalize")
     journal = FileFinalizationJournal(active)
     reserved = journal.reserve(REQUEST_DIGEST, context=context)
-    checkpoint = journal.record_step(reserved, "record.published", context=context)
+    checkpoint = journal.record_step(
+        reserved,
+        "record.published",
+        payload='{"record":"exact"}',
+        context=context,
+    )
 
     recovered = FileFinalizationJournal(active).read(context=context)
 
@@ -241,5 +246,6 @@ def test_finalization_steps_survive_interruption_as_bounded_json(
     assert recovered is not None
     assert recovered.state == "in-progress"
     assert recovered.completed_steps == ("record.published",)
+    assert recovered.payload_for("record.published") == '{"record":"exact"}'
     finalization_files = list((active / "finalization").iterdir())
     assert [path.suffix for path in finalization_files] == [".json"]

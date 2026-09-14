@@ -48,6 +48,7 @@ FaultInjector = Callable[[str, Path], None]
 _SAFE_COMPONENT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 _SAFE_STEP = re.compile(r"^[a-z][a-z0-9]*(?:[._-][a-z0-9]+){0,7}$")
 _MAX_COMPLETED_STEPS = 64
+_MAX_STEP_PAYLOAD_BYTES = 262_144
 _DIGEST_ADAPTER = TypeAdapter(QualifiedSHA256)
 
 
@@ -716,10 +717,13 @@ class FileIdempotencyRepository:
         reservation: IdempotencyReservation,
         step: str,
         *,
+        payload: str | None = None,
         context: OperationContext,
     ) -> IdempotencyReservation:
         try:
-            return self._record_step(reservation, step, context=context)
+            return self._record_step(
+                reservation, step, payload=payload, context=context
+            )
         except FrameworkFailure:
             raise
         except OSError as error:
@@ -735,14 +739,28 @@ class FileIdempotencyRepository:
         reservation: IdempotencyReservation,
         step: str,
         *,
+        payload: str | None,
         context: OperationContext,
     ) -> IdempotencyReservation:
         if not _SAFE_STEP.fullmatch(step):
             raise ValueError("finalization step must be a stable dotted name")
+        if (
+            payload is not None
+            and len(payload.encode("utf-8")) > _MAX_STEP_PAYLOAD_BYTES
+        ):
+            raise ValueError("checkpoint payload exceeds the bounded descriptor limit")
         path, lock, _ = self._paths(context)
         with _exclusive_lock(lock):
             current = self._require_current(path, reservation, context)
             if step in current.completed_steps:
+                if current.payload_for(step) != payload:
+                    raise framework_failure(
+                        "conflict.idempotency",
+                        "The checkpoint step identifies a different payload.",
+                        context=context,
+                        retry="never",
+                        effect="none",
+                    )
                 return current
             if current.state == "completed":
                 raise framework_failure(
@@ -763,6 +781,7 @@ class FileIdempotencyRepository:
             updated = replace(
                 current,
                 completed_steps=current.completed_steps + (step,),
+                step_payloads=current.step_payloads + (payload,),
                 revision=current.revision + 1,
             )
             self._store(path, updated, context)
@@ -873,6 +892,7 @@ class FileIdempotencyRepository:
                 "state",
                 "recovery_handle",
                 "completed_steps",
+                "step_payloads",
                 "result",
                 "revision",
             }:
@@ -889,6 +909,7 @@ class FileIdempotencyRepository:
                 state=value["state"],
                 recovery_handle=value["recovery_handle"],
                 completed_steps=tuple(value["completed_steps"]),
+                step_payloads=tuple(value["step_payloads"]),
                 result=result,
                 revision=value["revision"],
             )
@@ -908,9 +929,18 @@ class FileIdempotencyRepository:
                 or len(reservation.completed_steps) > _MAX_COMPLETED_STEPS
                 or len(reservation.completed_steps)
                 != len(set(reservation.completed_steps))
+                or len(reservation.step_payloads) != len(reservation.completed_steps)
                 or any(
                     not _SAFE_STEP.fullmatch(step)
                     for step in reservation.completed_steps
+                )
+                or any(
+                    payload is not None
+                    and (
+                        not isinstance(payload, str)
+                        or len(payload.encode("utf-8")) > _MAX_STEP_PAYLOAD_BYTES
+                    )
+                    for payload in reservation.step_payloads
                 )
                 or (reservation.state == "completed")
                 != (reservation.result is not None)
@@ -928,6 +958,7 @@ class FileIdempotencyRepository:
         value = {
             **asdict(reservation),
             "completed_steps": list(reservation.completed_steps),
+            "step_payloads": list(reservation.step_payloads),
             "result": reservation.result.model_dump(mode="json")
             if reservation.result
             else None,

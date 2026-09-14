@@ -30,6 +30,12 @@ from agentic_researcher.application.paths import (
     ProjectPathAuthorizer,
     portable_path_parts,
 )
+from agentic_researcher.application.runs import (
+    LocalRunApplication,
+    LocalRunResult,
+    LocalRunRuntime,
+    ValidationSummary,
+)
 
 __all__ = [
     "ArtifactFinalizationResult",
@@ -44,6 +50,9 @@ __all__ = [
     "FinalizedAttemptResult",
     "LayerPresence",
     "LoadedDocument",
+    "LocalRunApplication",
+    "LocalRunResult",
+    "LocalRunRuntime",
     "PlanningContext",
     "PlanningIdentityResolver",
     "PlanningIdentitySnapshot",
@@ -55,5 +64,6 @@ __all__ = [
     "ResolutionTrace",
     "RunConfigurationService",
     "SiteConfiguration",
+    "ValidationSummary",
     "portable_path_parts",
 ]

@@ -9,8 +9,9 @@ Tests are added with the implementation milestone they validate:
 
 Only `unit/` exists because the implemented Milestone 2 work currently reaches
 through exact repositories, anchored path authorization, artifact finalization,
-shell-free local process execution, and all eight structured validation checks.
-The complete cross-component walking skeleton has not been implemented yet.
+shell-free local process execution, all eight structured validation checks, and
+recoverable application orchestration over those ports. The Git-owned tiny-study
+executable and its complete end-to-end outcome matrix remain planned.
 
 ## Milestone 2 contract map
 
@@ -29,14 +30,14 @@ runtime behavior; accepted ADR text alone is not implementation evidence.
 | Explicit selected or absent site-profile provenance on frozen Runs | ADR 0006, ADR 0009 | `unit/test_runs.py` | existing |
 | Project discovery, strict TOML loading, layout agreement, and source-staleness detection | ADR 0004, ADR 0006, ADR 0009 | `unit/test_configuration_loading.py` | existing |
 | Deterministic value resolution, exact origins, identity completion, and Run freezing | ADR 0001, ADR 0003, ADR 0008, ADR 0009 | `unit/test_configuration_resolution.py` | existing |
-| Exact immutable repositories, attempt ordinals, journals, and operation idempotency | ADR 0002, ADR 0004, ADR 0007 | `unit/test_filesystem_repositories.py` | existing |
+| Exact immutable repositories, attempt ordinals, journals, and operation idempotency | ADR 0002, ADR 0004, ADR 0007 | `unit/test_filesystem_repositories.py`, `unit/test_run_orchestration.py` | existing |
 | Lexical and physical Project-path confinement with no symlink traversal | ADR 0006 | `unit/test_path_resolution.py` | existing |
 | Shell-free argv execution, separate logs, timeout, cancellation, and failed-attempt preservation | ADR 0001, ADR 0003, ADR 0006, ADR 0007 | `unit/test_local_executor.py`, `unit/test_artifact_finalization.py` | existing |
 | Atomic artifact registration, exact-byte hashing, read-back verification, and recoverable finalization | ADR 0002, ADR 0004, ADR 0006, ADR 0007 | `unit/test_artifact_finalization.py` | existing |
 | All eight structured check kinds with pass, fail, and permitted unavailable findings | ADR 0001, ADR 0007 | `unit/test_validation_engine.py` | existing |
-| Immutable finalized attempt, observations, ValidationResults, and graph-valid RunEvidenceManifest | ADR 0001, ADR 0002, ADR 0004 | `integration/test_local_walking_skeleton.py` | planned |
+| Immutable finalized attempt, observations, ValidationResults, and graph-valid RunEvidenceManifest | ADR 0001, ADR 0002, ADR 0004 | `unit/test_run_orchestration.py` | existing |
 | Passing, scientific-failing, and process-failing outcomes remain distinct | ADR 0001, ADR 0007 | `e2e/test_tiny_study_local.py` | planned |
-| Same-key redelivery cannot duplicate a Run, attempt, artifact, result, or manifest | ADR 0004, ADR 0007 | `integration/test_local_walking_skeleton.py`, `e2e/test_tiny_study_local.py` | planned |
+| Same-key redelivery cannot duplicate a Run, attempt, artifact, result, or manifest | ADR 0004, ADR 0007 | `unit/test_run_orchestration.py` | existing |
 
 The current M2 implementation also provides exact local repositories, anchored
 no-follow path capabilities, deterministic artifact finalization, and a direct
@@ -47,7 +48,10 @@ timeout, cancellation, launch, process, resource-enforcement, and sandbox facts.
 The validation engine reads exact authoritative artifact bytes, parses strict
 UTF-8 I-JSON through top-level member selectors, and emits graph-valid
 Observations and ValidationResults in frozen check order. It does not claim
-end-to-end Run orchestration.
+the later Git-owned tiny-study executable or public interface. The application
+orchestrator persists policy admission before execution, advances append-only
+Run lifecycles, seals every attempt, creates predecessor-linked evidence
+manifests, and resumes checkpointed work without repeating a reconciled child.
 
 ## Milestone 1 contract map
 
