@@ -501,6 +501,33 @@ def test_attempt_rejects_illegal_or_non_monotonic_transitions(
         )
 
 
+def test_submission_failure_can_finalize_without_a_running_process(
+    run: Run, executor: ExecutorDescriptor
+) -> None:
+    submitted = _stage(run, executor).transition(
+        "submitted",
+        occurred_at=STAGED_AT + timedelta(seconds=1),
+        idempotency_key="launch-submitted",
+    )
+    context = _execution_context(
+        captured_at=STAGED_AT + timedelta(seconds=2)
+    ).model_copy(update={"process": None})
+
+    failed = submitted.transition(
+        "failed",
+        occurred_at=STAGED_AT + timedelta(seconds=2),
+        idempotency_key="launch-failed",
+        termination=TerminationReason(
+            kind="executor-error", message="process creation failed"
+        ),
+        execution_context=context,
+    )
+
+    assert failed.state == "failed"
+    assert failed.started_at is None
+    assert failed.execution_context.process is None
+
+
 def test_attempt_rejects_invalid_terminal_outcomes(
     run: Run, executor: ExecutorDescriptor
 ) -> None:

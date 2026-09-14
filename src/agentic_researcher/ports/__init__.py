@@ -10,7 +10,15 @@ from agentic_researcher.ports.errors import (
     OperationContext,
     framework_failure,
 )
-from agentic_researcher.ports.executors import ExecutorPort
+from agentic_researcher.ports.executors import (
+    CancellationPort,
+    ExecutionOutcome,
+    ExecutorPort,
+    LogStreamsPort,
+    PreparedExecution,
+    StartedCallback,
+    SubmittedCallback,
+)
 from agentic_researcher.ports.paths import (
     AnchoredPath,
     EntryKind,
@@ -43,6 +51,8 @@ __all__ = [
     "AnchoredPath",
     "AttemptOrdinalRepository",
     "AttemptOrdinalReservation",
+    "CancellationPort",
+    "ExecutionOutcome",
     "ExecutorPort",
     "EntryKind",
     "FileContentIdentity",
@@ -54,14 +64,18 @@ __all__ = [
     "ImmutableRecordRepository",
     "LifecycleJournal",
     "LogicalPathAuthorization",
+    "LogStreamsPort",
     "OperationContext",
     "PathEntry",
     "PathOperation",
     "PathResolverPort",
     "PolicyAdmissionPort",
+    "PreparedExecution",
     "PinnedRoot",
     "ReplacementPolicy",
     "RootKind",
     "SpecificationRepository",
+    "StartedCallback",
+    "SubmittedCallback",
     "framework_failure",
 ]

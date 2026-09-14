@@ -1542,7 +1542,8 @@ _TERMINAL_ATTEMPT_STATES = frozenset({"succeeded", "failed", "cancelled", "lost"
 _UNSUCCESSFUL_ATTEMPT_STATES = frozenset({"failed", "cancelled", "lost"})
 _ATTEMPT_TRANSITIONS = {
     "staged": frozenset({"submitted"}),
-    "submitted": frozenset({"running"}),
+    # Submission can fail or be cancelled before a child obtains a PID.
+    "submitted": frozenset({"running", "failed", "cancelled", "lost"}),
     "running": _TERMINAL_ATTEMPT_STATES,
 }
 
