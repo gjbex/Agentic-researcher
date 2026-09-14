@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from agentic_researcher.application.paths import portable_path_parts
-from agentic_researcher.domain import ArtifactRef, StorageBackendSpec
+from agentic_researcher.domain import ArtifactRef, StorageBackendSpec, raw_octets_digest
 from agentic_researcher.ports.artifacts import ArtifactCaptureRequest
 from agentic_researcher.ports.errors import (
     FrameworkFailure,
@@ -164,6 +164,57 @@ class LocalArtifactStore:
 
     def verify(self, artifact: ArtifactRef, *, context: OperationContext) -> None:
         """Verify metadata against exact bytes reread from this owner."""
+        logical_path = self._artifact_logical_path(artifact, context)
+        actual = self._read_owner_identity(logical_path, context)
+        if (
+            actual.digest != artifact.content_digest
+            or actual.size_bytes != artifact.size_bytes
+        ):
+            raise framework_failure(
+                "integrity.digest-mismatch",
+                "The authoritative artifact bytes contradict their recorded identity.",
+                context=context,
+                retry="never",
+                effect="none",
+                details={
+                    "owning_backend": self.owner_id,
+                    "expected_digest": artifact.content_digest,
+                    "actual_digest": actual.digest,
+                },
+            )
+
+    def read_bytes(self, artifact: ArtifactRef, *, context: OperationContext) -> bytes:
+        """Read exact authoritative bytes and verify their recorded identity."""
+        logical_path = self._artifact_logical_path(artifact, context)
+        capability = self._resolver.authorize(
+            logical_path,
+            "read",
+            expected_kind="file",
+            context=context,
+        )
+        payload = self._resolver.read_bytes(capability, context=context)
+        actual_digest = raw_octets_digest(payload)
+        if (
+            actual_digest != artifact.content_digest
+            or len(payload) != artifact.size_bytes
+        ):
+            raise framework_failure(
+                "integrity.digest-mismatch",
+                "The authoritative artifact bytes contradict their recorded identity.",
+                context=context,
+                retry="never",
+                effect="none",
+                details={
+                    "owning_backend": self.owner_id,
+                    "expected_digest": artifact.content_digest,
+                    "actual_digest": actual_digest,
+                },
+            )
+        return payload
+
+    def _artifact_logical_path(
+        self, artifact: ArtifactRef, context: OperationContext
+    ) -> str:
         prefix = f"file:{self._logical_root}/objects/sha256/"
         if artifact.owning_backend != self.owner_id or not artifact.uri.startswith(
             prefix
@@ -190,23 +241,7 @@ class LocalArtifactStore:
                 effect="none",
                 details={"owning_backend": self.owner_id},
             )
-        actual = self._read_owner_identity(logical_path, context)
-        if (
-            actual.digest != artifact.content_digest
-            or actual.size_bytes != artifact.size_bytes
-        ):
-            raise framework_failure(
-                "integrity.digest-mismatch",
-                "The authoritative artifact bytes contradict their recorded identity.",
-                context=context,
-                retry="never",
-                effect="none",
-                details={
-                    "owning_backend": self.owner_id,
-                    "expected_digest": artifact.content_digest,
-                    "actual_digest": actual.digest,
-                },
-            )
+        return logical_path
 
     def _read_owner_identity(
         self, logical_path: str, context: OperationContext

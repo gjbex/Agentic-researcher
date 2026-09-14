@@ -272,6 +272,10 @@ def test_declared_artifacts_are_content_addressed_verified_and_sealed(
             artifact = records.read(item.record, ArtifactRef, context=_context())
             stores[artifact.owning_backend].verify(artifact, context=_context())
             owner_path = tmp_path / artifact.uri.removeprefix("file:")
+            assert (
+                stores[artifact.owning_backend].read_bytes(artifact, context=_context())
+                == owner_path.read_bytes()
+            )
             assert artifact.content_digest == raw_octets_digest(owner_path.read_bytes())
             assert artifact.size_bytes == len(owner_path.read_bytes())
             assert item.record == artifact.exact_ref()

@@ -9,8 +9,8 @@ Tests are added with the implementation milestone they validate:
 
 Only `unit/` exists because the implemented Milestone 2 work currently reaches
 through exact repositories, anchored path authorization, artifact finalization,
-and shell-free local process execution. Scientific validation and the complete
-cross-component walking skeleton have not been implemented yet.
+shell-free local process execution, and all eight structured validation checks.
+The complete cross-component walking skeleton has not been implemented yet.
 
 ## Milestone 2 contract map
 
@@ -33,7 +33,7 @@ runtime behavior; accepted ADR text alone is not implementation evidence.
 | Lexical and physical Project-path confinement with no symlink traversal | ADR 0006 | `unit/test_path_resolution.py` | existing |
 | Shell-free argv execution, separate logs, timeout, cancellation, and failed-attempt preservation | ADR 0001, ADR 0003, ADR 0006, ADR 0007 | `unit/test_local_executor.py`, `unit/test_artifact_finalization.py` | existing |
 | Atomic artifact registration, exact-byte hashing, read-back verification, and recoverable finalization | ADR 0002, ADR 0004, ADR 0006, ADR 0007 | `unit/test_artifact_finalization.py` | existing |
-| All eight structured check kinds with pass, fail, and permitted unavailable findings | ADR 0001, ADR 0007 | `unit/test_validation_engine.py` | planned |
+| All eight structured check kinds with pass, fail, and permitted unavailable findings | ADR 0001, ADR 0007 | `unit/test_validation_engine.py` | existing |
 | Immutable finalized attempt, observations, ValidationResults, and graph-valid RunEvidenceManifest | ADR 0001, ADR 0002, ADR 0004 | `integration/test_local_walking_skeleton.py` | planned |
 | Passing, scientific-failing, and process-failing outcomes remain distinct | ADR 0001, ADR 0007 | `e2e/test_tiny_study_local.py` | planned |
 | Same-key redelivery cannot duplicate a Run, attempt, artifact, result, or manifest | ADR 0004, ADR 0007 | `integration/test_local_walking_skeleton.py`, `e2e/test_tiny_study_local.py` | planned |
@@ -44,7 +44,10 @@ argv process adapter. The executor rechecks a trusted program digest before
 launch, uses fixed shell-free process options, filters the child environment,
 closes separate binary logs on every path, and returns structured status,
 timeout, cancellation, launch, process, resource-enforcement, and sandbox facts.
-It does not claim the validation engine or end-to-end Run orchestration.
+The validation engine reads exact authoritative artifact bytes, parses strict
+UTF-8 I-JSON through top-level member selectors, and emits graph-valid
+Observations and ValidationResults in frozen check order. It does not claim
+end-to-end Run orchestration.
 
 ## Milestone 1 contract map
 

@@ -36,6 +36,10 @@ class ArtifactStorePort(Protocol):
         self, request: ArtifactCaptureRequest, *, context: OperationContext
     ) -> ArtifactRef: ...
 
+    def read_bytes(
+        self, artifact: ArtifactRef, *, context: OperationContext
+    ) -> bytes: ...
+
     def verify(self, artifact: ArtifactRef, *, context: OperationContext) -> None: ...
 
 

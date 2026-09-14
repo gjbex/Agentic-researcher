@@ -41,6 +41,13 @@ NonEmptyString = Annotated[
     str,
     StringConstraints(strip_whitespace=True, min_length=1, strict=True),
 ]
+MetricSelector = Annotated[
+    str,
+    StringConstraints(
+        pattern=r"^[A-Za-z_][A-Za-z0-9_-]{0,62}$",
+        strict=True,
+    ),
+]
 PositiveInt = Annotated[int, Field(strict=True, ge=1)]
 NonNegativeInt = Annotated[int, Field(strict=True, ge=0)]
 FiniteFloat = Annotated[float, Field(strict=True, allow_inf_nan=False)]
@@ -802,7 +809,7 @@ class ChecksumMatchesCheck(_ValidationCheck):
 class ScalarRangeCheck(_ValidationCheck):
     kind: Literal["scalar-range"]
     output_id: HumanSlug
-    selector: NonEmptyString
+    selector: MetricSelector
     minimum: NumericValue | None = None
     maximum: NumericValue | None = None
 
@@ -822,7 +829,7 @@ class ScalarRangeCheck(_ValidationCheck):
 class NumericalComparisonCheck(_ValidationCheck):
     kind: Literal["numerical-comparison"]
     output_id: HumanSlug
-    selector: NonEmptyString
+    selector: MetricSelector
     reference_value: NumericValue
     absolute_tolerance: NonNegativeFloat
     relative_tolerance: NonNegativeFloat
@@ -837,7 +844,7 @@ class NumericalComparisonCheck(_ValidationCheck):
 class FiniteValuesCheck(_ValidationCheck):
     kind: Literal["finite-values"]
     output_id: HumanSlug
-    selector: NonEmptyString
+    selector: MetricSelector
 
 
 class ExpectedExitStatusCheck(_ValidationCheck):
@@ -848,14 +855,14 @@ class ExpectedExitStatusCheck(_ValidationCheck):
 class MonotonicSequenceCheck(_ValidationCheck):
     kind: Literal["monotonic-sequence"]
     output_id: HumanSlug
-    selector: NonEmptyString
+    selector: MetricSelector
     direction: Literal["increasing", "decreasing", "nondecreasing", "nonincreasing"]
 
 
 class ConvergenceOrderRangeCheck(_ValidationCheck):
     kind: Literal["convergence-order-range"]
     output_id: HumanSlug
-    selector: NonEmptyString
+    selector: MetricSelector
     minimum: NumericValue
     maximum: NumericValue
 
