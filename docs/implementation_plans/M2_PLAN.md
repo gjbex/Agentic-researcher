@@ -1,0 +1,801 @@
+# Milestone 2 Implementation Plan: DVC Adapter
+
+- Status: planned
+- Prepared: 2026-09-14
+- Roadmap correspondence: [PLAN.md](../../PLAN.md) Milestone 3, "DVC adapter"
+- Governing documents: [PLAN.md](../../PLAN.md), [INTENT.md](../../INTENT.md),
+  and the [accepted decisions](../adr/)
+- Depends on: completed [Milestone 1 implementation plan](M1_PLAN.md), including
+  its tiny local study and final acceptance packages
+
+## Outcome
+
+Milestone 2 will leave the repository with one narrow, offline-testable DVC
+adapter behind backend-independent ports. The adapter will inspect an exact
+Git/DVC repository, admit a supported DVC executable and required capabilities,
+materialize and verify declared inputs, resolve one named DVC stage and its
+typed parameter mappings, execute a frozen `Run` through `dvc exp run`, and
+link the resulting DVC experiment revision to one immutable
+`ExecutionAttempt`.
+
+The same application evidence path used by the local executor will finalize
+logs and outputs, evaluate the Run's declared checks, and create an immutable
+`RunEvidenceManifest`. Two separately frozen parameterized Runs will be
+comparable through exact DVC metric and experiment identities without treating
+a DVC experiment revision as a framework Experiment or Run.
+
+The milestone also provides the DVC-side primitive for creating and verifying
+a durable retention root selected by a later framework promotion service. It
+does not expose a public CLI, perform autonomous promotion, configure a network
+remote, or implement garbage collection.
+
+Milestone 2 is complete only when the tiny study can be restored into a clean
+temporary checkout from a local test remote, executed through its named DVC
+stage, reloaded as exact framework evidence, compared across two parameterized
+Runs, and recovered safely after injected failures without parsing human DVC
+output as a durable contract.
+
+## Numbering note
+
+The implementation-plan files use the zero-based sequence established by
+`M0_PLAN.md` and `M1_PLAN.md`. Consequently, this `M2_PLAN.md` implements the
+roadmap section currently titled "Milestone 3: DVC adapter" in `PLAN.md`.
+Roadmap and plan-file references should always include the capability name when
+there is any risk of ambiguity.
+
+## Starting point
+
+The current implementation provides:
+
+- the backend-independent domain contract, exact references, canonical digests,
+  immutable evidence records, lifecycle projections, and schema registry from
+  implementation milestone 0;
+- strict TOML discovery and loading, deterministic Run planning and freezing,
+  exact filesystem repositories, anchored path authorization, artifact
+  finalization, validation, and recoverable orchestration from implementation
+  milestone 1;
+- a common executor port and a direct-`argv` local adapter that uses exact
+  argument arrays with shell evaluation disabled;
+- a DVC-shaped `ExperimentSpec` execution variant whose frozen Run selects one
+  typed value for each declared parameter override; and
+- a Project fixture that declares DVC as an executor and durable owner, plus two
+  declarative DVC-stage experiments.
+
+The verified repository baseline on 2026-09-14 is 570 passing tests under
+CPython 3.11.16 and uv 0.12.10, with schema freshness, lock freshness, Ruff
+lint, and Ruff formatting passing.
+
+The DVC capability itself is not implemented:
+
+- `adapters/dvc/` contains only its package marker;
+- there is no DVC-specific application or repository port;
+- the root dependency groups do not contain the exact `dvc-test` environment
+  required by ADR 0010;
+- the tiny study has no `.dvc/` repository metadata, `dvc.yaml`, `dvc.lock`,
+  `params.toml`, DVC-tracked input pointer, or executable stage fixture;
+- the configuration resolver does not inspect a real DVC stage or prove its
+  parameter dependencies before freezing;
+- the current orchestration service is local-executor-specific;
+- no adapter retrieves experiment revisions, metrics, plots, status, or diffs;
+  and
+- no DVC retention-root mechanism has been selected or tested.
+
+A globally installed DVC 3.67.1 executable was available while preparing this
+plan. It is useful for read-only contract discovery but is not compatibility
+evidence. The implemented reference environment must come from the exact
+repository `dvc-test` dependency group or an explicitly bound external
+executable whose identity, version, and capabilities are recorded.
+
+Implementation milestone 1 still owns its planned tiny-study end-to-end and
+documentation acceptance packages. Those packages are a hard entry condition
+for DVC execution work: this milestone extends a proven local application path;
+it must not conceal missing local acceptance work inside DVC-specific tests.
+
+## Contract reconciliation required before coding
+
+The accepted documents leave two boundaries that must be made literal before a
+mutating adapter is implemented:
+
+1. `PLAN.md` lists running or queueing an experiment among initial DVC
+   operations, while ADR 0003 explicitly defers DVC queueing. This plan follows
+   the accepted ADR and implements synchronous `dvc exp run` only. Package 1
+   records that scope correction in the roadmap or amends the ADR before any
+   queue behavior may enter the milestone.
+2. `PLAN.md` requires a durable DVC retention root, while ADR 0005 defers the
+   exact backend ref naming and protection mechanism and assigns the full
+   `run promote` use case to a later application milestone. Package 1 must
+   decide the protected-ref namespace and verification contract. This
+   milestone then implements the adapter primitive against an already
+   authorized exact selection; it does not implement promotion policy or a
+   public promotion command.
+
+The contract review must also name the supported DVC 3.67.1 machine-readable
+surfaces. The reference executable provides JSON for `dvc status`,
+`dvc exp show`, and `dvc exp diff`; `dvc stage list` provides a documented
+`--name-only` form but no JSON form, and `dvc params show` is not available in
+3.67.1. Parameter-dependency inspection therefore requires an explicit bounded
+contract rather than an assumed JSON command.
+
+## Milestone boundaries
+
+### In scope
+
+- Exact DVC 3.67.1 reference installation in a non-default `dvc-test`
+  dependency group, plus admission of compatible `>=3.67.1,<3.68` externally
+  bound executables.
+- Side-effect-free executable, version, plugin, operation-capability, Git/DVC
+  repository, and metadata inspection before mutation.
+- Narrow backend-independent DVC ports and a subprocess-based adapter that
+  invokes only documented commands through explicit argument arrays.
+- Named and qualified single-stage resolution without generating or rewriting
+  `dvc.yaml`.
+- A bounded, tested parameter-dependency inspection contract and serialization
+  of frozen scalar values to individual `--set-param` arguments.
+- Exact identities for the Git revision and dirty state, DVC executable and
+  version, adapter capability report, `dvc.yaml`, relevant `dvc.lock`, parameter
+  file, selected stage, inputs, and outputs.
+- Offline input materialization and artifact verification from a disposable
+  local filesystem DVC remote.
+- Synchronous `dvc exp run` execution through the common application-facing
+  executor boundary.
+- Capture of stdout, stderr, exit status, timeout, cancellation, experiment
+  revision, cache/execution facts that can be proven, and structured errors.
+- Retrieval of metrics and experiment comparisons through documented JSON
+  output, followed by backend-independent Observation, ValidationResult,
+  Comparison, and manifest construction.
+- A small Git-owned DVC pipeline fixture plus one small DVC-owned input and
+  generated results; all ownership must be explicit and reviewable.
+- A DVC-side primitive that creates and verifies one protected local Git/DVC
+  retention root for an exact authorized evidence closure.
+- Unit, adapter-contract, local integration, clean-checkout, fault-injection,
+  and library-level end-to-end tests that require no network service.
+
+### Deferred
+
+- A public CLI and its human/JSON rendering and exit-code mapping.
+- MCP tools, resources, SDK dependencies, and transport parity.
+- DVC queueing, `--run-all`, Hydra sweeps, multiple targets, recursive targets,
+  arbitrary pipeline slices, and scheduler or remote execution.
+- Network-backed DVC remotes, `dvc exp push`, `dvc push`, credentials, and
+  provider-specific DVC plugins or extras.
+- Automatic generation, normalization, migration, or rewriting of `dvc.yaml`,
+  `dvc.lock`, `.dvc` pointer files, or parameter files outside DVC's documented
+  experiment operation.
+- Importing DVC's Python package or private APIs into the framework.
+- The complete `run promote` application service, promotion approval,
+  publication, sharing, archive transfer, withdrawal, and synthesis retention
+  roots.
+- `dvc exp remove`, local or remote `dvc gc`, deletion planning, force flags,
+  and any operation that can remove an authoritative or sole copy.
+- Cross-project shared-cache inventory, disaster recovery, replication policy,
+  and remote retention guarantees.
+- DVC versions outside the accepted 3.67 release line and compatibility claims
+  for every later 3.67 patch until release CI provides evidence.
+- Process-level filesystem sandboxing. Framework-managed paths remain confined,
+  while the DVC process and its version-controlled stage command are recorded
+  honestly as not sandboxed unless a future executor proves otherwise.
+
+## Design rules for implementation
+
+1. Keep domain and application code independent of DVC. DVC-specific command,
+   repository, revision, cache, and output details remain behind ports or in
+   adapter-owned values that are converted to existing domain identities.
+2. Invoke the selected `dvc` executable through exact argument arrays with
+   shell evaluation disabled. Never import DVC internals or offer arbitrary
+   caller-supplied flags.
+3. Treat `dvc.yaml` as the authoritative pipeline definition. The framework
+   neither copies the stage command into its TOML nor independently executes or
+   rewrites the DVC dependency graph.
+4. Treat a DVC experiment revision as an external identity of one
+   `ExecutionAttempt`, never as the framework Experiment, Run, attempt ID, or
+   promotion decision.
+5. Freeze every identity that can change scientific meaning before execution.
+   A changed DVC version, stage, pipeline file, parameter mapping, parameter
+   file, relevant lock state, code state, or materialized input creates or
+   requires a new Run rather than another attempt of the old Run.
+6. Expand framework sweeps into separate typed Run requests. Pass exactly one
+   scalar value for every frozen DVC override; do not forward Hydra, comma,
+   range, expression, or raw override syntax.
+7. Prefer documented JSON output. A non-JSON DVC surface is accepted only when
+   package 1 defines a narrow grammar, size bound, encoding, version scope, and
+   failure behavior covered by fixture outputs.
+8. Keep human-formatted stdout and stderr as bounded diagnostic artifacts.
+   Never derive durable experiment identity, metric meaning, or mutation
+   success solely from prose output.
+9. Inspect and pin repository state before mutation and verify it immediately
+   before execution. Distinguish an already recorded dirty tree from unrecorded
+   post-freeze drift and from metadata changes created by the admitted DVC
+   operation.
+10. Reuse the anchored path resolver for the repository, working directory,
+    parameter file, input, output, log, and temporary paths. Reject symlinks in
+    framework-mediated materialization and verification paths.
+11. Preserve DVC's native ownership boundary. Git owns DVC metadata and source;
+    DVC owns selected data and generated payloads; `.research/`, `.dvc/cache/`,
+    and `.dvc/tmp/` remain transient local state.
+12. Verify exact artifact bytes independently of DVC status. A DVC hash or
+    cache hit locates data; the framework's recorded content digest verifies
+    the exact payload it cites.
+13. Make every mutating operation idempotent and recoverable. Journal intent,
+    command submission, observed DVC revision, registered artifacts, and
+    durable completion so redelivery cannot create a second experiment merely
+    because process memory was lost.
+14. Keep process success, DVC experiment creation, output availability,
+    validation, comparison, promotion, and retention-root verification as
+    separate facts.
+15. Never run cleanup or deletion as an incidental repair. Corrupt or missing
+    cache objects, refs, metadata, or outputs produce typed evidence or errors
+    and preserve diagnostics.
+16. Add no dependency outside the explicit DVC contract. The base installation
+    must remain importable and testable without DVC, and remote extras remain
+    absent until their own contract tests exist.
+
+## Target application flows
+
+### DVC-backed execution
+
+```text
+discover and pin Project and Git/DVC repository roots
+  -> load exact Project/Study/Experiment TOML
+  -> resolve the explicitly bound DVC executable
+  -> admit version and operation capabilities without mutation
+  -> inspect repository identity, dirty state, target, and parameter mapping
+  -> materialize and verify declared DVC-owned inputs
+  -> resolve typed values and freeze pipeline, parameter, tool, and input identities
+  -> persist the immutable Run and policy decision
+  -> reserve one attempt ordinal under the canonical request key
+  -> revalidate repository, executable, and authorized paths
+  -> invoke dvc exp run for exactly one target with exact scalar overrides
+  -> identify the resulting DVC experiment revision through a structured query
+  -> finalize logs, metrics, plots, outputs, and attempt provenance
+  -> evaluate every frozen validation check
+  -> persist exact evidence and a graph-valid RunEvidenceManifest
+  -> return framework refs plus the namespaced DVC revision identity
+```
+
+### Comparison
+
+```text
+resolve two exact Runs, manifests, selected attempts, and DVC revisions
+  -> verify both revisions remain available and belong to those attempts
+  -> invoke the bounded DVC experiment-diff query in JSON mode
+  -> validate returned parameter and metric identities
+  -> construct and persist one backend-independent Comparison record
+  -> append a successor evidence manifest rather than mutating either Run
+```
+
+### Retention-root primitive
+
+```text
+receive one already authorized exact selection and protected evidence closure
+  -> verify the selected successful attempt and DVC revision
+  -> verify every required DVC-owned object locally
+  -> create the accepted protected Git/DVC ref idempotently
+  -> resolve the ref back to the exact experiment state
+  -> record a receipt containing exact ref and object identities
+```
+
+The retention primitive is not callable from a public interface in this
+milestone. The later promotion application service supplies the policy
+decision, promotion record, closure calculation, and user-facing operation.
+
+## Work plan
+
+The packages are dependency-ordered. Each package finishes with focused tests
+passing and any affected schemas, compatibility declarations, or fixture
+metadata regenerated and reviewed.
+
+### 1. Reconcile the DVC contract and create the traceability map
+
+- Status: planned
+
+- Add a Milestone 2 contract map to `tests/README.md` linking every roadmap exit
+  criterion and applicable ADR rule to a unit, adapter-contract, integration,
+  or end-to-end test destination.
+- Reconcile the queueing mismatch between `PLAN.md` and ADR 0003. The default
+  resolution is synchronous experiment execution in this milestone and
+  explicit deferral of queueing.
+- Amend or extend the accepted retention decision with the exact protected-ref
+  namespace, immutable naming inputs, create/conflict semantics, and read-back
+  verification required by the adapter primitive. Do not invent these rules
+  only inside adapter code.
+- Define the exact namespaced external identity used for a DVC experiment
+  revision and the exact repository/baseline identity needed to interpret it.
+- Define the repository-state matrix: clean; recorded dirty state frozen into
+  the Run; unrecorded post-freeze drift; expected DVC experiment changes; and
+  unexpected tracked metadata changes. State which cases are admitted, which
+  require a new Run, and which are errors.
+- Inventory every required DVC command on the 3.67.1 reference executable.
+  Record which surfaces are JSON, which have a bounded documented text grammar,
+  and which requested capabilities are unavailable.
+- Decide the smallest parameter-dependency inspection contract. If DVC 3.67.1
+  exposes no adequate machine output, allow a narrow read-only YAML projection
+  of only the selected stage's declared parameter dependencies; keep commands,
+  dependencies, outputs, and graph semantics opaque to the framework.
+- Define operation-specific error mappings to ADR 0007 for missing executable,
+  incompatible version, unsupported output, missing repository, missing or
+  ambiguous stage, dirty-state conflict, stale metadata, failed command,
+  timeout, cancellation, missing object, corrupt artifact, and partial effect.
+
+Exit evidence: the governing documents, test map, external-identity grammar,
+dirty-state matrix, retention-ref contract, and reference CLI capability table
+agree before a mutating DVC command is added.
+
+### 2. Add the reproducible DVC profile and capability admission
+
+- Status: planned
+
+- Add `[dependency-groups].dvc-test = ["dvc==3.67.1"]` and update `uv.lock`
+  with the repository-required uv 0.12.10. Do not add DVC to base runtime
+  dependencies or import it from framework code.
+- Extend project metadata tests to prove the exact reference pin, admitted
+  `>=3.67.1,<3.68` range, and absence of DVC from the base dependency set.
+- Resolve either the explicitly selected site executable or the lock-backed
+  reference executable. Once an explicit executable is selected, never fall
+  back silently to another `dvc` on `PATH`.
+- Capture executable bytes or stable installation identity, full parsed DVC
+  version, adapter version, Python/runtime identity where observable, and
+  operation-specific capabilities without recording host paths as portable
+  identity.
+- Probe each required command and output mode without rewriting repository
+  metadata. Version admission is necessary but not sufficient.
+- Keep read-only inspection available where safe for an incompatible version,
+  but reject all mutation with `capability.incompatible` or the more specific
+  unavailable/unsupported code.
+- Add deterministic fake-executable tests for missing, malformed, prerelease,
+  below-range, above-range, and locally modified version output, plus real
+  reference-version tests under the `dvc-test` group.
+
+Exit evidence: the base package imports and tests without DVC, while the exact
+group admits DVC 3.67.1 and rejects unsupported versions and missing
+operation-specific capabilities before side effects.
+
+### 3. Define DVC ports and the bounded command boundary
+
+- Status: planned
+
+Expected modules include `ports/dvc.py` and adapter-owned command/result types
+under `adapters/dvc/`.
+
+- Define narrow operations for capability inspection, repository snapshot,
+  stage binding, input materialization, status, synchronous experiment
+  execution, experiment lookup, metric retrieval, comparison, artifact
+  verification, and retention-root creation/verification.
+- Use immutable typed request/result values. Include exact repository and
+  working-directory capabilities, argument vectors, timestamps, exit status,
+  bounded diagnostic refs, parsed output version, and effect/reconciliation
+  facts where applicable.
+- Keep adapter types out of domain records. Convert repository, DVC executable,
+  stage, experiment revision, cache, and output facts into existing
+  `NamedIdentity`, `ArtifactRef`, and attempt provenance values at the
+  application boundary.
+- Implement one subprocess command runner that accepts only adapter-constructed
+  argument tuples, a pinned executable, an authorized working directory, a
+  filtered environment, bounded timeout/cancellation policy, and framework-
+  owned log streams.
+- Set `shell=False`, close and reap every child, preserve stdout and stderr
+  separately, and do not accept command strings, caller options, environment
+  interpolation, or arbitrary DVC pass-through flags.
+- Bound all captured machine output and diagnostics. Reject invalid UTF-8,
+  duplicate JSON members, non-finite numbers, unsafe integers, trailing data,
+  and schema shapes outside the adapter's tested versioned parsers.
+- Add fake-runner contract tests that assert the exact argv and prove no shell,
+  global cwd, ambient environment, or unapproved flag can enter an operation.
+
+Exit evidence: every planned DVC capability has one typed port method and a
+bounded command construction test; neither domain nor application modules
+import DVC or execute ad hoc subprocess commands.
+
+### 4. Build the offline tiny Git/DVC fixture
+
+- Status: planned
+
+- Start only after implementation milestone 1's Git-owned scientific program,
+  local direct-`argv` fixtures, and acceptance run are complete. Reuse that
+  scientific implementation rather than adding a second solver for DVC.
+- Initialize the tiny study as a normal Git/DVC repository and commit the
+  minimal `.dvc/` metadata, `dvc.yaml`, `dvc.lock`, `params.toml`, DVC pointer
+  metadata, ignore rules, source, and explanatory documentation.
+- Keep `dvc.yaml` hand-reviewable and authoritative. Define named stages for
+  the passing scientific case and controlled scientific-failure case, with
+  explicit dependencies, scalar parameter dependencies, metrics, plots, and
+  outputs that agree with the Experiment specifications.
+- Add one small, documented analytic reference input owned by DVC even though
+  its test payload is small. Git owns the pointer and provenance explanation;
+  DVC owns the payload and its exact content identity.
+- Keep source, TOML specifications, `params.toml`, pipeline metadata, and small
+  explanatory fixtures in Git. Keep materialized results and DVC cache/tmp
+  state out of Git.
+- Do not commit a host-specific default remote or credentials. Test helpers
+  create an isolated local filesystem remote, seed it with the fixture input,
+  and configure it only inside disposable repositories.
+- Add a fixture builder that creates a fresh Git/DVC repository or clone,
+  verifies tracked metadata is clean, and never runs against the source
+  checkout's DVC cache or result paths.
+- Document what the analytic reference, metric history, plot, passing stage,
+  scientific-failure stage, and process-failure fixture prove and do not prove.
+
+Exit evidence: a disposable repository using DVC 3.67.1 can materialize the
+input and execute each named fixture stage offline, while Git status remains
+clean except for the exact DVC experiment effects expected by the test.
+
+### 5. Inspect repository, stage, parameters, and frozen identities
+
+- Status: planned
+
+- Inspect and pin the Git root, DVC root, baseline Git revision, recorded dirty
+  state, `.dvc/config` identity where relevant, selected executable, and
+  operation capability report without mutation.
+- Parse only the closed DVC target grammar: one stage name in the declared
+  working directory or one qualified `path/to/dvc.yaml:stage`. Reject absolute
+  paths, traversal, wildcards, directories, multiple targets, options, empty
+  components, and ambiguous spellings before calling DVC.
+- Verify named and qualified stages through the package-1 inspection contract.
+  A missing stage or unsupported stage-list surface is a typed capability or
+  reference failure, never a cue to execute a guessed command.
+- Resolve every frozen framework parameter to exactly one selected-stage
+  parameter dependency containing a portable parameter-file path and key.
+  Reject missing, duplicate, ambiguous, undeclared, collection, and unsupported
+  mappings.
+- Serialize Boolean, integer, finite binary64, and string values through one
+  reviewed scalar encoder. Produce one adapter-owned `--set-param` argument per
+  mapping; no caller supplies raw `path:key=value` text.
+- Capture raw-octet identities of `dvc.yaml`, the parameter file, relevant
+  `dvc.lock`, DVC pointer metadata, selected input objects, and stage-binding
+  projection in the Run's dependency identities before freeze.
+- Extend the planning identity resolver and capability checks so a DVC Run
+  freezes only after real adapter inspection. Preserve the local resolver path
+  and keep both execution kinds explicit.
+- Re-read every mutable identity immediately before execution. A changed
+  binding fails with a stale-state error and requires re-planning; it never
+  mutates the frozen Run to match the workspace.
+- Test named and qualified targets, each scalar type, exact argument ordering,
+  missing/ambiguous mappings, target injection, clean and recorded-dirty
+  states, and post-freeze pipeline/parameter/input drift.
+
+Exit evidence: one DVC-backed Run freezes with exact pipeline, parameter,
+toolchain, repository, and input identities, and any relevant change produces a
+new Run or a typed stale/conflict error before mutation.
+
+### 6. Implement input materialization and DVC artifact verification
+
+- Status: planned
+
+- Implement DVC-owned input materialization through the DVC port using only
+  authorized Project paths. Prefer checkout from an already available cache;
+  use pull only when an explicitly configured remote and network policy permit
+  it. The contract suite uses a local filesystem remote and no network.
+- Record whether each payload was already materialized, restored from local
+  cache, or fetched from the configured local test remote. Do not describe a
+  materialized file or cache object as an additional authoritative owner.
+- Reject symlinks or path replacement at every framework-mediated destination.
+  Revalidate the anchored entry before and after DVC materialization and before
+  hashing.
+- Implement the DVC-backed artifact-store behavior needed by existing
+  finalization and validation ports: exact capture/registration where DVC owns
+  the result, byte readback, content hashing, availability inspection, and
+  verification against both the framework ArtifactRef and DVC state.
+- Define stable DVC artifact locators that contain enough repository, revision,
+  and path identity to resolve the payload without using `latest`, workspace
+  state, or display names as durable identity.
+- Preserve the separation between DVC object identity and the framework's
+  SHA-256 over exact payload octets. A cache locator cannot override a digest
+  mismatch.
+- Make materialization idempotent for identical requests and return a conflict
+  for the same key with another input identity, repository, remote, or path.
+- Add clean-clone tests for present cache, local-remote restoration, missing
+  remote, missing object, corrupt cache object, wrong bytes, path escape,
+  symlink materialization, partial write, and redelivery.
+
+Exit evidence: the exact declared input and a finalized output can be restored
+and verified from a clean temporary checkout using only Git metadata plus the
+disposable local DVC remote, with corruption reported distinctly from absence.
+
+### 7. Execute and recover DVC-backed Runs
+
+- Status: planned
+
+Expected modules include a DVC implementation of the existing executor port
+and a backend-neutral orchestration selection above the current local-only
+service.
+
+- Implement the DVC executor through the common application-facing executor
+  contract. Admit only a frozen `dvc-stage` Run and one enabled DVC executor;
+  never fall back to the direct-`argv` adapter.
+- Construct exactly one synchronous `dvc exp run <target>` invocation with the
+  adapter-generated scalar override arguments, approved environment, and no
+  queue, sweep, force, recursive, pipeline, or arbitrary pass-through options.
+- Record `STAGED` and `SUBMITTED` before the command can have an ambiguous
+  effect, then record the DVC control process and `RUNNING` state. Apply the
+  same bounded timeout, cooperative cancellation, child reap, and separate log
+  handling as the local executor.
+- Snapshot the relevant experiment inventory before submission and query it
+  through documented structured output after completion. Identify one exact
+  resulting DVC experiment revision without scraping `dvc exp run` prose.
+- Record the DVC revision as a namespaced external attempt identity, together
+  with the exact argument vector, DVC version, repository/baseline identity,
+  parameter mapping, timestamps, exit status, and capability report.
+- Record whether execution or cache restoration occurred only when the adapter
+  can prove that distinction from supported structured state. Otherwise record
+  it as unavailable rather than infer from terminal text.
+- Generalize orchestration by executor selection while preserving the proven
+  local behavior. Keep shared lifecycle, artifact, validation, manifest,
+  policy, idempotency, and reconciliation logic in the application layer.
+- On interruption after DVC submission, reconcile the experiment inventory and
+  exact revision before deciding whether execution completed, failed, remains
+  active, or is lost. Never launch another DVC experiment while a prior effect
+  is unresolved.
+- Preserve unsuccessful attempts and available logs/diagnostics. DVC command
+  failure, scientific validation failure, output finalization failure, timeout,
+  cancellation, and lost reconciliation remain distinct.
+- Inject failures before and after submission, revision discovery, artifact
+  registration, attempt sealing, validation, and manifest publication; prove
+  same-request redelivery does not create a duplicate DVC revision or framework
+  record.
+
+Exit evidence: one frozen DVC Run produces one finalized attempt linked to one
+exact DVC experiment revision and one graph-valid manifest; every injected
+boundary is absent or recoverable without speculative re-execution.
+
+### 8. Retrieve metrics and compare two parameterized Runs
+
+- Status: planned
+
+- Implement version-scoped parsers for the documented JSON forms of
+  `dvc exp show` and `dvc exp diff`. Preserve raw output as diagnostic evidence
+  when parsing or validation fails.
+- Resolve DVC revision selectors from exact attempt identities, never from a
+  mutable workspace row, experiment display name, `latest`, or unverified short
+  alias.
+- Validate returned metric paths, parameter paths/keys, scalar types, and
+  revision identities against the frozen Runs and their declared outputs.
+  Reject unknown, duplicate, missing, non-finite, unsafe, or trailing values.
+- Reference authoritative DVC metrics and plots by exact ArtifactRef rather
+  than copying the entire DVC experiment state into framework JSON records.
+- Reuse the validation engine to create Observations and ValidationResults from
+  verified bytes. DVC's report is an additional provenance/query source, not a
+  substitute for framework scientific checks.
+- Add a transport-neutral comparison application operation that accepts two
+  exact Runs/manifests/attempts, requests the DVC-native diff, validates the
+  returned values, and persists one `Comparison` plus successor manifests where
+  applicable.
+- Execute two separately frozen Runs with different typed step-size values.
+  Prove that they have different Run IDs and DVC revisions while retaining the
+  same ExperimentSpec revision and comparable metric semantics.
+- Cover changed and unchanged parameters, passing and failing validation,
+  missing revisions, incompatible experiments, malformed JSON, missing metrics,
+  renamed paths, and same-key redelivery.
+
+Exit evidence: two parameterized tiny-study Runs can be reloaded and compared
+through the framework, with one exact Comparison record whose inputs resolve to
+the correct Runs, manifests, attempts, DVC revisions, metrics, and limitations.
+
+### 9. Create and verify the DVC retention-root primitive
+
+- Status: planned
+
+- Implement only after package 1 establishes the protected-ref contract. The
+  operation accepts one exact already authorized selection, selected DVC
+  revision, and complete protected DVC-owned object inventory.
+- Verify the Run is VERIFIED, the selected attempt SUCCEEDED, the manifest and
+  attempt are exact and durable, the DVC revision belongs to that attempt, and
+  every protected payload is present with matching content identity.
+- Materialize the experiment state as a durable Git/DVC garbage-collection root
+  using the accepted protected-ref mechanism and documented DVC/Git commands.
+  Do not treat a mutable experiment name or local cache as the retention root.
+- Create the protected ref idempotently. The same request and exact selection
+  returns the existing verified root; a different selection at the same ref or
+  idempotency key is a conflict and never force-updates it.
+- Read the ref back, resolve its DVC metadata and protected objects, and return
+  an immutable receipt suitable for inclusion in the later promotion record.
+- Do not push, publish, remove experiment refs, or invoke any garbage
+  collection. Local availability proves only the local retention primitive,
+  not remote durability or disaster recovery.
+- Test missing objects, incomplete closure, wrong attempt/revision, existing
+  matching ref, conflicting ref, partial ref creation, verification failure,
+  and redelivery in disposable repositories.
+
+Exit evidence: an exact selected DVC experiment can be rooted and verified
+locally without mutation of its Run or evidence records, and no destructive or
+network DVC operation is reachable through the primitive.
+
+### 10. Prove the clean-checkout workflow and run acceptance
+
+- Status: planned
+
+- Add a library-level end-to-end test that starts from a clean temporary Git
+  clone, configures only the disposable local DVC remote, materializes the
+  input, loads the exact specifications, freezes a Run, executes the named DVC
+  stage, finalizes evidence, discards process memory, and reloads and validates
+  the complete graph.
+- Add separate end-to-end cases for a passing scientific result, a controlled
+  scientific failure after successful DVC execution, process/DVC command
+  failure, timeout, cancellation, dirty or stale repository state, corrupt
+  input/output, same-key redelivery, and same-key/different-payload conflict.
+- Add the two-Run comparison and protected-retention-root cases to the same
+  clean-checkout fixture family without sharing mutable state between tests.
+- Verify Git ownership of source, TOML, `params.toml`, `dvc.yaml`, `dvc.lock`,
+  and pointer metadata; DVC ownership of the declared input and outputs; and
+  ignored ownership of caches, workspaces, journals, and materialized results.
+- Update `README.md`, `tests/README.md`, the tiny-study README, schema
+  documentation, `PLAN.md`, and this plan only after the end-to-end evidence
+  passes. Describe DVC as an application/library adapter capability, not as a
+  CLI or MCP feature.
+- Document exact local materialization, execution, inspection, and test
+  commands; owner boundaries; dirty-state policy; revision linkage; comparison
+  semantics; recovery limits; and retention-root limits.
+- Add CI for the exact DVC 3.67.1 reference profile on the lowest supported
+  framework Python and the newest admitted 3.67 patch on the highest supported
+  Python before making a release compatibility claim.
+- Run the complete base and DVC-profile checks with uv 0.12.10, record the
+  CPython and DVC versions, and inspect schema, lock, fixture metadata, and
+  generated-state diffs.
+- State explicitly that CLI, MCP, queueing, schedulers, network remotes, remote
+  plugins, publication, complete promotion orchestration, garbage collection,
+  deletion, process sandboxing, and broad scientific workloads were not tested
+  because they remain outside this milestone.
+
+Exit evidence: all roadmap exit criteria are demonstrated from clean disposable
+repositories, documentation matches implemented capability, and both the base
+and exact DVC profiles pass their complete acceptance commands without changing
+the source fixture.
+
+## Delivery slices
+
+Keep reviews small and aligned with externally observable capability:
+
+1. Contract reconciliation, traceability map, and DVC CLI output fixtures.
+2. Exact DVC test profile, executable binding, version admission, and capability
+   probes.
+3. Typed DVC ports and the bounded subprocess command runner.
+4. Git/DVC tiny-study metadata, DVC-owned input, local-remote fixture builder,
+   and ownership documentation.
+5. Repository/stage/parameter inspection and freeze-time identity completion.
+6. Input materialization and DVC artifact-store verification.
+7. DVC execution, experiment-revision linkage, shared orchestration, and crash
+   recovery.
+8. Metric retrieval, validation integration, and exact two-Run comparison.
+9. Protected local retention-root creation and verification.
+10. Clean-checkout end-to-end matrix, CI profile, documentation reconciliation,
+    and final acceptance.
+
+Each slice includes focused tests and the schema, lock, fixture, or
+documentation changes needed to describe only the capability proven in that
+slice. Do not combine dependency-profile setup, fixture generation, adapter
+execution, and final documentation into one unreviewable change.
+
+## Verification strategy
+
+Run the smallest unit or contract module first. The intended test layers are:
+
+| Layer | Purpose | External requirements |
+|---|---|---|
+| Unit | Target grammar, scalar encoding, version parsing, output schemas, dirty-state rules, error mapping | None; fake command runner |
+| Port contract | Exact argv, capability admission, repository snapshots, materialization, revision lookup, artifact verification | DVC 3.67.1 from `dvc-test`; temporary filesystem |
+| Integration | Real Git/DVC metadata, local cache/remote, experiment execution, timeout/cancellation, recovery | Local OS and Git only; no network |
+| End to end | Clean-clone tiny study, exact framework evidence, comparison, retention root | Local OS, Git, exact DVC profile; no network |
+| Compatibility | Claimed Python/DVC combinations and distribution installation | Explicit CI matrix |
+
+The base profile remains authoritative for DVC-independent behavior:
+
+```bash
+uv lock --check
+uv run --locked python scripts/generate_schemas.py --check
+uv run --locked pytest
+uv run --locked ruff check .
+uv run --locked ruff format --check .
+```
+
+The exact DVC contract profile uses an explicit group:
+
+```bash
+uv sync --locked --group dvc-test
+uv run --locked --group dvc-test dvc --version
+uv run --locked --group dvc-test pytest tests/contract tests/integration tests/e2e
+```
+
+If the repository retains all tests under `tests/unit/` during an early slice,
+use exact module paths instead of creating empty layer directories. Introduce a
+new test directory only with its first real test.
+
+Use task-specific writable uv and DVC cache/config directories. Every test that
+can mutate Git, DVC metadata, experiment refs, cache objects, parameters, or
+results must operate in an explicitly created temporary repository. Never point
+the contract suite at the source checkout's `.dvc`, `.git`, `.research`, or
+`results` state.
+
+Machine-output golden fixtures are version-scoped, minimal, and paired with one
+real reference-version producer test. They test the fields the adapter consumes
+rather than snapshotting entire unstable DVC responses. Human terminal output
+is tested only for bounded diagnostic preservation, never semantic parsing.
+
+The final inventory must cover:
+
+- base installation and import without DVC;
+- exact reference DVC profile and supported-window admission;
+- missing, incompatible, prerelease, modified, and malformed DVC executables;
+- operation-specific capability probing and unavailable output modes;
+- named and qualified stage targets plus all target-injection rejections;
+- exact scalar parameter mapping and `--set-param` construction;
+- Git revision, clean/dirty state, DVC metadata, parameter, lock, executable,
+  adapter, and input identity capture and stale-state rejection;
+- materialization from cache and local remote, byte verification, absence,
+  corruption, symlinks, and path replacement;
+- exact experiment argv, environment, logs, exit, timeout, cancellation,
+  child-reaping, revision linkage, and honest sandbox/resource facts;
+- JSON experiment/metric/diff parsing, malformed data, missing revisions, and
+  framework validation/comparison semantics;
+- finalized ArtifactRefs, attempts, Observations, ValidationResults,
+  Comparisons, and predecessor-linked manifests after reload;
+- idempotent redelivery and reconciliation at every mutation boundary;
+- protected local retention-ref creation, conflict, readback, and complete
+  object verification; and
+- absence of DVC imports from domain/application code and absence of network,
+  deletion, queue, CLI, or MCP behavior from the adapter milestone.
+
+## Milestone exit checklist
+
+- [ ] The queueing and retention-root contract ambiguities are resolved in the
+  governing documents before implementation.
+- [ ] The base package imports and passes its tests without DVC installed.
+- [ ] The exact `dvc-test` profile installs DVC 3.67.1 from the lock, and
+  compatible external executables undergo the same admission checks.
+- [ ] Version and operation-capability admission occurs before every mutating
+  DVC command.
+- [ ] The tiny study contains reviewable Git-owned DVC metadata, parameter file,
+  source, and pointer metadata with unambiguous Git/DVC/ignored ownership.
+- [ ] The framework does not generate or rewrite `dvc.yaml` and does not import
+  DVC's Python APIs.
+- [ ] One named or qualified stage and every parameter dependency resolve
+  exactly before the Run freezes.
+- [ ] The frozen Run captures exact Git, dirty-state, DVC toolchain, pipeline,
+  lock, parameter, input, stage, and value-origin identities.
+- [ ] Input materialization and exact-byte artifact verification succeed from a
+  clean temporary checkout using a disposable local remote.
+- [ ] Framework-mediated DVC paths pass anchored lexical and physical checks,
+  and symlink materializations are rejected.
+- [ ] One frozen Run executes through exactly one synchronous `dvc exp run`
+  invocation with adapter-constructed scalar overrides and no shell.
+- [ ] The resulting DVC experiment revision is a namespaced external identity
+  of one finalized ExecutionAttempt belonging to that immutable Run.
+- [ ] Passing, scientific-failing, DVC/process-failing, timeout, cancellation,
+  lost/reconciled, missing-object, corrupt-artifact, and dirty/stale-state
+  outcomes remain distinct.
+- [ ] Metrics, plots, outputs, stdout, stderr, and diagnostics have exact
+  identities and authoritative owners and can be verified after reload.
+- [ ] Every declared validation check has an immutable result, and DVC command
+  success is not treated as scientific success.
+- [ ] Same-key redelivery cannot create another DVC experiment revision, Run,
+  attempt, artifact, validation result, comparison, or manifest.
+- [ ] Two typed parameter selections produce two immutable Runs and two DVC
+  revisions that compare through one exact framework Comparison record.
+- [ ] The DVC retention primitive creates and reads back one immutable protected
+  local ref for the exact authorized evidence closure without push, removal, or
+  garbage collection.
+- [ ] All generated schemas and DVC/Git metadata are committed, complete, and
+  fresh; caches, journals, and materialized results remain ignored.
+- [ ] Full base and DVC-profile tests, schema freshness, lock freshness, Ruff
+  lint, and Ruff format checks pass under the recorded reference environment.
+- [ ] Documentation states what was proven locally and that CLI, MCP, queueing,
+  schedulers, network remotes, remote plugins, complete promotion, deletion,
+  process sandboxing, and broad scientific integration remain deferred.
+
+## Main risks and controls
+
+| Risk | Control |
+|---|---|
+| DVC human output becomes a hidden API | Prefer JSON; otherwise define a versioned bounded grammar and preserve prose only as diagnostics |
+| A DVC revision is mistaken for a framework Run | Store it only as a namespaced external identity of one exact ExecutionAttempt |
+| Framework and DVC duplicate pipeline semantics | Treat `dvc.yaml` as authoritative and inspect only target and parameter bindings needed for admission |
+| Parameter values inject DVC options or sweep syntax | Encode typed scalars internally and emit one fixed `--set-param` argument per declared mapping |
+| A dirty or changing workspace invalidates frozen provenance | Freeze exact identities, define the dirty-state matrix, and recheck immediately before mutation |
+| Redelivery launches a second experiment | Journal before submission and reconcile structured experiment inventory before any retry |
+| DVC cache state is mistaken for durable ownership | Keep owner, replica, materialization, locator, and exact-byte digest as separate facts |
+| DVC reports success while outputs are missing or corrupt | Finalize and verify each ArtifactRef independently before validation or manifest creation |
+| Contract tests mutate the source checkout | Build disposable repositories and local remotes under temporary roots and assert the source tree is unchanged |
+| DVC leaks into the base dependency or domain | Use an explicit test group, CLI boundary, import guards, and base-without-DVC tests |
+| A protected ref is force-updated or incomplete | Use immutable deterministic naming, conflict-on-change, closure verification, and readback receipts |
+| Retention work grows into unsafe garbage collection | Expose no removal, force, or GC operation in this milestone |
+| A global DVC happens to pass locally | Require the lock-backed 3.67.1 profile and explicit compatibility CI evidence |
+| Remote credentials or host paths enter records | Keep remotes local in tests, credentials in site bindings, and physical paths diagnostic/redacted |
+| The DVC fixture obscures the science | Reuse the tiny analytic solver and document the purpose and limitation of each input, metric, plot, and failure case |
+
