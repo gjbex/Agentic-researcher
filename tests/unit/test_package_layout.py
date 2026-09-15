@@ -19,6 +19,7 @@ from agentic_researcher import validation as validation_package
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 DOMAIN_ROOT = REPOSITORY_ROOT / "src" / "agentic_researcher" / "domain"
+APPLICATION_ROOT = REPOSITORY_ROOT / "src" / "agentic_researcher" / "application"
 ALLOWED_DOMAIN_DEPENDENCIES = frozenset({"pydantic", "rfc8785"})
 
 
@@ -68,3 +69,25 @@ def test_domain_imports_remain_backend_independent() -> None:
     assert violations == [], "domain import boundary violations:\n" + "\n".join(
         violations
     )
+
+
+def test_domain_and_application_do_not_execute_dvc_or_subprocesses() -> None:
+    violations: list[str] = []
+
+    for root in (DOMAIN_ROOT, APPLICATION_ROOT):
+        for path in sorted(root.rglob("*.py")):
+            tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    modules = tuple(alias.name for alias in node.names)
+                elif isinstance(node, ast.ImportFrom) and node.module is not None:
+                    modules = (node.module,)
+                else:
+                    continue
+                for module in modules:
+                    if module.partition(".")[0] in {"dvc", "subprocess"}:
+                        violations.append(
+                            f"{path.relative_to(REPOSITORY_ROOT)}:{node.lineno}"
+                        )
+
+    assert violations == []

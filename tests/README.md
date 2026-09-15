@@ -7,30 +7,30 @@ Tests are added with the implementation milestone they validate:
 - `integration/` covers real local tools such as Git and DVC;
 - `e2e/` covers equivalent CLI and MCP workflows through the tiny study.
 
-Only `unit/` exists because the implemented local-walking-skeleton work currently
-reaches through exact repositories, anchored path authorization, artifact
-finalization, shell-free local process execution, all eight structured
-validation checks, and recoverable application orchestration over those ports.
-The Git-owned tiny-study executable and its complete end-to-end outcome matrix
-remain planned.
+Unit and adapter-contract tests exist. Integration and end-to-end tests remain
+planned because the implementation currently reaches through exact local
+repositories, anchored path authorization, artifact finalization, shell-free
+local and bounded DVC process execution, structured validation, and recoverable
+application orchestration, but not a concrete DVC repository or runnable
+Git-owned tiny-study fixture.
 
 ## Implementation Milestone 2 DVC-adapter contract map
 
 This zero-based implementation milestone corresponds to roadmap Milestone 3,
-"DVC adapter." Work package 1 establishes the governing contract and reserves
-the test destinations below; it does not count accepted ADR text or a globally
-installed DVC executable as implementation evidence. Every destination is
-`existing` when the named tests pass, `partial` when only the work-package-2
-admission portion exists, and `planned` when all named test destinations remain
-reserved for later packages.
+"DVC adapter." Work package 1 established the governing contract, work package
+2 added lock-backed executable admission, and work package 3 added typed ports
+and the bounded command boundary. Accepted ADR text or a globally installed DVC
+executable alone is not implementation evidence. A destination is `existing`
+when its named tests pass, `partial` when only an earlier package's portion
+exists, and `planned` when all named destinations remain reserved.
 
 | DVC contract or roadmap exit evidence | Authoritative decisions | Test destination | Status |
 |---|---|---|---|
 | Base installation remains importable without DVC; exact 3.67.1 profile and admitted range agree | ADR 0008, ADR 0010 | `unit/test_project_metadata.py`, `unit/test_dvc_admission.py` | existing |
 | Missing, malformed, modified, prerelease, below-range, and above-range executables fail before mutation | ADR 0007, ADR 0008 | `unit/test_dvc_admission.py` | existing |
-| Every required operation is capability-probed through the accepted JSON or bounded-text surface | ADR 0003, ADR 0007, ADR 0008 | `unit/test_dvc_admission.py`, `contract/test_dvc_commands.py` | partial |
-| DVC commands are adapter-built argument tuples with no shell, ambient fallback, or caller flags | ADR 0003, ADR 0006, ADR 0008 | `contract/test_dvc_commands.py`, `unit/test_package_layout.py` | partial |
-| Queue, sweep, multi-target, recursive, pipeline, network, and destructive operations are unreachable | ADR 0003, ADR 0005, PLAN roadmap Milestone 3 | `contract/test_dvc_commands.py` | planned |
+| Every required operation is capability-probed through the accepted JSON or bounded-text surface | ADR 0003, ADR 0007, ADR 0008 | `unit/test_dvc_admission.py`, `contract/test_dvc_commands.py` | existing |
+| DVC commands are adapter-built argument tuples with no shell, ambient fallback, or caller flags | ADR 0003, ADR 0006, ADR 0008 | `contract/test_dvc_commands.py`, `unit/test_package_layout.py` | existing |
+| Queue, sweep, multi-target, recursive, pipeline, network, and destructive operations are unreachable | ADR 0003, ADR 0005, PLAN roadmap Milestone 3 | `contract/test_dvc_commands.py` | partial |
 | One named or qualified concrete stage resolves without copying or rewriting its pipeline definition | ADR 0003, ADR 0006 | `contract/test_dvc_stage_binding.py`, `integration/test_dvc_repository.py` | planned |
 | Every typed scalar override maps once to the selected stage's bounded parameter-dependency projection | ADR 0003, ADR 0009 | `contract/test_dvc_stage_binding.py` | planned |
 | Git/DVC root, baseline, dirty projection, pipeline, lock, parameter, tool, and input identities freeze exactly | ADR 0003, ADR 0004, ADR 0006, ADR 0008 | `contract/test_dvc_repository_state.py`, `unit/test_configuration_resolution.py` | planned |

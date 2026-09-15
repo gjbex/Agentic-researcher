@@ -22,7 +22,8 @@ does not install DVC. Synchronize and test the exact reference executable with:
 
 ```bash
 uv sync --locked --group dvc-test
-uv run --locked --group dvc-test pytest tests/unit/test_dvc_admission.py
+uv run --locked --group dvc-test pytest \
+  tests/unit/test_dvc_admission.py tests/contract/test_dvc_commands.py
 ```
 
 Use the installed package rather than adding `src/` to `PYTHONPATH` in normal

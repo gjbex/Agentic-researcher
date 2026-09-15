@@ -65,13 +65,12 @@ The verified repository baseline on 2026-09-14 is 570 passing tests under
 CPython 3.11.16 and uv 0.12.10, with schema freshness, lock freshness, Ruff
 lint, and Ruff formatting passing.
 
-Work packages 1 and 2 establish the governing contract and executable
-admission boundary. The repository now has an exact, non-default `dvc-test`
-profile plus a side-effect-free DVC executable, version, identity, and command-
-surface probe. The DVC execution capability itself is not implemented:
+Work packages 1 through 3 establish the governing contract, executable
+admission, typed port, closed command grammar, and bounded subprocess boundary.
+The DVC repository and experiment capability itself is not implemented:
 
-- there is no DVC-specific application or repository port or bounded execution
-  command runner;
+- no concrete DVC port implementation yet performs repository, stage,
+  materialization, experiment, comparison, artifact, or retention semantics;
 - the tiny study has no `.dvc/` repository metadata, `dvc.yaml`, `dvc.lock`,
   `params.toml`, DVC-tracked input pointer, or executable stage fixture;
 - the configuration resolver does not inspect a real DVC stage or prove its
@@ -373,7 +372,7 @@ base profile passes with the real-executable test skipped because DVC is absent.
 
 ### 3. Define DVC ports and the bounded command boundary
 
-- Status: planned
+- Status: complete (2026-09-15)
 
 Expected modules include `ports/dvc.py` and adapter-owned command/result types
 under `adapters/dvc/`.
@@ -406,6 +405,30 @@ under `adapters/dvc/`.
 Exit evidence: every planned DVC capability has one typed port method and a
 bounded command construction test; neither domain nor application modules
 import DVC or execute ad hoc subprocess commands.
+
+Completion evidence: `ports/dvc.py` defines immutable request/result values and
+twelve typed methods spanning all eleven planned capability areas, with exact
+repository and working-directory capabilities, domain-facing identities and
+artifacts, command evidence, diagnostic references, timestamps, effect state,
+and reconciliation facts. `adapters/dvc/commands.py` owns a closed factory for
+the ten admitted DVC 3.67 command surfaces; direct construction is guarded and
+operands reject option, wildcard, abbreviated-revision, unsafe-ref, and raw
+parameter-mapping forms. `adapters/dvc/runner.py` is the sole DVC subprocess
+boundary, rechecks executable bytes, revalidates the anchored working directory,
+filters the environment, fixes `shell=False` and all process options, captures
+stdout and stderr separately through bounded readers, and terminates, kills,
+and reaps on cancellation, timeout, or output failure. Its immutable results
+record exact argv, UTC timestamps, exit status, output-contract version,
+diagnostic references, bounded byte counts, effect, and reconciliation need.
+`adapters/dvc/output.py` implements the versioned bounded-text and strict JSON
+envelopes, rejecting invalid UTF-8, duplicate members, non-finite numbers,
+unsafe integers, trailing data, excessive size/lines, and non-object roots.
+WP2 version/help admission now uses the same runner. Unit and fake-launcher
+contract tests verify every argv, fixed subprocess options, authorized cwd,
+ambient-environment exclusion, guarded construction, output bounds, strict
+parsing, stale identity rejection, capability-before-mutation admission,
+cancellation/timeout reconciliation, and child reaping. Package-layout tests
+prove domain and application modules import neither DVC nor `subprocess`.
 
 ### 4. Build the offline tiny Git/DVC fixture
 
@@ -761,7 +784,7 @@ The final inventory must cover:
 - [x] The base package imports and passes its tests without DVC installed.
 - [x] The exact `dvc-test` profile installs DVC 3.67.1 from the lock, and
   compatible external executables undergo the same admission checks.
-- [ ] Version and operation-capability admission occurs before every mutating
+- [x] Version and operation-capability admission occurs before every mutating
   DVC command.
 - [ ] The tiny study contains reviewable Git-owned DVC metadata, parameter file,
   source, and pointer metadata with unambiguous Git/DVC/ignored ownership.

@@ -6,11 +6,17 @@ import hashlib
 import os
 import re
 import shutil
-import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, TypeAlias
 
+from agentic_researcher.adapters.dvc.commands import (
+    DVC_CAPABILITY_SPECS,
+    DvcCapabilitySpec,
+    DvcCommand,
+    DvcCommandFactory,
+)
+from agentic_researcher.adapters.dvc.runner import DvcCommandResult, DvcCommandRunner
 from agentic_researcher.ports.errors import (
     OperationContext,
     framework_failure,
@@ -21,8 +27,6 @@ DVC_REFERENCE_VERSION = "3.67.1"
 DVC_MINIMUM_VERSION = (3, 67, 1)
 DVC_EXCLUSIVE_MAXIMUM_VERSION = (3, 68, 0)
 
-_MAX_VERSION_OUTPUT_BYTES = 4_096
-_MAX_HELP_OUTPUT_BYTES = 1_048_576
 _DEFAULT_PROBE_TIMEOUT_SECONDS = 10.0
 _STABLE_VERSION_PATTERN = re.compile(
     r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(.*)$"
@@ -124,89 +128,7 @@ class DvcAdmissionReport:
         )
 
 
-@dataclass(frozen=True, slots=True)
-class _CapabilitySpec:
-    id: str
-    help_argv: tuple[str, ...]
-    surface: str
-    machine_output: MachineOutputKind
-    required_markers: tuple[str, ...]
-
-
-_CAPABILITY_SPECS = (
-    _CapabilitySpec(
-        id="repository-root",
-        help_argv=("root", "--help"),
-        surface="dvc root",
-        machine_output="bounded-text",
-        required_markers=("usage: dvc root",),
-    ),
-    _CapabilitySpec(
-        id="stage-list",
-        help_argv=("stage", "list", "--help"),
-        surface="dvc stage list --name-only --fail",
-        machine_output="bounded-text",
-        required_markers=("--name-only", "--fail"),
-    ),
-    _CapabilitySpec(
-        id="status-json",
-        help_argv=("status", "--help"),
-        surface="dvc status --json --no-updates",
-        machine_output="json",
-        required_markers=("--json", "--no-updates"),
-    ),
-    _CapabilitySpec(
-        id="checkout",
-        help_argv=("checkout", "--help"),
-        surface="dvc checkout --with-deps",
-        machine_output="exit-status",
-        required_markers=("--with-deps",),
-    ),
-    _CapabilitySpec(
-        id="pull",
-        help_argv=("pull", "--help"),
-        surface="dvc pull --with-deps --remote",
-        machine_output="exit-status",
-        required_markers=("--with-deps", "--remote"),
-    ),
-    _CapabilitySpec(
-        id="experiment-run",
-        help_argv=("exp", "run", "--help"),
-        surface="dvc exp run --name --no-hydra --set-param",
-        machine_output="exit-status",
-        required_markers=("--name", "--no-hydra", "--set-param"),
-    ),
-    _CapabilitySpec(
-        id="experiment-show-json",
-        help_argv=("exp", "show", "--help"),
-        surface="dvc exp show --json --sha --rev",
-        machine_output="json",
-        required_markers=("--json", "--sha", "--rev"),
-    ),
-    _CapabilitySpec(
-        id="experiment-diff-json",
-        help_argv=("exp", "diff", "--help"),
-        surface="dvc exp diff --json --all --param-deps",
-        machine_output="json",
-        required_markers=("--json", "--all", "--param-deps"),
-    ),
-    _CapabilitySpec(
-        id="data-diff-json",
-        help_argv=("diff", "--help"),
-        surface="dvc diff --json --show-hash",
-        machine_output="json",
-        required_markers=("--json", "--show-hash"),
-    ),
-    _CapabilitySpec(
-        id="retention-branch",
-        help_argv=("exp", "branch", "--help"),
-        surface="dvc exp branch",
-        machine_output="exit-status",
-        required_markers=("usage: dvc experiments branch",),
-    ),
-)
-
-REQUIRED_DVC_CAPABILITIES = tuple(spec.id for spec in _CAPABILITY_SPECS)
+REQUIRED_DVC_CAPABILITIES = tuple(spec.id for spec in DVC_CAPABILITY_SPECS)
 
 
 def assess_dvc_version(raw: str) -> DvcVersionAssessment:
@@ -275,17 +197,29 @@ def inspect_dvc_executable(
                 },
             )
 
+    runner = DvcCommandRunner()
     version_result = _run_probe(
-        executable.physical_path,
-        ("--version",),
+        runner,
+        executable,
+        DvcCommandFactory.version(),
+        context=context,
         timeout_seconds=timeout_seconds,
     )
-    if version_result.timed_out or version_result.returncode != 0:
+    if version_result.state == "output-rejected":
+        raise framework_failure(
+            "capability.incompatible",
+            "The selected DVC executable reported an inadmissible version output.",
+            context=context,
+            retry="after-change",
+            effect="none",
+            details={"reason": version_result.output_error or "unknown"},
+        )
+    if version_result.state != "succeeded":
         details: dict[str, bool | int | float | str] = {
             "probe": "dvc-version",
         }
-        if version_result.returncode is not None:
-            details["exit_status"] = version_result.returncode
+        if version_result.exit_status is not None:
+            details["exit_status"] = version_result.exit_status
         raise framework_failure(
             "capability.unavailable",
             "The selected DVC executable could not report its version.",
@@ -294,16 +228,26 @@ def inspect_dvc_executable(
             effect="none",
             details=details,
         )
-    raw_version = _decode_single_line_version(version_result.stdout, context=context)
+    raw_version = version_result.machine_output
+    if not isinstance(raw_version, str):
+        raise framework_failure(
+            "capability.incompatible",
+            "The selected DVC executable reported an inadmissible version output.",
+            context=context,
+            retry="after-change",
+            effect="none",
+        )
     assessment = assess_dvc_version(raw_version)
 
     capabilities = tuple(
         _probe_capability(
-            executable.physical_path,
+            runner,
+            executable,
             spec,
+            context=context,
             timeout_seconds=timeout_seconds,
         )
-        for spec in _CAPABILITY_SPECS
+        for spec in DVC_CAPABILITY_SPECS
     )
     return DvcAdmissionReport(
         adapter_version=DVC_ADAPTER_VERSION,
@@ -363,14 +307,6 @@ def require_dvc_mutation(
         effect="none",
         details={"capabilities": ",".join(missing)},
     )
-
-
-@dataclass(frozen=True, slots=True)
-class _ProbeResult:
-    returncode: int | None
-    stdout: bytes
-    stderr: bytes
-    timed_out: bool
 
 
 def _resolve_executable(
@@ -447,85 +383,37 @@ def _resolve_executable(
 
 
 def _run_probe(
-    executable: Path,
-    arguments: tuple[str, ...],
-    *,
-    timeout_seconds: float,
-) -> _ProbeResult:
-    environment = {
-        "DVC_NO_ANALYTICS": "1",
-        "LANG": "C.UTF-8",
-        "LC_ALL": "C.UTF-8",
-        "PATH": os.environ.get("PATH", ""),
-    }
-    try:
-        completed = subprocess.run(
-            (os.fspath(executable), *arguments),
-            check=False,
-            capture_output=True,
-            env=environment,
-            shell=False,
-            timeout=timeout_seconds,
-        )
-    except (OSError, subprocess.TimeoutExpired) as error:
-        if isinstance(error, subprocess.TimeoutExpired):
-            return _ProbeResult(
-                returncode=None,
-                stdout=error.stdout or b"",
-                stderr=error.stderr or b"",
-                timed_out=True,
-            )
-        return _ProbeResult(returncode=None, stdout=b"", stderr=b"", timed_out=False)
-    return _ProbeResult(
-        returncode=completed.returncode,
-        stdout=completed.stdout,
-        stderr=completed.stderr,
-        timed_out=False,
-    )
-
-
-def _decode_single_line_version(
-    output: bytes,
+    runner: DvcCommandRunner,
+    executable: DvcExecutableIdentity,
+    command: DvcCommand,
     *,
     context: OperationContext,
-) -> str:
-    if len(output) > _MAX_VERSION_OUTPUT_BYTES:
-        raise framework_failure(
-            "capability.incompatible",
-            "The DVC version output exceeds the admitted bound.",
-            context=context,
-            retry="after-change",
-            effect="none",
-            details={"output_bytes": len(output)},
-        )
-    try:
-        decoded = output.decode("utf-8")
-    except UnicodeDecodeError:
-        raise framework_failure(
-            "capability.incompatible",
-            "The DVC version output is not valid UTF-8.",
-            context=context,
-            retry="after-change",
-            effect="none",
-        ) from None
-    lines = decoded.splitlines()
-    if len(lines) != 1 or lines[0] != lines[0].strip():
-        return decoded.rstrip("\r\n")
-    return lines[0]
+    timeout_seconds: float,
+) -> DvcCommandResult:
+    return runner.run_probe(
+        command,
+        executable=executable,
+        timeout_seconds=timeout_seconds,
+        context=context,
+    )
 
 
 def _probe_capability(
-    executable: Path,
-    spec: _CapabilitySpec,
+    runner: DvcCommandRunner,
+    executable: DvcExecutableIdentity,
+    spec: DvcCapabilitySpec,
     *,
+    context: OperationContext,
     timeout_seconds: float,
 ) -> DvcCapabilityReport:
     result = _run_probe(
+        runner,
         executable,
-        spec.help_argv,
+        DvcCommandFactory.capability_probe(spec.id),
+        context=context,
         timeout_seconds=timeout_seconds,
     )
-    if result.timed_out or result.returncode is None:
+    if result.state in {"cancelled", "timed-out", "lost"}:
         return DvcCapabilityReport(
             id=spec.id,
             surface=spec.surface,
@@ -534,36 +422,32 @@ def _probe_capability(
             detail="probe-unavailable",
             failure_code="capability.unavailable",
         )
-    if result.returncode != 0:
+    if result.state == "failed":
         return DvcCapabilityReport(
             id=spec.id,
             surface=spec.surface,
             machine_output=spec.machine_output,
             available=False,
-            detail=f"probe-exit-{result.returncode}",
+            detail=f"probe-exit-{result.exit_status}",
             failure_code="capability.unavailable",
         )
-    if (
-        len(result.stdout) > _MAX_HELP_OUTPUT_BYTES
-        or len(result.stderr) > _MAX_HELP_OUTPUT_BYTES
-    ):
+    if result.state == "output-rejected":
         return DvcCapabilityReport(
             id=spec.id,
             surface=spec.surface,
             machine_output=spec.machine_output,
             available=False,
-            detail="probe-diagnostics-too-large",
+            detail=result.output_error or "probe-output-rejected",
             failure_code="capability.unsupported",
         )
-    try:
-        output = result.stdout.decode("utf-8")
-    except UnicodeDecodeError:
+    output = result.machine_output
+    if not isinstance(output, str):
         return DvcCapabilityReport(
             id=spec.id,
             surface=spec.surface,
             machine_output=spec.machine_output,
             available=False,
-            detail="probe-output-not-utf8",
+            detail="probe-output-not-text",
             failure_code="capability.unsupported",
         )
     missing_markers = tuple(
