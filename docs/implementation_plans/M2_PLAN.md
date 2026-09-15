@@ -65,12 +65,13 @@ The verified repository baseline on 2026-09-14 is 570 passing tests under
 CPython 3.11.16 and uv 0.12.10, with schema freshness, lock freshness, Ruff
 lint, and Ruff formatting passing.
 
-The DVC capability itself is not implemented:
+Work packages 1 and 2 establish the governing contract and executable
+admission boundary. The repository now has an exact, non-default `dvc-test`
+profile plus a side-effect-free DVC executable, version, identity, and command-
+surface probe. The DVC execution capability itself is not implemented:
 
-- `adapters/dvc/` contains only its package marker;
-- there is no DVC-specific application or repository port;
-- the root dependency groups do not contain the exact `dvc-test` environment
-  required by ADR 0010;
+- there is no DVC-specific application or repository port or bounded execution
+  command runner;
 - the tiny study has no `.dvc/` repository metadata, `dvc.yaml`, `dvc.lock`,
   `params.toml`, DVC-tracked input pointer, or executable stage fixture;
 - the configuration resolver does not inspect a real DVC stage or prove its
@@ -91,30 +92,27 @@ documentation acceptance packages. Those packages are a hard entry condition
 for DVC execution work: this milestone extends a proven local application path;
 it must not conceal missing local acceptance work inside DVC-specific tests.
 
-## Contract reconciliation required before coding
+## Contract reconciliation completed by work package 1
 
-The accepted documents leave two boundaries that must be made literal before a
-mutating adapter is implemented:
+The accepted documents originally left two boundaries that had to be made
+literal before a mutating adapter could be implemented:
 
-1. `PLAN.md` lists running or queueing an experiment among initial DVC
-   operations, while ADR 0003 explicitly defers DVC queueing. This plan follows
-   the accepted ADR and implements synchronous `dvc exp run` only. Package 1
-   records that scope correction in the roadmap or amends the ADR before any
-   queue behavior may enter the milestone.
-2. `PLAN.md` requires a durable DVC retention root, while ADR 0005 defers the
-   exact backend ref naming and protection mechanism and assigns the full
-   `run promote` use case to a later application milestone. Package 1 must
-   decide the protected-ref namespace and verification contract. This
-   milestone then implements the adapter primitive against an already
+1. `PLAN.md` previously listed running or queueing an experiment while ADR 0003
+   deferred DVC queueing. The roadmap now requires one synchronous
+   `dvc exp run`; queue flags and commands remain deferred.
+2. ADR 0005 previously deferred exact backend ref naming. It now defines
+   `refs/heads/agentic-researcher/retained/v1/<project_uid>/<promotion_id>`,
+   immutable create/conflict behavior, and read-back verification. This
+   milestone implements only that adapter primitive against an already
    authorized exact selection; it does not implement promotion policy or a
    public promotion command.
 
-The contract review must also name the supported DVC 3.67.1 machine-readable
+ADR 0003 now names the supported DVC 3.67.1 machine-readable and bounded-text
 surfaces. The reference executable provides JSON for `dvc status`,
 `dvc exp show`, and `dvc exp diff`; `dvc stage list` provides a documented
 `--name-only` form but no JSON form, and `dvc params show` is not available in
-3.67.1. Parameter-dependency inspection therefore requires an explicit bounded
-contract rather than an assumed JSON command.
+3.67.1. Parameter dependencies therefore use the explicit bounded read-only
+`dvc-parameter-dependencies-v1` projection instead of an assumed JSON command.
 
 ## Milestone boundaries
 
@@ -286,7 +284,7 @@ metadata regenerated and reviewed.
 
 ### 1. Reconcile the DVC contract and create the traceability map
 
-- Status: planned
+- Status: complete (2026-09-15)
 
 - Add a Milestone 2 contract map to `tests/README.md` linking every roadmap exit
   criterion and applicable ADR rule to a unit, adapter-contract, integration,
@@ -320,9 +318,19 @@ Exit evidence: the governing documents, test map, external-identity grammar,
 dirty-state matrix, retention-ref contract, and reference CLI capability table
 agree before a mutating DVC command is added.
 
+Completion evidence: `PLAN.md` now limits this milestone to synchronous
+execution; ADR 0003 defines the namespaced revision/baseline identities,
+repository-state matrix, DVC 3.67.1 command surfaces, and bounded parameter
+projection; ADR 0005 defines the immutable local retention namespace and
+read-back semantics; ADR 0007 defines operation-specific errors; and
+`tests/README.md` maps every roadmap exit criterion to planned test layers.
+The command inventory was checked against an installed DVC 3.67.1 executable,
+but that global installation is discovery evidence only and does not satisfy
+package 2's lock-backed compatibility requirement.
+
 ### 2. Add the reproducible DVC profile and capability admission
 
-- Status: planned
+- Status: complete (2026-09-15)
 
 - Add `[dependency-groups].dvc-test = ["dvc==3.67.1"]` and update `uv.lock`
   with the repository-required uv 0.12.10. Do not add DVC to base runtime
@@ -348,6 +356,20 @@ agree before a mutating DVC command is added.
 Exit evidence: the base package imports and tests without DVC, while the exact
 group admits DVC 3.67.1 and rejects unsupported versions and missing
 operation-specific capabilities before side effects.
+
+Completion evidence: `pyproject.toml` and `uv.lock` now provide the non-default,
+exact `dvc-test` reference profile without adding DVC to runtime or development
+dependencies. `adapters/dvc/admission.py` resolves only the selected executable,
+fingerprints its exact bytes, parses the admitted `>=3.67.1,<3.68` version range,
+records the adapter and explicitly unavailable runtime identity, and probes all
+ten package-1 command surfaces using side-effect-free `--help` invocations.
+Mutation admission rejects incompatible versions and unavailable or unsupported
+operation capabilities with typed, no-effect framework failures. Deterministic
+fake-executable tests cover missing and explicit-path selection, malformed,
+prerelease, below-range, above-range, and modified versions, trusted executable
+identity, every probe argv, and mutation rejection. The lock-backed real DVC
+3.67.1 executable passes the same admission path under `--group dvc-test`; the
+base profile passes with the real-executable test skipped because DVC is absent.
 
 ### 3. Define DVC ports and the bounded command boundary
 
@@ -734,10 +756,10 @@ The final inventory must cover:
 
 ## Milestone exit checklist
 
-- [ ] The queueing and retention-root contract ambiguities are resolved in the
+- [x] The queueing and retention-root contract ambiguities are resolved in the
   governing documents before implementation.
-- [ ] The base package imports and passes its tests without DVC installed.
-- [ ] The exact `dvc-test` profile installs DVC 3.67.1 from the lock, and
+- [x] The base package imports and passes its tests without DVC installed.
+- [x] The exact `dvc-test` profile installs DVC 3.67.1 from the lock, and
   compatible external executables undergo the same admission checks.
 - [ ] Version and operation-capability admission occurs before every mutating
   DVC command.
@@ -798,4 +820,3 @@ The final inventory must cover:
 | A global DVC happens to pass locally | Require the lock-backed 3.67.1 profile and explicit compatibility CI evidence |
 | Remote credentials or host paths enter records | Keep remotes local in tests, credentials in site bindings, and physical paths diagnostic/redacted |
 | The DVC fixture obscures the science | Reuse the tiny analytic solver and document the purpose and limitation of each input, metric, plot, and failure case |
-

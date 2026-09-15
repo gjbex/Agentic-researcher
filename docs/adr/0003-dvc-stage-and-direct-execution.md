@@ -2,6 +2,8 @@
 
 - Status: accepted
 - Date: 2026-09-03
+- Amended: 2026-09-15 (first DVC adapter identity, repository-state, and
+  inspection contracts)
 
 ## Context
 
@@ -105,6 +107,137 @@ finite floating-point values already represented by the domain model. DVC or
 Hydra sweep expressions are not passed through: sweeps are expanded into
 framework runs before execution.
 
+### DVC experiment and repository identities
+
+The durable external identity of a DVC experiment revision is a
+`NamedIdentity` with:
+
+```text
+id       = "dvc-experiment-revision"
+kind     = "dvc-experiment-revision-v1"
+value    = <project_uid> "@git-" <object_format> ":" <experiment_oid>
+```
+
+`project_uid` is the canonical lowercase UUIDv4 from the exact ProjectSpec.
+`object_format` is the lowercase Git object format reported by the repository,
+initially `sha1` or `sha256`, and `experiment_oid` is the full lowercase commit
+object ID returned by the structured experiment query and verified as a commit
+by Git. Short hashes, DVC-generated display names, `refs/exps/...` paths,
+workspace rows, and aliases such as `latest` are locators or diagnostics, not
+this identity.
+
+The attempt also records one repository-baseline identity:
+
+```text
+id       = "dvc-repository-baseline"
+kind     = "dvc-repository-baseline-v1"
+value    = <project_uid> "@git-" <object_format> ":" <baseline_oid>
+           "/" ("clean" | "dirty-sha256:" <lowercase_sha256>)
+```
+
+The full baseline commit is resolved before freezing. A dirty digest uses the
+`git-dirty-tree-v1` projection: normalized Git porcelain-v2 entries for every
+non-ignored tracked change and untracked path, sorted by logical POSIX path and
+rename source. Each entry includes index and worktree states, rename source when
+present, object mode, and either the SHA-256 digest of exact file bytes, the
+exact symlink target, or an explicit absent marker. Non-UTF-8 paths or symlink
+targets are unsupported. The projection is serialized and digested with
+`ar-jcs-v1`.
+Ignored DVC cache/tmp state and framework runtime state are not part of this
+projection. Repository and worktree physical paths remain diagnostic and do
+not enter the portable identity.
+
+The baseline and experiment identities are both required to interpret an
+attempt. The experiment commit must resolve in that exact Project repository
+and have the recorded baseline as its DVC experiment baseline. A matching Git
+object ID in another Project namespace does not silently substitute for the
+recorded external identity.
+
+### Repository-state admission and drift
+
+Repository state is classified before freeze, immediately before the mutating
+command, and after the command:
+
+| State | Admission and required behavior |
+|---|---|
+| Clean baseline | Admitted. Freeze the full baseline object ID and `clean`; any later Git-visible change is post-freeze drift. |
+| Recorded dirty baseline | Admitted only when Project policy allows dirty DVC execution. Freeze `git-dirty-tree-v1`; the exact projection must match immediately before submission. |
+| Unrecorded dirty state at planning | Reject with `state.dirty-repository`. The caller must clean the tree or explicitly plan and freeze the dirty state. |
+| Post-freeze drift | Reject before submission with `reference.stale` and `effect = none`. An intentional change requires a new Run; the frozen Run is never edited to follow the workspace. |
+| Expected DVC experiment effects | Admit creation of one experiment commit/ref and workspace changes matching that commit. Git-tracked changes may contain only the frozen parameter files and relevant `dvc.lock`; declared DVC outputs, metrics, and plots are verified separately as owned payloads. |
+| Unexpected tracked metadata change | A change to `dvc.yaml`, `.dvc` pointer or project configuration, source, specifications, or any other non-allowlisted tracked path is `conflict.concurrent-change`. Reconcile the observed experiment before retrying; an intentional metadata change requires a new Run. |
+
+Expected experiment effects are attempt facts, not a mutation of the Run.
+Creating the DVC experiment may have succeeded even if later verification
+fails, so errors observed after submission use `partial`, `complete`, or
+`unknown` effect semantics from ADR 0007 and name the reconciliation query.
+No unresolved attempt permits speculative resubmission.
+
+### DVC 3.67.1 inspection and command surface
+
+The first adapter uses only the following version-scoped surfaces. Every
+argument is constructed by the adapter and passed without shell evaluation.
+JSON means UTF-8 JSON validated against an adapter-owned projection; bounded
+text means UTF-8 text with at most 1 MiB, 4,096 lines, and 4,096 bytes per line.
+JSON stdout is limited to 8 MiB and rejects duplicate members, non-finite
+numbers, unsafe integers, trailing data, and an unexpected projected shape.
+Project policy may impose smaller limits.
+
+| Operation | DVC 3.67.1 surface | Semantic contract |
+|---|---|---|
+| Version admission | `dvc --version` | Bounded one-line version grammar. `dvc version` may be retained as diagnostics, but its prose is not parsed as a capability contract. |
+| DVC-root check | `dvc root` | Bounded one-line path, cross-checked with the anchored Git/Project roots and `.dvc` metadata. No mutation. |
+| Stage discovery | `dvc stage list --name-only --fail [<dvc.yaml>]` | Bounded newline-delimited names. There is no JSON form; exact target grammar and unique membership are checked independently. |
+| Workspace/cache status | `dvc status --json --no-updates [<target>]` | Projected JSON. Import update checks are disabled so admission does not contact an unapproved source. |
+| Local-cache materialization | `dvc checkout --with-deps <target>` | Exit status only; prose is diagnostic. Anchored paths and exact payload bytes are verified before and after. |
+| Explicit-remote materialization | `dvc pull --with-deps --remote <name> <target>` | Exit status only; prose is diagnostic. The milestone admits only an explicitly bound local-filesystem test remote, then verifies exact bytes. |
+| Synchronous experiment | `dvc exp run --name <attempt_name> --no-hydra [--set-param <mapping>]... <target>` | Exactly one target and one internally encoded scalar per frozen mapping. No JSON result; stdout/stderr are diagnostics and never supply the experiment identity. |
+| Experiment lookup and metrics | `dvc exp show --json --sha --rev <baseline_oid>` | Projected JSON. Embedded per-revision `error` objects are explicit unavailable facts; an error for a required selected-revision field fails that operation even when the command exits zero. Before/after inventories must identify exactly one expected new full commit ID. |
+| Parameter and metric comparison | `dvc exp diff --json --all --param-deps <a_oid> <b_oid>` | Projected JSON tied to the two exact attempt revisions and their declared parameter/metric paths. |
+| DVC-owned path comparison | `dvc diff --json --show-hash <a_oid> <b_oid>` | Projected JSON is supporting provenance only; framework SHA-256 verification of materialized payload bytes remains authoritative. |
+| Retention branch creation | `dvc exp branch <experiment_oid> <branch_name>` | Exit status only; prose is diagnostic. The exact Git ref is read back and verified under ADR 0005. |
+
+The adapter uses Git's machine-oriented plumbing to pin and verify the Git
+root, full baseline and experiment commits, object format, porcelain-v2 dirty
+projection, before/after tracked diff, and retention ref. These Git facts are
+part of repository admission, not substitutes for DVC experiment lookup.
+
+DVC 3.67.1 has no accepted JSON surface for stage listing, materialization,
+experiment execution, or retention-branch creation. It has no `dvc params show`
+command. Queueing (`--queue`, `--run-all`, and `dvc queue ...`), Hydra or raw
+sweep expressions, multiple/recursive/pipeline targets, network-backed remote
+operations, pass-through flags, and destructive commands are unavailable to
+this adapter milestone. Whether DVC executed a stage or restored it from cache
+is recorded as `unavailable` unless a supported structured query proves it.
+Plots are treated as declared, materialized artifacts and verified by exact
+bytes; human or Vega rendering output is not parsed as durable plot identity.
+
+### Selected-stage parameter dependency projection
+
+Because DVC 3.67.1 does not expose an adequate machine-readable command for
+selected-stage parameter dependencies, the adapter reads the exact pinned
+`dvc.yaml` bytes without rewriting them. The `dvc-parameter-dependencies-v1`
+projection is deliberately narrow:
+
+1. the file is UTF-8, no larger than 1 MiB, and contains one YAML document;
+2. duplicate mapping keys, aliases, anchors, merge keys, and explicit tags are
+   rejected as `capability.unsupported` for this projection;
+3. the top-level `stages` value and selected concrete stage are mappings;
+4. only that stage's `params` sequence is interpreted;
+5. a scalar entry denotes one key in DVC's default `params.yaml`; a mapping
+   entry contains exactly one portable parameter-file path and a non-empty
+   sequence of scalar dotted keys; and
+6. whole-file dependencies, templated/expanded stage definitions, collection
+   values, duplicate `(file, key)` pairs, and every other ambiguous shape are
+   unsupported.
+
+The resulting ordered `(parameter_file, key)` pairs are matched one-to-one
+with the ExperimentSpec mappings and digested with the exact `dvc.yaml` and
+parameter-file identities before the Run freezes. The adapter does not project
+or reinterpret `cmd`, `deps`, `outs`, `metrics`, `plots`, `foreach`, `matrix`,
+or graph semantics. `dvc stage list` remains the independent check that the
+concrete target exists.
+
 ### Direct argument-vector execution
 
 For `kind = "argv"`, the execution specification records:
@@ -203,6 +336,14 @@ The following remain deferred:
 ## References
 
 - [DVC `exp run` command](https://dvc.org/doc/command-reference/exp/run)
+- [DVC `exp show` command](https://dvc.org/doc/command-reference/exp/show)
+- [DVC `exp diff` command](https://dvc.org/doc/command-reference/exp/diff)
+- [DVC `stage list` command](https://dvc.org/doc/command-reference/stage/list)
+- [DVC `status` command](https://dvc.org/doc/command-reference/status)
+- [DVC `diff` command](https://dvc.org/doc/command-reference/diff)
+- [DVC `checkout` command](https://dvc.org/doc/command-reference/checkout)
+- [DVC `pull` command](https://dvc.org/doc/command-reference/pull)
+- [DVC `exp branch` command](https://dvc.org/doc/command-reference/exp/branch)
 - [DVC `dvc.yaml` files and stage definitions](https://dvc.org/doc/user-guide/project-structure/dvcyaml-files)
 - [DVC `repro` command and target syntax](https://dvc.org/doc/command-reference/repro)
 - [ADR 0001: Domain hierarchy and execution identity](0001-domain-vocabulary.md)

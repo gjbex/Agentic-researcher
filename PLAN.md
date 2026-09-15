@@ -460,12 +460,17 @@ Initial operations are:
 - inspect repository and DVC capabilities;
 - materialize inputs;
 - report status;
-- run or queue an experiment;
+- run one experiment synchronously;
 - retrieve experiment parameters and metrics;
 - compare experiment revisions;
 - create and verify the durable DVC retention root selected by a framework
   promotion;
 - verify that required artifacts are available.
+
+Queueing is deferred from this milestone. The first DVC adapter invokes one
+synchronous `dvc exp run` operation and does not expose `--queue`, `--run-all`,
+or DVC queue-management commands. Queueing enters scope only through a later
+accepted scheduler or asynchronous-execution contract.
 
 DVC output parsing should use documented machine-readable output where
 available. Human-formatted terminal output must not become a permanent adapter

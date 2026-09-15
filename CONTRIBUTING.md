@@ -17,6 +17,14 @@ uv run --locked ruff check .
 uv run --locked ruff format --check .
 ```
 
+The DVC adapter contract uses an opt-in reference profile so the base package
+does not install DVC. Synchronize and test the exact reference executable with:
+
+```bash
+uv sync --locked --group dvc-test
+uv run --locked --group dvc-test pytest tests/unit/test_dvc_admission.py
+```
+
 Use the installed package rather than adding `src/` to `PYTHONPATH` in normal
 development. Keep CLI and MCP handlers thin; domain behavior belongs in the
 application and domain packages.

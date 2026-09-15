@@ -26,6 +26,9 @@ dev = [
   "pytest>=8,<10",
   "ruff>=0.12,<1",
 ]
+dvc-test = [
+  "dvc==3.67.1",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

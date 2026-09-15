@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-09-04
+- Amended: 2026-09-15 (first local DVC retention-ref contract)
 
 ## Context
 
@@ -297,6 +298,58 @@ authority for why that root exists. Removing, force-updating, or failing to
 fetch such a ref is an integrity problem; it is not evidence that the
 underlying content became disposable.
 
+For the first local DVC adapter, that root is an ordinary Git branch with the
+exact full ref:
+
+```text
+refs/heads/agentic-researcher/retained/v1/<project_uid>/<promotion_id>
+```
+
+Both identifiers are canonical lowercase UUIDv4 values. `project_uid` binds the
+root to the Project namespace and `promotion_id` is the generated identifier of
+the immutable promotion record that authorizes the exact Run, manifest,
+attempt, experiment revision, and protected closure. The adapter primitive may
+be implemented before the complete promotion service, but its caller must
+supply that already allocated identifier and the exact authorized selection;
+the adapter does not make the promotion decision.
+
+The short branch name passed to DVC is the suffix after `refs/heads/`. The
+adapter creates it with
+`dvc exp branch <full-experiment-oid> <short-branch-name>` only after verifying
+the selected experiment revision and every locally required DVC-owned object.
+Using `refs/heads/` is deliberate: the result is a normal Git reachability root
+and is included when a later, separately approved preservation calculation asks
+DVC to retain all branches. This milestone does not invoke garbage collection.
+
+The retention ref is immutable under framework control:
+
+- if the ref does not exist, the adapter records intent, invokes the bounded
+  create operation once, and reads the full ref back as a commit;
+- if it already resolves to the exact selected experiment commit, creation is
+  idempotently complete and no DVC command is repeated;
+- if it resolves to any other object, creation fails with
+  `conflict.already-exists`, `effect = none`, and the ref is never force-updated;
+- if command completion is uncertain, the adapter reads the ref before deciding
+  whether the effect is `complete`, `partial`, or `unknown`; and
+- a ref that disappears or changes after a successful receipt is
+  `integrity.digest-mismatch`, not cleanup eligibility.
+
+Read-back verification resolves the exact full ref, requires a commit in the
+recorded Git object format, compares its full object ID with the selected DVC
+experiment identity, re-resolves the DVC metadata at that commit, and verifies
+the complete protected DVC-owned object inventory and framework SHA-256 payload
+digests. The immutable receipt records the full ref, Project and promotion
+identifiers, baseline and experiment identities, selected exact framework
+references, protected-object identities, creation/reconciliation result, and
+verification time. A matching ref without a complete verified closure is not a
+successful retention root.
+
+The protection in this milestone is local and contractual: framework code has
+no remove, rename, or force-update path for this namespace. Remote push, server
+branch-protection configuration, replication, and disaster-recovery guarantees
+remain deferred. A local receipt must not be represented as proof of remote
+durability.
+
 DVC operations are classified as follows:
 
 - `dvc exp remove` removes experiment refs. Removing a durable ref follows an
@@ -360,8 +413,8 @@ The following remain deferred:
 - legal holds, privacy erasure, and records-management policy beyond the safe
   first-release behavior described here;
 - archive packaging, DOI deposition, signatures, and authenticity;
-- the exact naming and protection mechanism for backend-specific Git/DVC
-  retention refs; and
+- naming and protection mechanisms for non-DVC backends and remote enforcement
+  of the local DVC retention namespace; and
 - policy-driven automatic remote garbage collection.
 
 ## References

@@ -51,3 +51,26 @@ def test_uv_bootstrap_and_build_backend_match_adr_0010() -> None:
         "build-backend": "uv_build",
     }
     assert tool["uv"]["required-version"] == "==0.12.10"
+
+
+def test_dvc_reference_profile_is_exact_and_not_a_base_dependency() -> None:
+    metadata = _load_pyproject()
+    project = metadata["project"]
+    dependency_groups = metadata["dependency-groups"]
+    tool = metadata["tool"]
+    assert isinstance(project, dict)
+    assert isinstance(dependency_groups, dict)
+    assert isinstance(tool, dict)
+
+    assert dependency_groups["dvc-test"] == ["dvc==3.67.1"]
+    assert all(
+        not requirement.casefold().startswith("dvc")
+        for requirement in project["dependencies"]
+    )
+    assert all(
+        not requirement.casefold().startswith("dvc")
+        for requirement in dependency_groups["dev"]
+    )
+    compatibility = tool["agentic-researcher"]["compatibility"]
+    assert compatibility["dvc"] == ">=3.67.1,<3.68"
+    assert compatibility["dvc-reference"] == "3.67.1"

@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-09-04
+- Amended: 2026-09-15 (operation-specific DVC adapter mappings)
 
 ## Context
 
@@ -229,6 +230,43 @@ facts such as executable name and version, scheduler reason, child exit status,
 signal, remote name, or expected and actual digest in safe typed details. They
 do not classify every nonzero child status as an application error: a terminal
 attempt event remains the authoritative record of execution outcome.
+
+For the first DVC adapter, the following mappings are normative. A more
+specific verified cause in the table wins over a generic native exit status or
+message:
+
+| DVC operation condition | Framework result or code | Retry | Effect before submission |
+|---|---|---|---|
+| Explicitly selected executable is absent or cannot be invoked for inspection | `capability.unavailable` | `after-change` | `none` |
+| DVC version is malformed, modified, prerelease, or outside the accepted window | `capability.incompatible` | `after-change` | `none` |
+| Required command/output mode or bounded parser projection is unsupported | `capability.unsupported` | `after-change` | `none` |
+| Bound repository path does not exist | `reference.not-found` | `after-change` | `none` |
+| Path exists but is not the pinned Git/DVC Project repository | `state.precondition-failed` | `after-change` | `none` |
+| Selected stage is absent | `reference.not-found` | `after-change` | `none` |
+| Target spelling or parameter mapping resolves to more than one stage/member | `reference.ambiguous` | `never` for the same request | `none` |
+| Unrecorded dirty state is present when a clean or exact recorded state is required | `state.dirty-repository` | `after-change` | `none` |
+| A frozen repository, pipeline, parameter, lock, executable, or input identity changed before submission | `reference.stale` | `after-change`; restore the exact frozen state or plan a new Run | `none` |
+| A concurrent or unexpected tracked change is detected during/after the DVC operation | `conflict.concurrent-change` | `unknown` until reconciliation | determined by read-back |
+| DVC experiment process cannot be launched | `execution.submit-failed` | `safe` with the same idempotency key after verified `none` | `none` |
+| Launched DVC experiment exits nonzero and the attempt can be finalized | normal terminal `FAILED` attempt result with native status and diagnostics | creating another attempt follows Run retry policy | not a framework error |
+| Required DVC object is absent from both admitted cache and bound storage | `storage.unavailable` with exact object details | `after-change` | `none` for materialization |
+| Materialized or produced bytes disagree with their recorded identity | `integrity.digest-mismatch` | `after-change` | `none` before submission; otherwise determined by read-back |
+| DVC or stage execution exceeds the frozen deadline | `execution.timeout` | `unknown` until reconciliation; another attempt follows Run policy | determined by reconciliation |
+| An admitted cancellation is observed | `execution.cancelled` | `unknown` until reconciliation; another attempt follows Run policy | determined by reconciliation |
+
+An invalid target grammar remains `input.invalid` or `input.path-invalid`; it
+does not become a missing-stage error merely because DVC would reject it. A
+malformed DVC JSON document or an embedded structured per-revision error is
+`capability.unsupported` only when it proves the admitted output contract is
+not available; if it contradicts an already recorded exact identity, the
+applicable `reference.stale` or `integrity.*` code is used instead.
+
+There is no standalone "partial DVC effect" error code. The semantic cause
+remains primary and `effect` reports `partial`, `complete`, or `unknown`.
+Every post-submission error includes the attempt/idempotency identity, the last
+verified baseline and experiment inventory, any observed experiment revision,
+and the exact read-only reconciliation operation. Redelivery reconciles those
+facts before it may submit another process.
 
 ### Represent validation findings separately
 
