@@ -14,7 +14,7 @@ with its capability name when referring to a plan or roadmap milestone.
 | Plan | Roadmap scope | Current plan status |
 |---|---|---|
 | [M0: Domain model](M0_PLAN.md) | Milestone 1, domain model | Complete |
-| [M1: Local walking skeleton](M1_PLAN.md) | Milestone 2, local walking skeleton | Active |
+| [M1: Local walking skeleton](M1_PLAN.md) | Milestone 2, local walking skeleton | Complete |
 | [M2: DVC adapter](M2_PLAN.md) | Milestone 3, DVC adapter | Planned |
 
 The status shown here mirrors each plan's top-level status. Individual work

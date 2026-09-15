@@ -1,28 +1,136 @@
 # Tiny study fixture
 
 This directory contains the small deterministic study used by contract,
-integration, and end-to-end tests throughout the implementation plan.
+integration, and end-to-end tests throughout the implementation plan. Its
+standard-library finite-difference program is shared by the local walking
+skeleton and the later DVC adapter fixture.
 
 The fixture follows the portable layout selected by ADR 0009:
 
 ```text
+.dvc/
+  config
+data/
+  analytic-reference.json.dvc
+dvc.yaml
+dvc.lock
+params.toml
 project.toml
+programs/
+  finite_difference.py
 research/studies/finite-difference-convergence/
   study.toml
   experiments/
     mesh-convergence.toml
     failing-validation.toml
+    local-mesh-convergence.toml
+    local-failing-validation.toml
+    local-process-failure.toml
+    local-slow-execution.toml
 ```
 
 These files conform to the currently implemented `ProjectSpec`, `StudySpec`,
-and `ExperimentSpec` schemas. They are versioned declarations, not generated
-evidence. Milestone 2 will add the minimal scientific executable and locally
-generated evidence. Milestone 3 will add the DVC repository metadata, tracked
-input, parameter file, and named DVC stages that exercise the independently
-known behavior, scalar metrics, and passing and intentionally failing validation
-cases declared here.
+and `ExperimentSpec` schemas. The specifications, program, parameter file, DVC
+pipeline and lock file, and DVC pointer are Git-owned. The materialized analytic
+reference and generated stage outputs are DVC-owned and ignored by Git. The
+`mesh-convergence` and `failing-validation` specifications select the two
+successful DVC stages; the `local-*` specifications exercise the implemented
+direct-`argv` path through the same solver.
 
-When synthesis is implemented, optional `synthesis.toml` and `synthesis.md`
-files beside `study.toml` will be editable Git-owned drafts. Accepting a draft
-will create an immutable generated `StudySynthesis`; it will not turn either
-source file into durable evidence.
+## Scientific cases
+
+The passing program evaluates the centered finite difference
+
+```text
+(sin(x + h) - sin(x - h)) / (2 h)
+```
+
+at `x = 0.5` for step sizes from `0.1` through `0.00625`. `cos(0.5)` is the
+independent analytic derivative. The local checks require finite and decreasing
+absolute errors, compare the analytic value with an explicit numerical
+tolerance, and require every observed order to lie in the inclusive range
+`[1.8, 2.2]`. This demonstrates the expected second-order behavior only for
+this smooth function and truncation-error-dominated range; it does not establish
+behavior after floating-point roundoff dominates.
+
+The controlled scientific-failure mode writes a first-order error sequence and
+exits successfully. Its failed convergence finding proves that process success
+does not imply scientific acceptance. The process-failure mode exits with
+status 7 before producing a metric and preserves its stderr diagnostic. The
+slow mode lets tests persist distinct timeout and cancellation reasons. These
+operational fixtures test evidence handling, not the numerical method.
+
+## Storage and reproducibility
+
+During a copied test run, `.research/` contains transient attempt work areas,
+capture logs, lifecycle journals, idempotency reservations, and recovery
+checkpoints. Finalized stdout, stderr, metrics, diagnostics, and generated
+records are owned by the durable `local-results` backend under
+`results/artifacts` and `results/records`. Both runtime trees are ignored by
+Git. Configuration loading and execution leave the TOML sources byte-identical.
+
+The DVC fixture makes a separate ownership boundary literal. Git records the
+pipeline, parameters, lock state, and pointer metadata. DVC owns the exact input
+payload and declared metric and plot outputs. `.dvc/cache`, `.dvc/tmp`, local
+remote configuration, materialized input data, and generated results are all
+ignored. The committed `.dvc/config` deliberately contains no remote or
+credentials; integration tests bind a new local filesystem remote only inside
+their disposable repository.
+
+The local executor receives the declared argument tuple unchanged, disables
+shell evaluation, filters the child environment, and records the interpreter,
+program digest, filesystem bindings, and enforcement facts. Framework-managed
+paths are confined, but the ordinary child process is explicitly recorded as
+`not-sandboxed`; wall timeout and cancellation are enforced, while CPU, memory,
+and GPU limits are not.
+
+There is no public CLI yet. Run the complete local workflow through its
+library-level acceptance test:
+
+```bash
+uv run --locked pytest tests/e2e/test_tiny_study_local.py -q
+```
+
+The test operates only on disposable copies, reloads the immutable evidence
+graph from disk, and proves that same-key redelivery returns the original
+records without launching another child.
+
+## Offline DVC fixture
+
+`data/analytic-reference.json` is the canonical UTF-8 JSON encoding of
+`cos(0.5)` and its evaluation point. Its DVC MD5 is
+`8e76f685b940cce27a477a57dcc85001`; its exact-octet SHA-256 is
+`3caa33270b9b28418177e92965cb1340fe902b47bf89b8182036ec88056841ec`.
+The integration builder creates those documented bytes, checks that the
+committed pointer does not change, seeds a disposable local remote, deletes the
+local materialization and cache, and restores the input from that remote.
+
+The `simulate` stage proves deterministic second-order metrics and produces a
+small deterministic PNG representation of the error sequence. The PNG is a
+fixture for plot ownership and byte identity, not a publication-quality
+scientific visualization. `simulate-invalid` exits successfully while
+producing first-order metrics, preserving the distinction between execution
+success and scientific failure. `simulate-process-failure` exits before an
+output exists, proving a third operational outcome. `dvc.lock` records the
+baseline identities, while the metric and plot declarations make those outputs
+available to later DVC history queries. This work package does not yet retrieve
+that history or implement framework-level DVC validation and comparison.
+
+Run the offline fixture acceptance slice with the exact DVC profile:
+
+```bash
+env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
+  uv run --isolated --locked --group dvc-test \
+  pytest tests/integration/test_dvc_fixture.py -q
+```
+
+Every test receives a fresh Git/DVC repository, cache, site cache, local
+configuration, and remote under pytest's temporary directory. No network
+remote is configured or contacted, and the source checkout is never used as a
+DVC working repository.
+
+Study-synthesis orchestration is not part of the local walking skeleton. When
+that later workflow is implemented, optional `synthesis.toml` and
+`synthesis.md` files beside `study.toml` will be editable Git-owned drafts.
+Accepting a draft will create an immutable generated `StudySynthesis`; it will
+not turn either source file into durable evidence.

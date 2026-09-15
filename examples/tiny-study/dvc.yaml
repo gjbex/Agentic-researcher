@@ -1,0 +1,32 @@
+stages:
+  simulate:
+    cmd: python programs/dvc_stage.py simulate
+    deps:
+      - programs/dvc_stage.py
+      - programs/finite_difference.py
+      - data/analytic-reference.json
+    params:
+      - params.toml:
+          - simulation.step_size
+    metrics:
+      - results/metrics.json
+    plots:
+      - results/convergence.png
+
+  simulate-invalid:
+    cmd: python programs/dvc_stage.py simulate-invalid
+    deps:
+      - programs/dvc_stage.py
+      - programs/finite_difference.py
+      - data/analytic-reference.json
+    params:
+      - params.toml:
+          - simulation.step_size
+    metrics:
+      - results/invalid-metrics.json
+
+  simulate-process-failure:
+    cmd: python programs/dvc_stage.py simulate-process-failure
+    deps:
+      - programs/dvc_stage.py
+      - programs/finite_difference.py

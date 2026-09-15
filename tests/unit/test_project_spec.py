@@ -351,7 +351,7 @@ def test_every_artifact_role_has_one_known_owner(
 def test_generated_records_have_one_explicit_durable_owner(
     project: ProjectSpec, project_data: dict[str, object]
 ) -> None:
-    assert project.storage.generated_records_backend == "dvc"
+    assert project.storage.generated_records_backend == "local-results"
 
     unknown = deepcopy(project_data)
     storage = unknown["storage"]

@@ -1,0 +1,72 @@
+schema_version = 1
+id = "local-failing-validation"
+revision = 1
+study_id = "finite-difference-convergence"
+description = "Execute a deterministic first-order error sequence against the second-order criterion"
+hypothesis = "A process can succeed while its scientific validation fails"
+claim_ids = ["invalid-result-detected"]
+limitations = ["This exercises one controlled scientific failure mode"]
+parameters = []
+
+[[inputs]]
+id = "analytic-reference"
+description = "Analytic derivative retained in the controlled result"
+kind = "study-dataset"
+reference = "analytic-reference"
+expected_identity = "generated deterministically from cos(x) at the declared evaluation points"
+
+[[variables]]
+id = "observed-order"
+description = "Observed order for the controlled first-order sequence"
+role = "observed"
+
+[determinism]
+mode = "deterministic"
+seeds = []
+expectation = "The controlled first-order sequence always produces the same failed finding"
+variability_sources = []
+
+[execution]
+kind = "argv"
+argv = [
+  "python",
+  "programs/finite_difference.py",
+  "--mode",
+  "inconsistent",
+  "--output",
+  "results/local-invalid-metrics.json",
+]
+working_directory = "."
+environment = []
+
+[resources]
+cpu_cores = 1
+gpu_count = 0
+memory_mb = 256
+wall_time_seconds = 30
+scientifically_relevant = []
+
+[[expected_outputs]]
+id = "local-invalid-metrics"
+description = "Controlled first-order observed orders"
+kind = "metric"
+path = "results/local-invalid-metrics.json"
+owning_backend = "local-results"
+observed_variable_ids = ["observed-order"]
+
+[[validation_checks]]
+id = "process-succeeded"
+description = "The controlled scientific-failure process must exit successfully"
+kind = "expected-exit-status"
+required_for_acceptance = true
+expected_status = 0
+
+[[validation_checks]]
+id = "second-order-range"
+description = "The first-order sequence is evaluated against the real second-order criterion"
+kind = "convergence-order-range"
+required_for_acceptance = true
+output_id = "local-invalid-metrics"
+selector = "observed_orders"
+minimum = 1.8
+maximum = 2.2

@@ -1,0 +1,72 @@
+schema_version = 1
+id = "local-process-failure"
+revision = 1
+study_id = "finite-difference-convergence"
+description = "Preserve a controlled nonzero process exit without fabricating scientific evidence"
+hypothesis = "A nonzero child exit remains an operationally failed attempt"
+claim_ids = ["execution-outcomes-distinct"]
+limitations = ["The fixture proves one deterministic nonzero exit path"]
+
+inputs = []
+parameters = []
+
+[[variables]]
+id = "process-status"
+description = "Finalized operating-system process status"
+role = "observed"
+
+[determinism]
+mode = "deterministic"
+seeds = []
+expectation = "The child always writes one stderr diagnostic and exits with status 7"
+variability_sources = []
+
+[execution]
+kind = "argv"
+argv = [
+  "python",
+  "programs/finite_difference.py",
+  "--mode",
+  "process-failure",
+  "--output",
+  "results/local-process-failure.json",
+]
+working_directory = "."
+environment = []
+
+[resources]
+cpu_cores = 1
+gpu_count = 0
+memory_mb = 256
+wall_time_seconds = 30
+scientifically_relevant = []
+
+[[expected_outputs]]
+id = "local-process-output"
+description = "An output that must remain absent when the process fails before production"
+kind = "metric"
+path = "results/local-process-failure.json"
+owning_backend = "local-results"
+observed_variable_ids = ["process-status"]
+
+[[validation_checks]]
+id = "process-succeeded"
+description = "The expected success condition must fail on status 7"
+kind = "expected-exit-status"
+required_for_acceptance = true
+expected_status = 0
+
+[[validation_checks]]
+id = "output-created"
+description = "The expected output is unavailable after controlled process failure"
+kind = "artifact-exists"
+required_for_acceptance = true
+output_id = "local-process-output"
+
+[[validation_checks]]
+id = "finite-process-data"
+description = "Scientific output evaluation remains unavailable when the process fails"
+kind = "finite-values"
+required_for_acceptance = true
+output_id = "local-process-output"
+selector = "process_status"

@@ -1,8 +1,9 @@
 # Contributing
 
-This repository has completed its domain-model milestone and is preparing the
-local walking skeleton. Changes should follow the accepted decisions under
-`docs/adr/` and the milestones and boundaries in [PLAN.md](PLAN.md).
+This repository has completed its domain-model and local walking-skeleton
+milestones and is implementing the DVC adapter. Changes should follow the
+accepted decisions under `docs/adr/` and the milestones and boundaries in
+[PLAN.md](PLAN.md).
 
 ## Development workflow
 

@@ -1,0 +1,52 @@
+schema: '2.0'
+stages:
+  simulate:
+    cmd: python programs/dvc_stage.py simulate
+    deps:
+    - path: data/analytic-reference.json
+      hash: md5
+      md5: 8e76f685b940cce27a477a57dcc85001
+      size: 85
+    - path: programs/dvc_stage.py
+      hash: md5
+      md5: 08165a19ac2b4e7c88b8546d38e07a49
+      size: 1144
+    - path: programs/finite_difference.py
+      hash: md5
+      md5: c4fdb042c8d88ebf852aa2c6755e7313
+      size: 7241
+    params:
+      params.toml:
+        simulation.step_size: 0.1
+    outs:
+    - path: results/convergence.png
+      hash: md5
+      md5: 1d0a0882e54b7d97062d82aa470087d6
+      size: 183
+    - path: results/metrics.json
+      hash: md5
+      md5: e3da4a7d1f5575dc2e70a3ba0b61df64
+      size: 496
+  simulate-invalid:
+    cmd: python programs/dvc_stage.py simulate-invalid
+    deps:
+    - path: data/analytic-reference.json
+      hash: md5
+      md5: 8e76f685b940cce27a477a57dcc85001
+      size: 85
+    - path: programs/dvc_stage.py
+      hash: md5
+      md5: 08165a19ac2b4e7c88b8546d38e07a49
+      size: 1144
+    - path: programs/finite_difference.py
+      hash: md5
+      md5: c4fdb042c8d88ebf852aa2c6755e7313
+      size: 7241
+    params:
+      params.toml:
+        simulation.step_size: 0.1
+    outs:
+    - path: results/invalid-metrics.json
+      hash: md5
+      md5: cfd8dbab491e51ab401bba909d6e6601
+      size: 362

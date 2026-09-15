@@ -1,0 +1,5 @@
+outs:
+- md5: 8e76f685b940cce27a477a57dcc85001
+  size: 85
+  hash: md5
+  path: analytic-reference.json

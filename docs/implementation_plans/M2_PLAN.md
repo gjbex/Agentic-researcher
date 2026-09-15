@@ -61,18 +61,20 @@ The current implementation provides:
 - a Project fixture that declares DVC as an executor and durable owner, plus two
   declarative DVC-stage experiments.
 
-The verified repository baseline on 2026-09-14 is 570 passing tests under
-CPython 3.11.16 and uv 0.12.10, with schema freshness, lock freshness, Ruff
-lint, and Ruff formatting passing.
+The verified repository baseline after local-walking-skeleton acceptance on
+2026-09-15 is 642 passing tests under CPython 3.11.16 and uv 0.12.10, with
+schema freshness, lock freshness, Ruff lint, and Ruff formatting passing.
 
-Work packages 1 through 3 establish the governing contract, executable
-admission, typed port, closed command grammar, and bounded subprocess boundary.
-The DVC repository and experiment capability itself is not implemented:
+Work packages 1 through 4 establish the governing contract, executable
+admission, typed port, closed command grammar, bounded subprocess boundary, and
+offline Git/DVC fixture. The DVC repository adapter and experiment capability
+itself is not implemented:
 
 - no concrete DVC port implementation yet performs repository, stage,
   materialization, experiment, comparison, artifact, or retention semantics;
-- the tiny study has no `.dvc/` repository metadata, `dvc.yaml`, `dvc.lock`,
-  `params.toml`, DVC-tracked input pointer, or executable stage fixture;
+- the tiny study fixture now has reviewable Git-owned DVC metadata, a
+  DVC-tracked analytic input, and passing, scientific-failure, and
+  process-failure stages exercised in disposable repositories;
 - the configuration resolver does not inspect a real DVC stage or prove its
   parameter dependencies before freezing;
 - the current orchestration service is local-executor-specific;
@@ -86,10 +88,10 @@ evidence. The implemented reference environment must come from the exact
 repository `dvc-test` dependency group or an explicitly bound external
 executable whose identity, version, and capabilities are recorded.
 
-Implementation milestone 1 still owns its planned tiny-study end-to-end and
-documentation acceptance packages. Those packages are a hard entry condition
-for DVC execution work: this milestone extends a proven local application path;
-it must not conceal missing local acceptance work inside DVC-specific tests.
+Implementation milestone 1's tiny-study end-to-end and documentation acceptance
+packages are complete. The DVC work therefore extends a proven local
+application path and must continue to reuse its Git-owned scientific program
+rather than introducing a separate solver.
 
 ## Contract reconciliation completed by work package 1
 
@@ -432,7 +434,7 @@ prove domain and application modules import neither DVC nor `subprocess`.
 
 ### 4. Build the offline tiny Git/DVC fixture
 
-- Status: planned
+- Status: complete (2026-09-15)
 
 - Start only after implementation milestone 1's Git-owned scientific program,
   local direct-`argv` fixtures, and acceptance run are complete. Reuse that
@@ -462,6 +464,20 @@ prove domain and application modules import neither DVC nor `subprocess`.
 Exit evidence: a disposable repository using DVC 3.67.1 can materialize the
 input and execute each named fixture stage offline, while Git status remains
 clean except for the exact DVC experiment effects expected by the test.
+
+Completion evidence (2026-09-15): the tiny study reuses the local
+finite-difference program through a hand-reviewable `dvc.yaml`, committed lock
+state and parameter file, and a Git-owned pointer for one exact analytic
+reference payload. The fixture builder excludes checkout runtime state, creates
+fresh Git, DVC cache, site-cache, local-config, and local-remote paths, seeds
+the documented payload, deletes its materialization and cache, and restores it
+offline before returning a clean repository. Integration tests under the exact
+locked DVC 3.67.1 profile execute `simulate` and `simulate-invalid`, assert the
+deterministic metric and plot identities, and preserve the nonzero diagnostic
+from `simulate-process-failure`; 3 focused tests pass. No remote or credentials
+are committed. The full base/profile-visible suite passes all 645 tests. This
+fixture test does not claim the repository adapter, `dvc exp run`,
+metric-history retrieval, or framework evidence integration.
 
 ### 5. Inspect repository, stage, parameters, and frozen identities
 
@@ -786,9 +802,9 @@ The final inventory must cover:
   compatible external executables undergo the same admission checks.
 - [x] Version and operation-capability admission occurs before every mutating
   DVC command.
-- [ ] The tiny study contains reviewable Git-owned DVC metadata, parameter file,
+- [x] The tiny study contains reviewable Git-owned DVC metadata, parameter file,
   source, and pointer metadata with unambiguous Git/DVC/ignored ownership.
-- [ ] The framework does not generate or rewrite `dvc.yaml` and does not import
+- [x] The framework does not generate or rewrite `dvc.yaml` and does not import
   DVC's Python APIs.
 - [ ] One named or qualified stage and every parameter dependency resolve
   exactly before the Run freezes.

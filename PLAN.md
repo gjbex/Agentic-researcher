@@ -269,11 +269,14 @@ Recommended ownership is:
 Milestones 0 through 6 constitute the first useful release. Milestone 7 should
 begin only after the deterministic application interfaces are stable.
 
-Milestones 0 and 1 are complete. The backend-independent domain now includes
+Milestones 0 through 2 are complete. The backend-independent domain includes
 all listed specifications, immutable generated records, exact-reference
 families, canonicalization and digest primitives, lifecycle rules, relationship
-validators, and a complete generated-schema registry. This completion does not
-claim a repository service, local executor, CLI, MCP server, or DVC integration.
+validators, and a complete generated-schema registry. The local application
+path now adds strict configuration loading, exact file repositories, confined
+framework paths, shell-free execution, validation, recovery, and immutable
+evidence manifests. This completion does not claim a public CLI, MCP server, or
+concrete DVC repository integration.
 
 ## Milestone 0: decisions and scaffold
 
@@ -432,6 +435,13 @@ the required capability before launching the process.
   sandboxed.
 - Repeating the same operation with an idempotency key cannot create duplicate
   state.
+
+Completion evidence (2026-09-15): the copied tiny-study end-to-end suite
+executes passing, scientific-failure, process-failure, timeout, cancellation,
+redelivery, and conflicting-payload paths through the application service. It
+reloads and graph-validates persisted evidence without relying on process
+memory. DVC, MCP, scheduler, network, remote-storage, process-sandbox,
+promotion, cleanup, and broad scientific-integration tests remain deferred.
 
 ## Milestone 3: DVC adapter
 

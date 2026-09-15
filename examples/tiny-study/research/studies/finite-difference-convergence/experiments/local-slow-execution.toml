@@ -1,0 +1,74 @@
+schema_version = 1
+id = "local-slow-execution"
+revision = 1
+study_id = "finite-difference-convergence"
+description = "Provide one bounded process for local timeout and cancellation tests"
+hypothesis = "Timeout and cancellation retain distinct terminal reasons"
+claim_ids = ["execution-outcomes-distinct"]
+limitations = ["Timing assertions cover local control flow rather than performance"]
+
+inputs = []
+parameters = []
+
+[[variables]]
+id = "process-status"
+description = "Finalized operating-system process status"
+role = "observed"
+
+[determinism]
+mode = "deterministic"
+seeds = []
+expectation = "The child waits long enough for the bounded test controller to interrupt it"
+variability_sources = []
+
+[execution]
+kind = "argv"
+argv = [
+  "python",
+  "programs/finite_difference.py",
+  "--mode",
+  "sleep",
+  "--sleep-seconds",
+  "30",
+  "--output",
+  "results/local-slow-metrics.json",
+]
+working_directory = "."
+environment = []
+
+[resources]
+cpu_cores = 1
+gpu_count = 0
+memory_mb = 256
+wall_time_seconds = 1
+scientifically_relevant = []
+
+[[expected_outputs]]
+id = "local-slow-output"
+description = "An output produced only when the child is not interrupted"
+kind = "metric"
+path = "results/local-slow-metrics.json"
+owning_backend = "local-results"
+observed_variable_ids = ["process-status"]
+
+[[validation_checks]]
+id = "process-succeeded"
+description = "An interrupted process cannot satisfy the success condition"
+kind = "expected-exit-status"
+required_for_acceptance = true
+expected_status = 0
+
+[[validation_checks]]
+id = "output-created"
+description = "The expected output is unavailable after interruption"
+kind = "artifact-exists"
+required_for_acceptance = true
+output_id = "local-slow-output"
+
+[[validation_checks]]
+id = "finite-process-data"
+description = "Scientific output evaluation remains unavailable after interruption"
+kind = "finite-values"
+required_for_acceptance = true
+output_id = "local-slow-output"
+selector = "process_status"

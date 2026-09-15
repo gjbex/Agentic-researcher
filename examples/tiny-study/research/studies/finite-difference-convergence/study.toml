@@ -1,12 +1,13 @@
 schema_version = 1
 id = "finite-difference-convergence"
-revision = 1
+revision = 2
 project_id = "tiny-study"
 title = "Finite-difference convergence and validation discrimination"
 owners = ["Agentic Researcher maintainers"]
 research_questions = [
   "Does the centered finite-difference estimate converge at second order?",
   "Does the evidence plan reject a deliberately inconsistent result?",
+  "Does local execution preserve operational failures separately from scientific findings?",
 ]
 scope = [
   "Deterministic centered differences for the derivative of sin(x) at x = 0.5",
@@ -38,6 +39,11 @@ id = "invalid-result-detected"
 statement = "The declared checks reject a result inconsistent with second-order convergence"
 role = "secondary"
 
+[[claims]]
+id = "execution-outcomes-distinct"
+statement = "Process failure, timeout, and cancellation remain distinct from scientific validation failure"
+role = "secondary"
+
 [[datasets]]
 id = "analytic-reference"
 description = "Analytic derivative values used as the independent reference"
@@ -59,11 +65,35 @@ revision = 1
 description = "Feed an inconsistent error sequence through the same validation criteria"
 depends_on = ["mesh-convergence"]
 
+[[planned_experiments]]
+id = "local-mesh-convergence"
+revision = 1
+description = "Run the centered-difference case through the local application path"
+depends_on = []
+
+[[planned_experiments]]
+id = "local-failing-validation"
+revision = 1
+description = "Run the controlled scientific failure through the local application path"
+depends_on = ["local-mesh-convergence"]
+
+[[planned_experiments]]
+id = "local-process-failure"
+revision = 1
+description = "Preserve a nonzero local process exit and its diagnostics"
+depends_on = []
+
+[[planned_experiments]]
+id = "local-slow-execution"
+revision = 1
+description = "Distinguish local timeout and cancellation terminal reasons"
+depends_on = []
+
 [[evidence_requirements]]
 id = "convergence-order-evidence"
 claim_id = "second-order"
 description = "Observed order must agree with the analytic second-order expectation"
-experiment_ids = ["mesh-convergence"]
+experiment_ids = ["mesh-convergence", "local-mesh-convergence"]
 reference_ids = []
 supports_when = ["The final two observed orders are between 1.8 and 2.2"]
 rejects_when = ["Either final observed order is outside 1.8 to 2.2"]
@@ -73,14 +103,29 @@ limitations = ["This does not establish behavior after roundoff becomes dominant
 id = "failure-discrimination-evidence"
 claim_id = "invalid-result-detected"
 description = "The intentionally inconsistent result must fail scientific validation"
-experiment_ids = ["failing-validation"]
+experiment_ids = ["failing-validation", "local-failing-validation"]
 reference_ids = []
 supports_when = ["The process succeeds and the convergence-order validation fails"]
 rejects_when = ["The inconsistent result passes the convergence-order validation"]
 limitations = ["This checks one known failure mode, not every invalid result"]
 
+[[evidence_requirements]]
+id = "execution-outcome-evidence"
+claim_id = "execution-outcomes-distinct"
+description = "Persist exact attempt state, termination reason, logs, and unavailable checks for interrupted or failed execution"
+experiment_ids = ["local-process-failure", "local-slow-execution"]
+reference_ids = []
+supports_when = ["Each operational outcome has its own terminal reason and preserved diagnostics"]
+rejects_when = ["An operational failure is represented as a scientific validation failure or a successful attempt"]
+limitations = ["The ordinary local child is not filesystem-sandboxed and resource limits beyond wall time are not enforced"]
+
 [synthesis]
-experiment_ids = ["mesh-convergence", "failing-validation"]
+experiment_ids = [
+  "mesh-convergence",
+  "failing-validation",
+  "local-mesh-convergence",
+  "local-failing-validation",
+]
 comparison_methods = [
   "Compare observed orders with the analytic value two",
   "Compare the same validation rule on consistent and inconsistent sequences",
@@ -91,12 +136,17 @@ limitations = ["Conclusions apply only to the declared function, point, and step
 
 [stopping]
 criteria = [
-  "Both planned experiments have at least one verified run",
+  "Both scientific outcomes have at least one verified run",
+  "Operational failure, timeout, and cancellation fixtures have finalized attempts",
   "Every evidence requirement has an observed outcome",
 ]
 
 [completion]
-required_claim_ids = ["second-order", "invalid-result-detected"]
+required_claim_ids = [
+  "second-order",
+  "invalid-result-detected",
+  "execution-outcomes-distinct",
+]
 criteria = [
   "A StudySynthesis names exact Runs, RunEvidenceManifests, and selected finalized attempts",
   "The synthesis reports supporting, conflicting, missing, and excluded evidence",

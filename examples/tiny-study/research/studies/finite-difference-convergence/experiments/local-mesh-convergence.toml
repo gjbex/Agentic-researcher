@@ -1,0 +1,137 @@
+schema_version = 1
+id = "local-mesh-convergence"
+revision = 1
+study_id = "finite-difference-convergence"
+description = "Execute the deterministic centered-difference convergence case locally"
+hypothesis = "Centered differences converge at second order over the declared step sizes"
+claim_ids = ["second-order"]
+limitations = [
+  "The experiment covers one smooth function at one evaluation point",
+  "The selected range excludes the roundoff-dominated regime",
+]
+parameters = []
+
+[[inputs]]
+id = "analytic-reference"
+description = "Analytic derivative used as an independent reference"
+kind = "study-dataset"
+reference = "analytic-reference"
+expected_identity = "generated deterministically from cos(x) at the declared evaluation points"
+
+[[variables]]
+id = "evaluation-point"
+description = "Point at which the derivative is estimated"
+role = "controlled"
+unit = "radian"
+
+[[variables]]
+id = "step-size"
+description = "Centered finite-difference step size"
+role = "independent"
+unit = "radian"
+
+[[variables]]
+id = "absolute-error"
+description = "Absolute difference from the analytic derivative"
+role = "observed"
+
+[[variables]]
+id = "observed-order"
+description = "Order estimated from successive absolute-error ratios"
+role = "observed"
+
+[determinism]
+mode = "deterministic"
+seeds = []
+expectation = "The fixed inputs and Python math implementation produce deterministic JSON values"
+variability_sources = []
+
+[execution]
+kind = "argv"
+argv = [
+  "python",
+  "programs/finite_difference.py",
+  "--mode",
+  "convergent",
+  "--output",
+  "results/local-metrics.json",
+]
+working_directory = "."
+environment = []
+
+[resources]
+cpu_cores = 1
+gpu_count = 0
+memory_mb = 256
+wall_time_seconds = 30
+scientifically_relevant = []
+
+[[expected_outputs]]
+id = "local-metrics"
+description = "Deterministic centered-difference errors and observed orders"
+kind = "metric"
+path = "results/local-metrics.json"
+owning_backend = "local-results"
+observed_variable_ids = ["absolute-error", "observed-order"]
+
+[[validation_checks]]
+id = "artifact-created"
+description = "The declared metric artifact must be finalized"
+kind = "artifact-exists"
+required_for_acceptance = true
+output_id = "local-metrics"
+
+[[validation_checks]]
+id = "evaluation-point-range"
+description = "The recorded evaluation point must remain exactly 0.5 radians"
+kind = "scalar-range"
+required_for_acceptance = true
+output_id = "local-metrics"
+selector = "evaluation_point"
+minimum = 0.5
+maximum = 0.5
+
+[[validation_checks]]
+id = "analytic-reference-close"
+description = "The analytic reference must agree with cos(0.5)"
+kind = "numerical-comparison"
+required_for_acceptance = true
+output_id = "local-metrics"
+selector = "analytic_derivative"
+reference_value = 0.8775825618903728
+absolute_tolerance = 1e-15
+relative_tolerance = 1e-15
+
+[[validation_checks]]
+id = "finite-errors"
+description = "Every absolute error must be finite"
+kind = "finite-values"
+required_for_acceptance = true
+output_id = "local-metrics"
+selector = "absolute_errors"
+
+[[validation_checks]]
+id = "process-succeeded"
+description = "The numerical process must exit successfully"
+kind = "expected-exit-status"
+required_for_acceptance = true
+expected_status = 0
+
+[[validation_checks]]
+id = "errors-decrease"
+description = "Truncation error must decrease over the selected step sizes"
+kind = "monotonic-sequence"
+required_for_acceptance = true
+output_id = "local-metrics"
+selector = "absolute_errors"
+direction = "decreasing"
+
+[[validation_checks]]
+id = "second-order-range"
+description = "Every observed order must remain within the justified second-order range"
+kind = "convergence-order-range"
+required_for_acceptance = true
+output_id = "local-metrics"
+selector = "observed_orders"
+minimum = 1.8
+maximum = 2.2

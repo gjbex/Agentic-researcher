@@ -5,28 +5,47 @@ Tests are added with the implementation milestone they validate:
 - `unit/` covers domain models, lifecycle rules, configuration, and validation;
 - `contract/` covers adapter implementations against shared behavior;
 - `integration/` covers real local tools such as Git and DVC;
-- `e2e/` covers equivalent CLI and MCP workflows through the tiny study.
+- `e2e/` covers complete application workflows through the tiny study and will
+  later cover equivalent CLI and MCP surfaces.
 
-Unit and adapter-contract tests exist. Integration and end-to-end tests remain
-planned because the implementation currently reaches through exact local
-repositories, anchored path authorization, artifact finalization, shell-free
-local and bounded DVC process execution, structured validation, and recoverable
-application orchestration, but not a concrete DVC repository or runnable
-Git-owned tiny-study fixture.
+Unit, adapter-contract, and local end-to-end tests exist. The local tiny-study
+test copies the Project, runs only inside that disposable copy, reloads exact
+records after reconstructing the application boundary, and requires no DVC or
+network. The offline DVC fixture integration test also exists: it creates a
+fresh Git/DVC repository, cache, and local remote for each test and never runs
+DVC against the source checkout. Concrete repository-adapter integration and
+DVC end-to-end application tests remain planned.
+
+Run the local tiny-study acceptance slice with:
+
+```bash
+uv run --locked pytest tests/e2e/test_tiny_study_local.py -q
+```
+
+Run the DVC fixture acceptance slice with:
+
+```bash
+env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
+  uv run --isolated --locked --group dvc-test \
+  pytest tests/integration/test_dvc_fixture.py -q
+```
 
 ## Implementation Milestone 2 DVC-adapter contract map
 
 This zero-based implementation milestone corresponds to roadmap Milestone 3,
 "DVC adapter." Work package 1 established the governing contract, work package
 2 added lock-backed executable admission, and work package 3 added typed ports
-and the bounded command boundary. Accepted ADR text or a globally installed DVC
-executable alone is not implementation evidence. A destination is `existing`
-when its named tests pass, `partial` when only an earlier package's portion
-exists, and `planned` when all named destinations remain reserved.
+and the bounded command boundary. Work package 4 added the offline Git/DVC
+fixture and disposable local-remote builder. Accepted ADR text or a globally
+installed DVC executable alone is not implementation evidence. A destination
+is `existing` when its named tests pass, `partial` when only an earlier
+package's portion exists, and `planned` when all named destinations remain
+reserved.
 
 | DVC contract or roadmap exit evidence | Authoritative decisions | Test destination | Status |
 |---|---|---|---|
 | Base installation remains importable without DVC; exact 3.67.1 profile and admitted range agree | ADR 0008, ADR 0010 | `unit/test_project_metadata.py`, `unit/test_dvc_admission.py` | existing |
+| Git-owned fixture metadata, DVC-owned input, disposable local-remote restore, and three distinct stage outcomes | ADR 0002, ADR 0003, ADR 0005 | `integration/test_dvc_fixture.py` | existing |
 | Missing, malformed, modified, prerelease, below-range, and above-range executables fail before mutation | ADR 0007, ADR 0008 | `unit/test_dvc_admission.py` | existing |
 | Every required operation is capability-probed through the accepted JSON or bounded-text surface | ADR 0003, ADR 0007, ADR 0008 | `unit/test_dvc_admission.py`, `contract/test_dvc_commands.py` | existing |
 | DVC commands are adapter-built argument tuples with no shell, ambient fallback, or caller flags | ADR 0003, ADR 0006, ADR 0008 | `contract/test_dvc_commands.py`, `unit/test_package_layout.py` | existing |
@@ -78,10 +97,10 @@ implementation evidence.
 | Atomic artifact registration, exact-byte hashing, read-back verification, and recoverable finalization | ADR 0002, ADR 0004, ADR 0006, ADR 0007 | `unit/test_artifact_finalization.py` | existing |
 | All eight structured check kinds with pass, fail, and permitted unavailable findings | ADR 0001, ADR 0007 | `unit/test_validation_engine.py` | existing |
 | Immutable finalized attempt, observations, ValidationResults, and graph-valid RunEvidenceManifest | ADR 0001, ADR 0002, ADR 0004 | `unit/test_run_orchestration.py` | existing |
-| Passing, scientific-failing, and process-failing outcomes remain distinct | ADR 0001, ADR 0007 | `e2e/test_tiny_study_local.py` | planned |
+| Passing, scientific-failing, process-failing, timeout, and cancellation outcomes remain distinct | ADR 0001, ADR 0007 | `e2e/test_tiny_study_local.py` | existing |
 | Same-key redelivery cannot duplicate a Run, attempt, artifact, result, or manifest | ADR 0004, ADR 0007 | `unit/test_run_orchestration.py` | existing |
 
-The current M2 implementation also provides exact local repositories, anchored
+The completed local walking skeleton provides exact local repositories, anchored
 no-follow path capabilities, deterministic artifact finalization, and a direct
 argv process adapter. The executor rechecks a trusted program digest before
 launch, uses fixed shell-free process options, filters the child environment,
@@ -89,11 +108,12 @@ closes separate binary logs on every path, and returns structured status,
 timeout, cancellation, launch, process, resource-enforcement, and sandbox facts.
 The validation engine reads exact authoritative artifact bytes, parses strict
 UTF-8 I-JSON through top-level member selectors, and emits graph-valid
-Observations and ValidationResults in frozen check order. It does not claim
-the later Git-owned tiny-study executable or public interface. The application
+Observations and ValidationResults in frozen check order. The application
 orchestrator persists policy admission before execution, advances append-only
 Run lifecycles, seals every attempt, creates predecessor-linked evidence
 manifests, and resumes checkpointed work without repeating a reconciled child.
+The Git-owned tiny-study program exercises this path through copied Projects;
+no public interface is claimed.
 
 ## Milestone 1 contract map
 

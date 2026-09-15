@@ -1,7 +1,7 @@
 schema_version = 1
 id = "tiny-study"
 project_uid = "00000000-0000-4000-8000-000000000001"
-revision = 2
+revision = 3
 title = "Tiny finite-difference study project"
 owners = ["Numerical methods training team"]
 default_executor_id = "dvc"
@@ -62,12 +62,18 @@ required_capabilities = [
 ]
 
 [storage]
-generated_records_backend = "dvc"
+generated_records_backend = "local-results"
 
 [[storage.backends]]
 id = "dvc"
 adapter_id = "dvc"
 uri = "dvc://default"
+durability = "durable"
+
+[[storage.backends]]
+id = "local-results"
+adapter_id = "local-files"
+uri = "file:results/artifacts"
 durability = "durable"
 
 [[storage.backends]]
@@ -82,19 +88,19 @@ owning_backend = "dvc"
 
 [[storage.rules]]
 role = "output"
-owning_backend = "dvc"
+owning_backend = "local-results"
 
 [[storage.rules]]
 role = "stdout"
-owning_backend = "attempt-logs"
+owning_backend = "local-results"
 
 [[storage.rules]]
 role = "stderr"
-owning_backend = "attempt-logs"
+owning_backend = "local-results"
 
 [[storage.rules]]
 role = "diagnostic"
-owning_backend = "attempt-logs"
+owning_backend = "local-results"
 
 [resources.defaults]
 cpu_cores = 1

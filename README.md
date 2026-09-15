@@ -16,16 +16,15 @@ also implemented. A complete, deterministic schema registry covers every public
 Milestone 1 root, including lifecycle event entries and exact-reference
 envelopes.
 
-Milestone 2 now includes its public contract foundation:
-structured attempt runtime and enforcement provenance, Project-required
-executor capabilities, explicit durable generated-record ownership, a stable
-`FrameworkError`, typed `RunRequest`, and a deliberately small non-secret
-`SiteProfile`. Read-only Project discovery and strict conventional TOML loading
-now feed a transport-independent service that resolves typed requests into
-validated RunPlans, records exact value origins and precedence traces, and
-rechecks source and identity snapshots before freezing. There is still no
-usable CLI, MCP server, executor, record repository, general path resolver, or
-DVC integration.
+The local walking-skeleton milestone is also complete. A transport-independent
+application service now loads strict conventional TOML, resolves and freezes a
+Run, applies Project policy, executes an exact argument array through the local
+process adapter, captures separate logs and runtime provenance, finalizes
+content-addressed artifacts, evaluates structured checks, and persists a
+graph-valid `RunEvidenceManifest`. The tiny study proves passing, scientific
+failure, process failure, timeout, cancellation, recovery, and idempotent
+redelivery through the library path. There is still no public CLI or MCP server,
+and the concrete DVC repository adapter remains under development.
 
 ## Design documents
 
@@ -34,6 +33,8 @@ DVC integration.
 - [INTENT.md](INTENT.md) summarizes the architecture and feature set.
 - [PLAN.md](PLAN.md) defines the implementation milestones and their exit
   criteria.
+- [The implementation-plan index](docs/implementation_plans/README.md) expands
+  each roadmap milestone into dependency-ordered work packages and evidence.
 
 ## Development setup
 
@@ -50,9 +51,9 @@ uv run --locked ruff check .
 uv run --locked ruff format --check .
 ```
 
-The committed `uv.lock` records the initial development environment. DVC and
-the MCP SDK intentionally do not appear as dependencies until their
-implementation milestones begin.
+The committed `uv.lock` records the development environments. DVC is isolated
+in the opt-in `dvc-test` dependency group; it is not a base-package dependency.
+The MCP SDK remains deferred to its implementation milestone.
 
 ## Source boundaries
 
@@ -66,14 +67,18 @@ implementation milestones begin.
 - `src/agentic_researcher/validation/` evaluates declared evidence checks.
 - `src/agentic_researcher/policy/` enforces approval and resource policy.
 - `tests/` contains tests against the installed package.
-- `examples/` contains small versioned research fixtures that become runnable
-  as their execution milestones are implemented.
+- `examples/` contains small versioned research fixtures; the tiny study is
+  executable through the library-level end-to-end test.
 - `schemas/` contains the generated, reviewable implemented public schema set.
 - `skills/` will contain researcher-facing workflow skills.
 
 Generated runtime state belongs under `.research/` and generated root-level
-results under `results/`; both are ignored. Large inputs and durable results
-will be managed through DVC once that adapter is implemented.
+results under `results/`; both are ignored. In the local tiny study,
+`.research/` owns recoverable journals and attempt work areas while
+`results/records` and `results/artifacts` hold durable immutable records and
+content-addressed files. DVC will own the corresponding data-aware artifacts
+through the concrete adapter; the offline tiny-study fixture already makes that
+ownership boundary executable in disposable Git/DVC repositories.
 
 Human-authored Project configuration starts at root-level `project.toml`, with
 Study and Experiment declarations below `research/studies/<study-id>/`.

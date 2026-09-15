@@ -137,6 +137,23 @@ def _synthesis_graph():
                 "excluded_evidence": (excluded.id,),
                 "rationale": "The available result is outside this claim's design.",
             },
+            {
+                "claim": _claim(
+                    study,
+                    project,
+                    "execution-outcomes-distinct",
+                ),
+                "conclusion": "inconclusive",
+                "supporting_evidence": (),
+                "conflicting_evidence": (),
+                "missing_evidence": (
+                    "No accepted local execution-outcome evidence is available.",
+                ),
+                "excluded_evidence": (),
+                "rationale": (
+                    "The synthesis fixture predates local execution acceptance."
+                ),
+            },
         ),
         conflicts=(),
         limitations=("Only one finalized Run is represented in this fixture.",),

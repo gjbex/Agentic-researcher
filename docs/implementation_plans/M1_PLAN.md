@@ -1,9 +1,9 @@
 # Milestone 2 Plan: Local Walking Skeleton
 
-- Status: active
+- Status: complete (2026-09-15)
 - Prepared: 2026-09-09
-- Governing documents: [PLAN.md](PLAN.md), [INTENT.md](INTENT.md), and the
-  accepted decisions in [docs/adr/](docs/adr/)
+- Governing documents: [PLAN.md](../../PLAN.md), [INTENT.md](../../INTENT.md),
+  and the [accepted decisions](../adr/)
 - Depends on: completed Milestone 1 domain contract
 
 ## Outcome
@@ -622,7 +622,7 @@ assigned to package 9.
 
 ### 9. Make the tiny study locally executable and prove the exit criteria
 
-- Status: planned
+- Status: complete (2026-09-15)
 
 - Add a small, readable, Git-owned finite-difference program that writes UTF-8
   JSON metrics from analytically defined inputs. It must not require NumPy,
@@ -659,9 +659,19 @@ failing case is a verified Run with failed findings; the process-failing case
 is a finalized unsuccessful attempt, not a scientific success or a lost
 record.
 
+The completed slice adds one Git-owned, standard-library finite-difference
+program and four direct-`argv` Experiment specifications while preserving the
+two DVC-stage declarations. The Project now names `local-results` as the durable
+owner of generated records, local outputs, finalized logs, and diagnostics;
+active capture remains under `.research/`. The copied-Project end-to-end suite
+reloads and graph-validates exact records after reconstructing
+the application boundary. It proves scientific pass/fail separation, retried
+process-failure diagnostics, distinct timeout and cancellation reasons, exact
+same-key redelivery, and changed-payload conflict without another launch.
+
 ### 10. Reconcile documentation and run M2 acceptance
 
-- Status: planned
+- Status: complete (2026-09-15)
 
 - Update `README.md`, `tests/README.md`, the tiny-study README, and `PLAN.md`
   only after the end-to-end evidence passes. Describe the local walking
@@ -680,6 +690,15 @@ record.
 Exit evidence: repository documentation matches the proven local capability,
 all generated contracts are fresh, and a clean acceptance run satisfies every
 checklist item below.
+
+The completed slice reconciles the project, test, roadmap, tiny-study, and
+implementation-plan documentation with the proven library capability. It
+documents ownership, recovery, selector and numerical semantics, honest child
+sandbox status, and the exact copied-fixture test command. Acceptance used uv
+0.12.10 with CPython 3.11.16; schema freshness, all 642 tests, Ruff
+lint and formatting, lock freshness, and whitespace checks passed. DVC, MCP,
+scheduler, network, remote-storage, process-sandbox, promotion, cleanup, and
+broad scientific-integration tests were not run.
 
 ## Delivery slices
 
@@ -755,38 +774,38 @@ The final test inventory must cover:
 
 ## Milestone exit checklist
 
-- [ ] The conventional tiny Project, Study, and direct-`argv` Experiment load
+- [x] The conventional tiny Project, Study, and direct-`argv` Experiment load
   without modifying their TOML sources.
-- [ ] All exact references, value origins, identities, policy, capabilities,
+- [x] All exact references, value origins, identities, policy, capabilities,
   paths, and owners are resolved before a Run is frozen.
-- [ ] One tiny passing experiment completes from a frozen plan through the
+- [x] One tiny passing experiment completes from a frozen plan through the
   application service and local executor.
-- [ ] Direct execution uses an unchanged argument array with shell evaluation
+- [x] Direct execution uses an unchanged argument array with shell evaluation
   disabled and a filtered, recorded environment.
-- [ ] Framework-managed working, output, stdout, stderr, and temporary paths
+- [x] Framework-managed working, output, stdout, stderr, and temporary paths
   pass both lexical and physical confinement checks.
-- [ ] The attempt explicitly records that the ordinary child process was not
+- [x] The attempt explicitly records that the ordinary child process was not
   filesystem-sandboxed and distinguishes enforced from monitored limits.
-- [ ] Timeout, cancellation, nonzero exit, launch failure, and scientific
+- [x] Timeout, cancellation, nonzero exit, launch failure, and scientific
   validation failure remain distinct and preserve available diagnostics.
-- [ ] Every declared output and log has one exact ArtifactRef and one
+- [x] Every declared output and log has one exact ArtifactRef and one
   authoritative owner; durable registrations verify after reload.
-- [ ] All eight structured validation kinds have stable, closed semantics and
+- [x] All eight structured validation kinds have stable, closed semantics and
   pass/fail/unavailable test coverage.
-- [ ] Every declared check receives an immutable ValidationResult; failed
+- [x] Every declared check receives an immutable ValidationResult; failed
   findings do not prevent the Run from becoming VERIFIED.
-- [ ] The finalized attempt and complete evidence graph produce an immutable,
+- [x] The finalized attempt and complete evidence graph produce an immutable,
   predecessor-ready, graph-valid RunEvidenceManifest.
-- [ ] Repeating the same operation and canonical payload with one idempotency
+- [x] Repeating the same operation and canonical payload with one idempotency
   key returns the same exact records and performs no duplicate execution.
-- [ ] Reusing the key for another payload fails as `conflict.idempotency`.
-- [ ] Partial finalization remains recoverable and never masquerades as
+- [x] Reusing the key for another payload fails as `conflict.idempotency`.
+- [x] Partial finalization remains recoverable and never masquerades as
   durable evidence or an effect-free error.
-- [ ] Passing, scientifically failing, and process-failing tiny cases are
+- [x] Passing, scientifically failing, and process-failing tiny cases are
   asserted through persisted records, not inferred from one process code.
-- [ ] Schema freshness, full pytest, Ruff lint, and Ruff format checks pass in
+- [x] Schema freshness, full pytest, Ruff lint, and Ruff format checks pass in
   the locked reference environment.
-- [ ] Acceptance documentation states which DVC, MCP, scheduler, network,
+- [x] Acceptance documentation states which DVC, MCP, scheduler, network,
   remote-storage, sandbox, cleanup, and scientific tests remain deferred.
 
 ## Main risks and controls
