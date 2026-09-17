@@ -137,13 +137,26 @@ def _reject_constant(_raw: str) -> float:
 def _freeze_json(value: object) -> DvcJsonValue:
     if isinstance(value, _ObjectPairs):
         return DvcJsonObject(
-            tuple((key, _freeze_json(member)) for key, member in value.values)
+            tuple(
+                (_unicode_string(key), _freeze_json(member))
+                for key, member in value.values
+            )
         )
     if isinstance(value, list):
         return DvcJsonArray(tuple(_freeze_json(member) for member in value))
-    if value is None or isinstance(value, (bool, int, float, str)):
+    if isinstance(value, str):
+        return _unicode_string(value)
+    if value is None or isinstance(value, (bool, int, float)):
         return value
     raise DvcOutputError("json-output-unsupported-value")
+
+
+def _unicode_string(value: str) -> str:
+    try:
+        value.encode("utf-8", errors="strict")
+    except UnicodeError as error:
+        raise DvcOutputError("json-output-non-unicode-scalar") from error
+    return value
 
 
 __all__ = [

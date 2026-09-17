@@ -65,17 +65,18 @@ The verified repository baseline after local-walking-skeleton acceptance on
 2026-09-15 is 642 passing tests under CPython 3.11.16 and uv 0.12.10, with
 schema freshness, lock freshness, Ruff lint, and Ruff formatting passing.
 
-Work packages 1 through 7 establish the governing contract, executable
+Work packages 1 through 8 establish the governing contract, executable
 admission, typed port, closed command grammar, bounded subprocess boundary, and
 offline Git/DVC fixture, real repository/stage inspection and exact DVC
 planning identities, and bounded file-object restoration and exact-revision
 artifact registration/verification, and synchronous experiment execution with
-shared framework evidence and restart-safe reconciliation:
+shared framework evidence and restart-safe reconciliation, followed by
+exact-attempt scalar metric queries and native/framework comparison:
 
 - concrete read-only DVC port operations now inspect the pinned repository and
   selected stage; file-only materialization and artifact verification are
-  implemented, as is the DVC executor; comparison and retention semantics remain
-  planned;
+  implemented, as are the DVC executor and exact-attempt comparison; retention
+  semantics remain planned;
 - the tiny study fixture now has reviewable Git-owned DVC metadata, a
   DVC-tracked analytic input, and passing, scientific-failure, and
   process-failure stages exercised in disposable repositories;
@@ -84,10 +85,12 @@ shared framework evidence and restart-safe reconciliation:
 - orchestration selects the frozen execution kind without cross-backend fallback
   and shares policy, lifecycle, finalization, validation, and manifests;
 - the executor queries exact experiment revisions using the narrow JSON
-  inventory projection, but not structured metric histories,
-  plot histories, status, or diffs; materialized metric/plot files can now be
-  registered and read back as exact artifacts; and
-- no DVC retention-root mechanism has been selected or tested.
+  inventory projection; selected-revision parameter/scalar metric queries and
+  native diffs now feed immutable framework Comparisons. Sequence measurements
+  use verified artifact bytes rather than omitted DVC report values; broad
+  workspace histories, rendered plot histories, and status remain unavailable;
+- the protected-ref contract is accepted, but its DVC retention-root primitive
+  is not yet implemented or tested.
 
 A globally installed DVC 3.67.1 executable was available while preparing this
 plan. It is useful for read-only contract discovery but is not compatibility
@@ -784,7 +787,7 @@ env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
 
 ### 8. Retrieve metrics and compare two parameterized Runs
 
-- Status: planned
+- Status: complete (2026-09-17)
 
 - Implement version-scoped parsers for the documented JSON forms of
   `dvc exp show` and `dvc exp diff`. Preserve raw output as diagnostic evidence
@@ -814,6 +817,71 @@ env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
 Exit evidence: two parameterized tiny-study Runs can be reloaded and compared
 through the framework, with one exact Comparison record whose inputs resolve to
 the correct Runs, manifests, attempts, DVC revisions, metrics, and limitations.
+
+Implementation evidence (2026-09-17): `DvcEvidenceQueries` implements typed
+exact-attempt retrieval/comparison behind the existing DVC port and a new
+backend-neutral comparison port. The admitted DVC 3.67 projection validates
+required revision, path, key, scalar type/value, and native old/new/difference
+facts against the frozen Run and verified exact-revision ArtifactRefs. Required
+embedded errors fail even on exit zero. Bounded raw diagnostics remain with
+the injected framework log owner and their locators accompany failures. Unknown,
+duplicate, missing, renamed, unsafe, non-finite, trailing, and non-Unicode
+values fail closed. No mutable workspace/name/latest selector is used.
+
+DVC reports omit sequence-valued metrics. The supported flat JSON projection
+validates its scalars without treating that omission as scientific data loss;
+the common validator independently creates Observations and ValidationResults
+from authoritative metric artifact bytes. Nested/dotted metric objects and
+ambiguous parameter flattening remain unsupported. Plots are exact verified
+ArtifactRefs, not parsed renderings or copied backend history.
+
+`RunComparisonApplication` resolves two exact Run/manifest/attempt selections,
+checks specification/output/criterion semantics, requests the native diff,
+re-evaluates shared frozen checks, and publishes one immutable Comparison plus
+two graph-valid successor manifests. It records changed frozen members,
+compatibility/acceptance findings, pointwise observation differences, native
+argv/version/digest/diagnostic provenance, interpretation criteria, and limits.
+Successors preserve every predecessor member without rewriting attempts,
+evidence, or DVC payloads. Saved query facts, time, and deterministic IDs permit
+restart after publication faults; aggregate effects remain partial until the
+operation completes. Completed redelivery performs no new query/publication,
+same-key different selections conflict, and independent operation/key scopes
+receive noncolliding generated record identities.
+
+The focused tests cover strict scalar/diff JSON, exact parameter projection,
+domain numeric categories, changed/unchanged parameters, failed scientific
+acceptance separately from successful processes, incompatible experiment
+revisions, wrong attempt selections, and interruption before/after query,
+manifest checkpoints, and each immutable record publication. Maximum-length
+authored member IDs receive bounded deterministic labels; a secondary journal
+read failure preserves the original publication failure and partial effect.
+Offline DVC
+acceptance executes two framework Runs at step sizes 0.1 and 0.05 with the same
+ExperimentSpec revision and distinct Run/DVC revisions, reloads and validates
+the Comparison and successor graphs, rejects mutable/short aliases, and reports
+missing experiment inventory with diagnostics. Fixture-only baseline
+parameter/lock restoration between executions is explicit test setup, not a
+new reset/checkout service. See the [developer comparison contract](../dvc-artifacts.md).
+
+Validation under CPython 3.11.16, uv 0.12.10, and locked DVC 3.67.1: the
+complete DVC profile passes 920 tests. The final-source focused comparison
+slice passes 67 tests, including the real passing/failing scientific
+comparisons after the identity/error-handler review fixes. The final-source
+base profile passes 878 tests with 42 DVC-only checks skipped. Ruff lint and
+format, schema freshness, offline lock freshness, and `git diff --check` pass.
+MCP, scheduler, and network-service integration tests were not run; those
+capabilities remain outside this work package. Exact validation commands:
+
+```bash
+env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
+  uv run --isolated --locked --group dvc-test pytest -q
+env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
+  uv run --isolated --locked --no-group dvc-test pytest -q
+env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
+  uv run --isolated --locked --group dvc-test \
+  pytest tests/unit/test_dvc_queries.py tests/unit/test_run_comparison.py \
+    tests/integration/test_dvc_comparison.py -q
+```
 
 ### 9. Create and verify the DVC retention-root primitive
 
@@ -1012,7 +1080,7 @@ The final inventory must cover:
   success is not treated as scientific success.
 - [ ] Same-key redelivery cannot create another DVC experiment revision, Run,
   attempt, artifact, validation result, comparison, or manifest.
-- [ ] Two typed parameter selections produce two immutable Runs and two DVC
+- [x] Two typed parameter selections produce two immutable Runs and two DVC
   revisions that compare through one exact framework Comparison record.
 - [ ] The DVC retention primitive creates and reads back one immutable protected
   local ref for the exact authorized evidence closure without push, removal, or

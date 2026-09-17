@@ -5,6 +5,12 @@ from agentic_researcher.ports.artifacts import (
     ArtifactRegistrationPort,
     ArtifactStorePort,
 )
+from agentic_researcher.ports.comparisons import (
+    NativeComparisonEvidence,
+    NativeQueryEvidence,
+    RunComparisonPort,
+    RunMetricEvidence,
+)
 from agentic_researcher.ports.dvc import (
     DvcArtifactIdentity,
     DvcArtifactVerificationRequest,
@@ -82,6 +88,10 @@ from agentic_researcher.ports.repositories import (
 )
 
 __all__ = [
+    "NativeComparisonEvidence",
+    "NativeQueryEvidence",
+    "RunComparisonPort",
+    "RunMetricEvidence",
     "ArtifactRegistrationPort",
     "ArtifactCaptureRequest",
     "ArtifactStorePort",

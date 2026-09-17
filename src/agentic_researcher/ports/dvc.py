@@ -6,7 +6,13 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import BinaryIO, Literal, Protocol, TypeAlias
 
-from agentic_researcher.domain import ArtifactRef, NamedIdentity, QualifiedSHA256
+from agentic_researcher.domain import (
+    ArtifactRef,
+    ExecutionAttempt,
+    NamedIdentity,
+    QualifiedSHA256,
+    Run,
+)
 from agentic_researcher.ports.errors import OperationContext
 from agentic_researcher.ports.paths import AnchoredPath
 
@@ -187,6 +193,8 @@ class DvcMetricRetrievalRequest:
     baseline_oid: str
     revision_oid: str
     metric_paths: tuple[str, ...]
+    run: Run | None = None
+    attempt: ExecutionAttempt | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -209,6 +217,10 @@ class DvcComparisonRequest:
     location: DvcRepositoryLocation
     left_oid: str
     right_oid: str
+    left_run: Run | None = None
+    left_attempt: ExecutionAttempt | None = None
+    right_run: Run | None = None
+    right_attempt: ExecutionAttempt | None = None
 
 
 @dataclass(frozen=True, slots=True)

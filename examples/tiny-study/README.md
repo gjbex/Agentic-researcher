@@ -215,9 +215,31 @@ The tests cover process success versus scientific failed findings and restart
 boundaries from submission through manifest publication. Interrupted submission
 is reconciled, never rerun; unknown outcomes remain LOST without invented exit
 status. Ambiguous/active effects block, and automatic DVC retries are disabled.
-There is no public CLI/MCP, experiment-history/comparison service, protected
-retention root, or promotion orchestration. See the linked DVC contract for
-developer wiring and current limits.
+There is no public CLI/MCP, protected retention root, or promotion orchestration.
+See the linked DVC contract for developer wiring and current limits.
+
+## Exact metrics and framework comparison
+
+WP8 retrieves exact-attempt parameter/scalar metric projections and validates
+the native diff for two separately frozen Runs with step sizes 0.1 and 0.05.
+They retain the same ExperimentSpec revision and have distinct Run and DVC
+revision identities. The shared validator evaluates the authoritative metric
+artifact's sequences; DVC's reports omit those sequences. One immutable
+Comparison and two append-only successor manifests preserve exact observations,
+changed parameters, scientific findings, native provenance, and limitations.
+
+```bash
+env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
+  uv run --isolated --locked --group dvc-test \
+  pytest tests/unit/test_dvc_queries.py tests/unit/test_run_comparison.py \
+    tests/integration/test_dvc_comparison.py -q
+```
+
+The acceptance also proves failed scientific checks independently of command
+success, missing experiment inventory, rejected mutable/short selectors, and
+same-key redelivery. Unit fault injection covers native query checkpoints and
+each immutable publication boundary. This is library/developer wiring, not a
+public command or protected availability guarantee.
 
 Study-synthesis orchestration is not part of the local walking skeleton. When
 that later workflow is implemented, optional `synthesis.toml` and

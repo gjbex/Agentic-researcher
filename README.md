@@ -58,8 +58,11 @@ now supports library-level [file materialization and exact artifact
 verification](docs/dvc-artifacts.md), alongside repository inspection and Run
 planning. It also supports one synchronous DVC-stage Run through the shared
 application evidence path, with exact experiment-revision identity and
-restart-safe reconciliation. Metric history/comparison and retention remain
-deferred; there is no public CLI or MCP transport.
+restart-safe reconciliation. Exact-attempt scalar metric queries and native
+parameter/metric comparisons now feed immutable framework Comparisons and
+successor evidence manifests. Scientific sequences remain artifact-owned and
+are evaluated by the shared validator. Retention remains deferred; there is no
+public CLI or MCP transport.
 
 ## Source boundaries
 

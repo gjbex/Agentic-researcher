@@ -26,6 +26,7 @@ from agentic_researcher.adapters.dvc.commands import (
     DvcOutputContract,
     DvcParameterOverride,
 )
+from agentic_researcher.adapters.dvc.comparison import DvcEvidenceQueries
 from agentic_researcher.adapters.dvc.executor import DvcProcessExecutor
 from agentic_researcher.adapters.dvc.materialization import DvcInputMaterializer
 from agentic_researcher.adapters.dvc.output import (
@@ -65,6 +66,7 @@ __all__ = [
     "DvcArtifactStore",
     "DvcAttemptArtifactStore",
     "DvcProcessExecutor",
+    "DvcEvidenceQueries",
     "DvcInputMaterializer",
     "DvcCapabilitySpec",
     "DvcCapabilityReport",

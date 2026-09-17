@@ -1,9 +1,10 @@
 # DVC execution, file materialization, and artifacts
 
-Implementation milestone 2, work packages 6 and 7 provide library-level
+Implementation milestone 2, work packages 6 through 8 provide library-level
 file-object restoration, exact artifact verification, and synchronous
-DVC-stage Run execution/recovery. There is no public CLI, MCP transport,
-metric-history/comparison service, retention root, or promotion service yet.
+DVC-stage Run execution/recovery, exact-attempt metrics, and framework
+comparison. There is no public CLI, MCP transport, retention root, or promotion
+service yet.
 
 ## Execute and recover one Run
 
@@ -71,8 +72,7 @@ The runner bounds and separates logs, terminates/kills the private process
 group on timeout/cancellation, and reaps its control child. DVC and stage
 children are not filesystem-sandboxed, and CPU/memory/GPU limits are unavailable.
 Exact revisions/cache bytes are available evidence, not a retention or
-promotion guarantee. Metrics/history/diffs remain work package 8 and protected
-retention roots remain work package 9.
+promotion guarantee. Protected retention roots remain work package 9.
 
 Run the offline execution/recovery acceptance with:
 
@@ -81,6 +81,77 @@ env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
   uv run --isolated --locked --group dvc-test \
   pytest tests/unit/test_dvc_executor.py tests/integration/test_dvc_execution.py -q
 ```
+
+## Retrieve exact metrics and compare Runs
+
+`DvcEvidenceQueries` implements the existing DVC metric-retrieval/comparison
+operations and the backend-neutral `RunComparisonPort`. Inject the anchored
+resolver, admitted executable/report, bounded runner, exact DVC artifact stores,
+and framework-owned diagnostic log factory. Requests require a frozen Run and
+its finalized successful attempt, not just an unverified revision string.
+The full namespaced attempt revision and frozen baseline determine selectors;
+HEAD, display names, short aliases, and `latest` are not accepted substitutes.
+
+The version-scoped DVC 3.67 projection cross-checks the selected revision's
+mapped parameter files/keys against the frozen Run, and its required metric
+paths/scalar members against verified exact artifact bytes. Other declared
+pipeline metrics can be unavailable without invalidating an unselected stage;
+unknown paths, required embedded errors, missing/renamed keys, contradictory
+values, duplicate JSON members, non-finite/unsafe numbers, trailing data, and
+non-Unicode scalar strings fail explicitly. Diagnostic stdout/stderr are retained
+by the injected log owner and their locators accompany failures.
+
+The first projection supports flat JSON metric objects with scalars and
+nonempty numeric sequences, plus explicitly mapped scalar parameter members.
+Nested/dotted metric objects and ambiguous parameter flattening are unavailable.
+DVC's `exp show` and `exp diff` omit sequence-valued metrics: their scalar
+projection is supporting provenance, not the complete scientific measurement.
+The shared validation engine reads verified authoritative artifacts to create
+sequence Observations and ValidationResults, using the frozen checks and their
+declared tolerances. Plots remain verified exact ArtifactRefs, not parsed images
+or a copied DVC plot history.
+
+`RunComparisonApplication.compare_runs(left, right, context=...)` takes two
+`ComparisonSelection(run, manifest, attempt)` values containing exact RecordRefs.
+Inject the existing immutable record/idempotency repositories, validator, and
+query port. Use an `OperationContext` with operation `run.compare`, an explicit
+idempotency key, and reconciliation operation `run.compare`. It resolves and
+validates both evidence graphs, requires identical scientific specification,
+output, and check semantics, and requests one closed native
+`dvc exp diff --json --all --param-deps <left_oid> <right_oid>` comparison.
+Every returned old/new scalar and numeric difference must match its exact
+selected revision; unknown, absent, or renamed paths/keys are not inferred.
+
+The immutable Comparison names its input Runs/manifests, changed frozen
+parameters/inputs/seeds, compatibility and scientific-acceptance findings,
+pointwise Observation differences, interpretation criteria, and limitations.
+Native argv, projection version/digest, and diagnostic locators are recorded
+in its native-query finding. Sequence positions must align; no unit conversion,
+uncertainty model, statistical significance, or plot-rendering comparison is
+inferred. Process success remains distinct from passing scientific checks.
+
+Each input gets a successor manifest containing the new Comparison,
+Observations, and ValidationResults while preserving every predecessor member.
+Attempts, earlier records, and DVC payloads are not rewritten or copied. A
+same-key different selection conflicts; restart redelivery uses stable IDs,
+saved timestamps, and saved native provenance to finish interrupted immutable
+publication. Independent operation/key scopes receive separate generated record
+identities. Completed redelivery returns the same records without new queries.
+These evidence/availability facts are not protected retention roots or promotion.
+
+Run the disposable comparison acceptance with:
+
+```bash
+env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
+  uv run --isolated --locked --group dvc-test \
+  pytest tests/unit/test_dvc_queries.py tests/unit/test_run_comparison.py \
+    tests/integration/test_dvc_comparison.py -q
+```
+
+See `tests/integration/test_dvc_comparison.py` for complete wiring. Its two
+framework executions use step sizes 0.1 and 0.05 with one ExperimentSpec
+revision. Test-only restoration of baseline parameter/lock bytes between
+executions is explicit fixture setup, not a framework workspace-reset service.
 
 ## Input restoration
 

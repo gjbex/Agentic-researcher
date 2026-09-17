@@ -9,6 +9,11 @@ from agentic_researcher.application.artifacts import (
     FinalizedArtifact,
     FinalizedAttemptResult,
 )
+from agentic_researcher.application.comparisons import (
+    ComparisonResult,
+    ComparisonSelection,
+    RunComparisonApplication,
+)
 from agentic_researcher.application.configuration import (
     ConfigurationIssue,
     ConfigurationLoader,
@@ -47,6 +52,9 @@ __all__ = [
     "AttemptWorkArea",
     "AttemptWorkspaceManager",
     "ConfigurationIssue",
+    "ComparisonResult",
+    "ComparisonSelection",
+    "RunComparisonApplication",
     "ConfigurationLoader",
     "FrameworkFailure",
     "FinalizedArtifact",
