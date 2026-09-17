@@ -815,6 +815,32 @@
       "additionalProperties": false,
       "description": "Values supplied to a parameterized DVC-stage execution.",
       "properties": {
+        "key": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Key"
+        },
+        "parameter_file": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parameter File"
+        },
         "parameter_id": {
           "maxLength": 63,
           "minLength": 1,

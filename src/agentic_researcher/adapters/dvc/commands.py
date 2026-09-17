@@ -6,6 +6,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Literal, TypeAlias
 
+from agentic_researcher.adapters.dvc.parameters import parse_stage_target
+
 DvcOutputContract: TypeAlias = Literal[
     "dvc-version-line-v1",
     "dvc-bounded-text-v1",
@@ -320,6 +322,7 @@ class DvcCommandFactory:
         parameters: tuple[DvcParameterOverride, ...],
         target: str,
     ) -> DvcCommand:
+        parse_stage_target(target)
         arguments = ["exp", "run", "--name", _name(attempt_name, label="attempt")]
         arguments.append("--no-hydra")
         for parameter in parameters:

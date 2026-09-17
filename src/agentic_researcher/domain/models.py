@@ -419,9 +419,17 @@ class ParameterOverride(_SpecModel):
 
     parameter_id: HumanSlug
     values: tuple[ParameterValue, ...] = Field(min_length=1)
+    parameter_file: NonEmptyString | None = None
+    key: NonEmptyString | None = None
 
     @model_validator(mode="after")
     def require_unique_values(self) -> Self:
+        if (self.parameter_file is None) != (self.key is None):
+            raise ValueError("a DVC parameter mapping requires both file and key")
+        if self.parameter_file is not None:
+            _require_portable_project_path(self.parameter_file)
+            if self.parameter_file == ".":
+                raise ValueError("a DVC parameter file cannot be a directory")
         typed_values = tuple(
             (_parameter_category(value), value) for value in self.values
         )
@@ -700,6 +708,7 @@ class ProjectSpec(_SpecModel):
     adapters: tuple[AdapterSpec, ...] = Field(min_length=1)
     executors: tuple[ExecutorPolicy, ...] = Field(min_length=1)
     default_executor_id: HumanSlug
+    allow_dirty_dvc_execution: StrictBool = False
     storage: StoragePolicy
     resources: ProjectResourcePolicy
     approvals: ApprovalPolicy
@@ -2204,6 +2213,14 @@ def _validate_run_execution(
         "run-plan execution overrides", selected_overrides, allowed_overrides
     )
     for identifier, selected in selected_overrides.items():
+        declared = allowed_overrides[identifier]
+        if (selected.parameter_file, selected.key) != (
+            declared.parameter_file,
+            declared.key,
+        ):
+            raise ValueError(
+                "run-plan DVC parameter mapping differs from ExperimentSpec"
+            )
         if len(selected.values) != 1:
             raise ValueError(
                 f"run-plan execution override {identifier!r} must select one value"

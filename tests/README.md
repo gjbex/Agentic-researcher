@@ -13,8 +13,9 @@ test copies the Project, runs only inside that disposable copy, reloads exact
 records after reconstructing the application boundary, and requires no DVC or
 network. The offline DVC fixture integration test also exists: it creates a
 fresh Git/DVC repository, cache, and local remote for each test and never runs
-DVC against the source checkout. Concrete repository-adapter integration and
-DVC end-to-end application tests remain planned.
+DVC against the source checkout. Repository-adapter planning tests also freeze
+real DVC-backed Runs and reject changed bindings before mutation. DVC end-to-end
+execution and evidence tests remain planned.
 
 Run the local tiny-study acceptance slice with:
 
@@ -36,7 +37,9 @@ This zero-based implementation milestone corresponds to roadmap Milestone 3,
 "DVC adapter." Work package 1 established the governing contract, work package
 2 added lock-backed executable admission, and work package 3 added typed ports
 and the bounded command boundary. Work package 4 added the offline Git/DVC
-fixture and disposable local-remote builder. Accepted ADR text or a globally
+fixture and disposable local-remote builder. Work package 5 adds actual
+repository/stage inspection, typed scalar mappings, exact planning identities,
+and frozen-Run revalidation. Accepted ADR text or a globally
 installed DVC executable alone is not implementation evidence. A destination
 is `existing` when its named tests pass, `partial` when only an earlier
 package's portion exists, and `planned` when all named destinations remain
@@ -50,10 +53,10 @@ reserved.
 | Every required operation is capability-probed through the accepted JSON or bounded-text surface | ADR 0003, ADR 0007, ADR 0008 | `unit/test_dvc_admission.py`, `contract/test_dvc_commands.py` | existing |
 | DVC commands are adapter-built argument tuples with no shell, ambient fallback, or caller flags | ADR 0003, ADR 0006, ADR 0008 | `contract/test_dvc_commands.py`, `unit/test_package_layout.py` | existing |
 | Queue, sweep, multi-target, recursive, pipeline, network, and destructive operations are unreachable | ADR 0003, ADR 0005, PLAN roadmap Milestone 3 | `contract/test_dvc_commands.py` | partial |
-| One named or qualified concrete stage resolves without copying or rewriting its pipeline definition | ADR 0003, ADR 0006 | `contract/test_dvc_stage_binding.py`, `integration/test_dvc_repository.py` | planned |
-| Every typed scalar override maps once to the selected stage's bounded parameter-dependency projection | ADR 0003, ADR 0009 | `contract/test_dvc_stage_binding.py` | planned |
-| Git/DVC root, baseline, dirty projection, pipeline, lock, parameter, tool, and input identities freeze exactly | ADR 0003, ADR 0004, ADR 0006, ADR 0008 | `contract/test_dvc_repository_state.py`, `unit/test_configuration_resolution.py` | planned |
-| Clean and explicitly recorded dirty states are admitted while unrecorded or post-freeze drift is rejected | ADR 0003, ADR 0007, ADR 0008 | `contract/test_dvc_repository_state.py`, `integration/test_dvc_repository.py` | planned |
+| One named or qualified concrete stage resolves without copying or rewriting its pipeline definition | ADR 0003, ADR 0006 | `contract/test_dvc_stage_binding.py`, `integration/test_dvc_repository.py` | existing |
+| Every typed scalar override maps once to the selected stage's bounded parameter-dependency projection | ADR 0003, ADR 0009 | `unit/test_dvc_parameters.py`, `contract/test_dvc_stage_binding.py`, `integration/test_dvc_repository.py` | existing |
+| Git/DVC root, baseline, dirty projection, pipeline, lock, parameter, tool, and input identities freeze exactly | ADR 0003, ADR 0004, ADR 0006, ADR 0008 | `contract/test_dvc_repository_state.py`, `unit/test_configuration_resolution.py`, `integration/test_dvc_repository.py` | existing |
+| Clean and explicitly recorded dirty states are admitted while unrecorded or post-freeze drift is rejected | ADR 0003, ADR 0007, ADR 0008 | `contract/test_dvc_repository_state.py`, `integration/test_dvc_repository.py` | existing |
 | Input materialization works from cache and a bound local test remote in a clean temporary checkout | ADR 0002, ADR 0006, ADR 0008 | `contract/test_dvc_artifacts.py`, `integration/test_dvc_materialization.py`, `e2e/test_tiny_study_dvc.py` | planned |
 | Materialized and produced artifacts retain one owner and pass independent exact-byte verification | ADR 0002, ADR 0004, ADR 0005 | `contract/test_dvc_artifacts.py`, `integration/test_dvc_materialization.py` | planned |
 | The tiny study runs through exactly one synchronous named `dvc exp run` invocation | ADR 0001, ADR 0003, ADR 0008 | `contract/test_dvc_executor.py`, `integration/test_dvc_execution.py`, `e2e/test_tiny_study_dvc.py` | planned |

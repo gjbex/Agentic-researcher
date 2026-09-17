@@ -129,6 +129,58 @@ configuration, and remote under pytest's temporary directory. No network
 remote is configured or contacted, and the source checkout is never used as a
 DVC working repository.
 
+## DVC planning and frozen identities
+
+The DVC Experiments now declare their parameter mapping explicitly:
+
+```toml
+[[execution.parameter_overrides]]
+parameter_id = "step-size"
+parameter_file = "params.toml"
+key = "simulation.step_size"
+values = [0.1, 0.05, 0.025, 0.0125, 0.00625]
+```
+
+`parameter_file` is relative to the selected pipeline's directory. A qualified
+target such as `nested/dvc.yaml:simulate` produces a cwd-relative override
+operand such as `nested/params.toml:simulation.step_size=0.1`. The adapter
+accepts one concrete stage and one scalar for each frozen mapping; callers
+cannot supply raw override expressions.
+
+`DvcPlanningIdentityResolver`, injected into `RunConfigurationService`, inspects
+the admitted executable and the actual Git/DVC repository before planning. Its
+explicit `DvcPlanningInput` binding connects `analytic-reference` to
+`data/analytic-reference.json` and its Git-owned `.dvc` pointer. The Study's
+dataset definition remains distinct from the captured payload SHA-256. The Run
+also pins the baseline, dirty projection, pipeline, lock availability and
+bytes, parameter files, config, toolchain, and stage-binding projection.
+
+The Project's `allow_dirty_dvc_execution` defaults to false. Dirty planning
+requires both that portable policy field set to true and the resolver's
+explicit `record_dirty=True`. Freeze rechecks identities; `verify_run` checks
+the frozen contract again before submission and returns adapter-encoded scalar
+overrides or a typed stale-state failure. An injected local identity resolver
+continues to handle `argv` Experiments explicitly.
+
+The read-only YAML projection uses the declared PyYAML runtime dependency and
+rejects ambiguous YAML features. Stage-specific `wdir`, expanded stages,
+collection parameters, interpolation expressions, and strings containing NUL,
+CR, or LF are unsupported. DVC itself remains an optional test dependency.
+
+Run the repository-planning acceptance slice with:
+
+```bash
+env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
+  uv run --isolated --locked --group dvc-test \
+  pytest tests/integration/test_dvc_repository.py -q
+```
+
+These tests freeze a real DVC-backed Run, verify dirty-state admission and
+post-freeze drift rejection, resolve nested pipelines, and check scalar types
+through a disposable CLI experiment probe. Framework DVC input materialization,
+artifact verification, execution orchestration, and experiment evidence remain
+later work packages.
+
 Study-synthesis orchestration is not part of the local walking skeleton. When
 that later workflow is implemented, optional `synthesis.toml` and
 `synthesis.md` files beside `study.toml` will be editable Git-owned drafts.

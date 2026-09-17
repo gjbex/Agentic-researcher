@@ -1,6 +1,6 @@
 schema_version = 1
 id = "mesh-convergence"
-revision = 1
+revision = 2
 study_id = "finite-difference-convergence"
 description = "Measure centered-difference errors as the step size decreases"
 hypothesis = "The absolute derivative error decreases at second order before roundoff dominates"
@@ -67,6 +67,8 @@ environment = []
 
 [[execution.parameter_overrides]]
 parameter_id = "step-size"
+parameter_file = "params.toml"
+key = "simulation.step_size"
 values = [0.1, 0.05, 0.025, 0.0125, 0.00625]
 
 [resources]

@@ -213,7 +213,7 @@ def test_study_membership_rejects_wrong_parent(
 def test_study_membership_rejects_unplanned_revision(
     experiment_data: dict[str, object], study: StudySpec
 ) -> None:
-    experiment_data["revision"] = 2
+    experiment_data["revision"] += 1
     experiment = ExperimentSpec.model_validate(experiment_data)
 
     with pytest.raises(ValueError, match="does not match planned revision"):

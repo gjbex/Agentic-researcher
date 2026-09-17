@@ -1,0 +1,144 @@
+"""Bounded, read-only Git plumbing for repository admission."""
+
+from __future__ import annotations
+
+import os
+import selectors
+import shutil
+import subprocess
+import time
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Literal
+
+from agentic_researcher.domain import raw_octets_digest
+from agentic_researcher.ports.errors import OperationContext, framework_failure
+
+_COMMANDS = {
+    "root": ("rev-parse", "--show-toplevel"),
+    "baseline": ("rev-parse", "--verify", "HEAD^{commit}"),
+    "object-format": ("rev-parse", "--show-object-format"),
+    "dirty": ("status", "--porcelain=v2", "-z", "--untracked-files=all"),
+    "tracked": ("ls-files", "-z"),
+}
+GitInspection = Literal["root", "baseline", "object-format", "dirty", "tracked"]
+_MAX_BYTES = 8_388_608
+
+
+class GitInspectionRunner:
+    """Execute only the closed read-only commands needed by WP5."""
+
+    def __init__(self, *, operational_environment: Mapping[str, str] | None = None):
+        executable = shutil.which("git", path=os.defpath)
+        if executable is None:
+            self.executable = None
+            self.digest = None
+        else:
+            self.executable = Path(executable).resolve()
+            self.digest = raw_octets_digest(self.executable.read_bytes())
+        self._environment = {
+            name: value
+            for name, value in (operational_environment or {}).items()
+            if name in {"XDG_CONFIG_HOME", "XDG_CACHE_HOME"}
+        }
+        self._environment.update(
+            PATH=os.defpath,
+            LANG="C.UTF-8",
+            LC_ALL="C.UTF-8",
+            GIT_CONFIG_GLOBAL=os.devnull,
+            GIT_CONFIG_SYSTEM=os.devnull,
+            GIT_TERMINAL_PROMPT="0",
+        )
+
+    def run(
+        self, operation: GitInspection, *, cwd: Path, context: OperationContext
+    ) -> bytes:
+        """Capture bounded plumbing output, terminating and reaping on failure."""
+        if operation not in _COMMANDS:
+            raise ValueError("unknown Git inspection operation")
+        if self.executable is None:
+            raise self._failure(
+                "capability.unavailable", "Git is unavailable.", context
+            )
+        try:
+            observed = raw_octets_digest(self.executable.read_bytes())
+        except OSError as error:
+            raise self._failure(
+                "capability.unavailable",
+                "The pinned Git executable is unavailable.",
+                context,
+            ) from error
+        if observed != self.digest:
+            raise self._failure(
+                "reference.stale", "The Git executable changed.", context
+            )
+        argv = (str(self.executable), "--no-optional-locks", *_COMMANDS[operation])
+        try:
+            process = subprocess.Popen(
+                argv,
+                cwd=cwd,
+                env=self._environment,
+                shell=False,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                close_fds=True,
+                start_new_session=True,
+            )
+        except OSError as error:
+            raise self._failure(
+                "capability.unavailable", "Git could not launch.", context
+            ) from error
+        output = bytearray()
+        diagnostics = bytearray()
+        deadline = time.monotonic() + 10.0
+        try:
+            with selectors.DefaultSelector() as selector:
+                selector.register(process.stdout, selectors.EVENT_READ, output)
+                selector.register(process.stderr, selectors.EVENT_READ, diagnostics)
+                while selector.get_map():
+                    if time.monotonic() >= deadline:
+                        raise self._failure(
+                            "execution.timeout", "Git inspection timed out.", context
+                        )
+                    for key, _events in selector.select(timeout=0.02):
+                        chunk = os.read(key.fileobj.fileno(), 65_536)
+                        if not chunk:
+                            selector.unregister(key.fileobj)
+                            continue
+                        if len(key.data) + len(chunk) > _MAX_BYTES:
+                            raise self._failure(
+                                "capability.unsupported",
+                                "Git output exceeds its bound.",
+                                context,
+                            )
+                        key.data.extend(chunk)
+            try:
+                status = process.wait(timeout=max(0.001, deadline - time.monotonic()))
+            except subprocess.TimeoutExpired as error:
+                raise self._failure(
+                    "execution.timeout", "Git inspection timed out.", context
+                ) from error
+            if status != 0:
+                raise self._failure(
+                    "reference.not-found",
+                    "The Git repository or baseline is unavailable.",
+                    context,
+                )
+            return bytes(output)
+        finally:
+            if process.poll() is None:
+                process.terminate()
+                try:
+                    process.wait(timeout=1.0)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
+            process.stdout.close()
+            process.stderr.close()
+
+    @staticmethod
+    def _failure(code, message: str, context: OperationContext):
+        return framework_failure(
+            code, message, context=context, retry="after-change", effect="none"
+        )

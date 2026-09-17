@@ -32,6 +32,12 @@ from agentic_researcher.adapters.dvc.output import (
     decode_json_object,
     decode_version_line,
 )
+from agentic_researcher.adapters.dvc.planning import (
+    DvcPlanningIdentityResolver,
+    DvcPlanningInput,
+    bind_parameter_overrides,
+)
+from agentic_researcher.adapters.dvc.repository import DvcRepositoryInspector
 from agentic_researcher.adapters.dvc.runner import (
     DvcBoundaryErrorCode,
     DvcCommandResult,
@@ -68,6 +74,9 @@ __all__ = [
     "DvcOutputContract",
     "DvcOutputError",
     "DvcParameterOverride",
+    "DvcPlanningIdentityResolver",
+    "DvcPlanningInput",
+    "DvcRepositoryInspector",
     "DvcProcessHandle",
     "DvcProcessLauncher",
     "DvcVersion",
@@ -75,6 +84,7 @@ __all__ = [
     "REQUIRED_DVC_CAPABILITIES",
     "SubprocessDvcLauncher",
     "assess_dvc_version",
+    "bind_parameter_overrides",
     "decode_bounded_text",
     "decode_json_object",
     "decode_version_line",

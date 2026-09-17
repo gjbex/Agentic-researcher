@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import json
-import shutil
-from pathlib import Path
 
 import pytest
 
@@ -12,21 +10,9 @@ from tests.dvc_fixture import (
     ANALYTIC_REFERENCE_MD5,
     ANALYTIC_REFERENCE_SHA256,
     DvcFixtureRepository,
-    build_dvc_fixture,
     md5,
     sha256,
 )
-
-
-@pytest.fixture
-def dvc_repository(tmp_path: Path) -> DvcFixtureRepository:
-    executable = shutil.which("dvc")
-    if executable is None:
-        pytest.skip("the optional dvc-test dependency group is not installed")
-    version = _run_version(Path(executable))
-    if version != "3.67.1":
-        pytest.skip(f"the fixture requires DVC 3.67.1, found {version!r}")
-    return build_dvc_fixture(tmp_path, Path(executable).resolve())
 
 
 def test_materializes_exact_input_from_disposable_local_remote(
@@ -87,16 +73,3 @@ def test_process_failure_is_a_distinct_expected_fixture_effect(
     assert b"controlled process failure before output creation" in diagnostics
     assert not (dvc_repository.root / "results" / "process-failure.json").exists()
     dvc_repository.assert_git_clean()
-
-
-def _run_version(executable: Path) -> str:
-    import subprocess
-
-    completed = subprocess.run(
-        (str(executable), "--version"),
-        check=True,
-        shell=False,
-        stdin=subprocess.DEVNULL,
-        capture_output=True,
-    )
-    return completed.stdout.decode("utf-8").strip()

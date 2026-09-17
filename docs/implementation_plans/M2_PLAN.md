@@ -65,18 +65,19 @@ The verified repository baseline after local-walking-skeleton acceptance on
 2026-09-15 is 642 passing tests under CPython 3.11.16 and uv 0.12.10, with
 schema freshness, lock freshness, Ruff lint, and Ruff formatting passing.
 
-Work packages 1 through 4 establish the governing contract, executable
+Work packages 1 through 5 establish the governing contract, executable
 admission, typed port, closed command grammar, bounded subprocess boundary, and
-offline Git/DVC fixture. The DVC repository adapter and experiment capability
-itself is not implemented:
+offline Git/DVC fixture, plus real repository/stage inspection and exact DVC
+planning identities. The DVC experiment capability itself is not implemented:
 
-- no concrete DVC port implementation yet performs repository, stage,
-  materialization, experiment, comparison, artifact, or retention semantics;
+- concrete read-only DVC port operations now inspect the pinned repository and
+  selected stage; materialization, experiment, comparison, artifact, and
+  retention semantics remain planned;
 - the tiny study fixture now has reviewable Git-owned DVC metadata, a
   DVC-tracked analytic input, and passing, scientific-failure, and
   process-failure stages exercised in disposable repositories;
-- the configuration resolver does not inspect a real DVC stage or prove its
-  parameter dependencies before freezing;
+- the injected DVC planning resolver independently checks a real concrete
+  stage and its bounded parameter dependencies before freezing;
 - the current orchestration service is local-executor-specific;
 - no adapter retrieves experiment revisions, metrics, plots, status, or diffs;
   and
@@ -481,7 +482,7 @@ metric-history retrieval, or framework evidence integration.
 
 ### 5. Inspect repository, stage, parameters, and frozen identities
 
-- Status: planned
+- Status: complete (2026-09-17)
 
 - Inspect and pin the Git root, DVC root, baseline Git revision, recorded dirty
   state, `.dvc/config` identity where relevant, selected executable, and
@@ -516,6 +517,58 @@ metric-history retrieval, or framework evidence integration.
 Exit evidence: one DVC-backed Run freezes with exact pipeline, parameter,
 toolchain, repository, and input identities, and any relevant change produces a
 new Run or a typed stale/conflict error before mutation.
+
+Implementation evidence (2026-09-17): `DvcRepositoryInspector` implements the
+read-only repository-snapshot and stage-binding port operations;
+`DvcPlanningIdentityResolver` integrates them with `RunConfigurationService`
+and supplies `verify_run` for the later executor's pre-submission check. Git
+plumbing uses a closed, bounded, shell-free read-only boundary. Inspection
+cross-checks pinned Project/Git/DVC roots, re-reads the admitted DVC version,
+captures full baseline and `git-dirty-tree-v1`, and pins config, pipeline,
+lock presence/bytes, parameter files, explicit input bindings, payload SHA-256,
+and pointer metadata. Exact toolchain and capability identities enter the Run.
+
+The portable declarations now retain explicit `parameter_file` and `key` fields
+on DVC overrides; omission remains representable for declarative domain
+fixtures, while actual DVC planning rejects it. The two DVC Experiment fixture
+revisions and their Study plan were advanced together. Project policy exposes
+`allow_dirty_dvc_execution = false` by default; recording a dirty baseline also
+requires the resolver's explicit `record_dirty=True`. Local identity resolution
+remains an explicit injected path. The application validates selected scalar
+values through an optional backend-neutral planning protocol.
+
+PyYAML is a declared, locked runtime dependency for the bounded read-only
+projection; no DVC Python API is imported. The projection rejects aliases,
+anchors, tags, duplicate/merge keys, multiple documents, expanded stages,
+stage-specific `wdir`, collection values, and ambiguous mappings. Scalar strings
+use DVC's documented
+[basic override quoting](https://hydra.cc/docs/advanced/override_grammar/basic/#quoted-values)
+rather than JSON escaping;
+process-control, interpolation, and missing-value expressions are unsupported.
+Qualified pipeline mappings become cwd-relative CLI file operands.
+
+The 96 focused unit/contract checks cover target grammar, YAML bounds and
+shapes, scalar encoding, mapping order/conflicts, portable dirty states,
+renames, symlink targets, deleted paths, version drift, planning/freeze checks,
+and local resolver dispatch. Offline DVC 3.67.1 integration tests freeze an
+actual Run, reject pipeline/parameter/input/pointer/lock/config drift, admit
+explicitly authorized dirty baselines, resolve nested stages and working
+directories, and verify all four scalar types through a disposable experiment
+probe. Input materialization, DVC object integrity, executor orchestration,
+experiment-revision discovery, and framework evidence remain packages 6 onward.
+
+Completion validation: the full isolated locked DVC profile passes all 751
+tests; the isolated base profile passes 737 tests with 14 DVC-only checks
+skipped. Ruff lint/format, schema freshness, offline lock freshness, and
+`git diff --check` pass. MCP, scheduler, and network-service integration tests
+were not run. Exact suite commands:
+
+```bash
+env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
+  uv run --isolated --locked --group dvc-test pytest -q
+env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
+  uv run --isolated --locked --no-group dvc-test pytest -q
+```
 
 ### 6. Implement input materialization and DVC artifact verification
 

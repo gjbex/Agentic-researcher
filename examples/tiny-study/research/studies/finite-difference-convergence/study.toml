@@ -1,6 +1,6 @@
 schema_version = 1
 id = "finite-difference-convergence"
-revision = 2
+revision = 3
 project_id = "tiny-study"
 title = "Finite-difference convergence and validation discrimination"
 owners = ["Agentic Researcher maintainers"]
@@ -55,13 +55,13 @@ definition = "The base-two logarithm of successive absolute-error ratios"
 
 [[planned_experiments]]
 id = "mesh-convergence"
-revision = 1
+revision = 2
 description = "Measure errors and observed orders over decreasing step sizes"
 depends_on = []
 
 [[planned_experiments]]
 id = "failing-validation"
-revision = 1
+revision = 2
 description = "Feed an inconsistent error sequence through the same validation criteria"
 depends_on = ["mesh-convergence"]
 

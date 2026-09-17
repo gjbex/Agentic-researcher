@@ -498,6 +498,11 @@
       "title": "Adapters",
       "type": "array"
     },
+    "allow_dirty_dvc_execution": {
+      "default": false,
+      "title": "Allow Dirty Dvc Execution",
+      "type": "boolean"
+    },
     "approvals": {
       "$ref": "#/$defs/ApprovalPolicy"
     },

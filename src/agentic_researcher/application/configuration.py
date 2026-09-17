@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Generic, Literal, Protocol, TypeVar
+from typing import Generic, Literal, Protocol, TypeVar, runtime_checkable
 
 from pydantic import BaseModel, ValidationError
 
@@ -157,6 +157,15 @@ class PlanningIdentityResolver(Protocol):
     """Capture mutable input, code, environment, and capability identities."""
 
     def capture(self, context: PlanningContext) -> PlanningIdentitySnapshot: ...
+
+
+@runtime_checkable
+class PlanningExecutionValidator(Protocol):
+    """Optional backend validation of the resolved concrete execution values."""
+
+    def validate_execution(
+        self, context: PlanningContext, execution: ArgvExecution | DvcStageExecution
+    ) -> None: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -406,6 +415,19 @@ class RunConfigurationService:
             experiment_ref,
         )
         execution = _resolve_execution(experiment, parameters)
+        if isinstance(self._identity_resolver, PlanningExecutionValidator):
+            self._identity_resolver.validate_execution(
+                PlanningContext(
+                    project_root=configuration.anchor.location,
+                    project=project,
+                    study=study,
+                    experiment=experiment,
+                    site_profile=None
+                    if site_configuration is None
+                    else site_configuration.profile.value,
+                ),
+                execution,
+            )
         origins = (
             *_parameter_origins(request, experiment, experiment_ref),
             *(
@@ -471,6 +493,8 @@ def _resolve_execution(
                 ParameterOverride(
                     parameter_id=override.parameter_id,
                     values=(selected[override.parameter_id],),
+                    parameter_file=override.parameter_file,
+                    key=override.key,
                 )
                 for override in execution.parameter_overrides
             )
