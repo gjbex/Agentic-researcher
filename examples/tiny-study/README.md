@@ -3,7 +3,7 @@
 This directory contains the small deterministic study used by contract,
 integration, and end-to-end tests throughout the implementation plan. Its
 standard-library finite-difference program is shared by the local walking
-skeleton and the later DVC adapter fixture.
+skeleton and the DVC adapter fixture.
 
 The fixture follows the portable layout selected by ADR 0009:
 
@@ -113,8 +113,9 @@ producing first-order metrics, preserving the distinction between execution
 success and scientific failure. `simulate-process-failure` exits before an
 output exists, proving a third operational outcome. `dvc.lock` records the
 baseline identities, while the metric and plot declarations make those outputs
-available to later DVC history queries. This work package does not yet retrieve
-that history or implement framework-level DVC validation and comparison.
+available to later DVC history queries. The execution adapter now runs the
+shared framework validation/evidence path; history retrieval and comparison
+remain deferred.
 
 Run the offline fixture acceptance slice with the exact DVC profile:
 
@@ -177,8 +178,8 @@ env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
 
 These tests freeze a real DVC-backed Run, verify dirty-state admission and
 post-freeze drift rejection, resolve nested pipelines, and check scalar types
-through a disposable CLI experiment probe. DVC execution orchestration and
-experiment evidence remain later work packages.
+through a disposable CLI experiment probe. Synchronous DVC execution and
+experiment evidence are now covered by WP7 below.
 
 ## DVC file materialization and artifact verification
 
@@ -192,8 +193,31 @@ from verified cache bytes, independently of the current workspace.
 See [the file-object contract](../../docs/dvc-artifacts.md) for supported shapes,
 idempotency, failure behavior, and the exact focused acceptance command. The
 clean-clone test restores the passing stage's metrics, plot, and analytic input
-using only Git metadata and the disposable filesystem remote. This is not yet
-framework DVC execution, experiment-history retrieval, or promotion.
+using only Git metadata and the disposable filesystem remote. That restoration
+test does not itself execute a framework Run or implement history/promotion.
+
+## Synchronous DVC execution and recovery
+
+WP7 wires `DvcProcessExecutor` into `RunApplication.execute_run` and binds
+`DvcAttemptArtifactStore` to the resulting exact experiment commit. The shared
+finalizer, validator, immutable records, and manifest path are unchanged in
+ownership. The source checkout is never the execution workspace.
+
+Run the disposable execution/recovery acceptance with:
+
+```bash
+env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
+  uv run --isolated --locked --group dvc-test \
+  pytest tests/unit/test_dvc_executor.py tests/integration/test_dvc_execution.py -q
+```
+
+The tests cover process success versus scientific failed findings and restart
+boundaries from submission through manifest publication. Interrupted submission
+is reconciled, never rerun; unknown outcomes remain LOST without invented exit
+status. Ambiguous/active effects block, and automatic DVC retries are disabled.
+There is no public CLI/MCP, experiment-history/comparison service, protected
+retention root, or promotion orchestration. See the linked DVC contract for
+developer wiring and current limits.
 
 Study-synthesis orchestration is not part of the local walking skeleton. When
 that later workflow is implemented, optional `synthesis.toml` and

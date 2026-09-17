@@ -24,6 +24,7 @@ from agentic_researcher.domain import (
     SpecificationMemberRef,
     ValidationResult,
     ValidationTolerance,
+    canonical_bytes,
     raw_octets_digest,
 )
 from agentic_researcher.domain.models import Run, ValidationCheck
@@ -516,15 +517,15 @@ def _condition(check: ValidationCheck) -> str:
     if isinstance(check, ScalarRangeCheck):
         bounds = []
         if check.minimum is not None:
-            bounds.append(f"value >= {check.minimum!r}")
+            bounds.append(f"value >= {_number(check.minimum)}")
         if check.maximum is not None:
-            bounds.append(f"value <= {check.maximum!r}")
+            bounds.append(f"value <= {_number(check.maximum)}")
         return " and ".join(bounds)
     if isinstance(check, NumericalComparisonCheck):
         return (
-            f"abs(value - {check.reference_value!r}) <= "
-            f"{check.absolute_tolerance!r} + {check.relative_tolerance!r} * "
-            f"abs({check.reference_value!r})."
+            f"abs(value - {_number(check.reference_value)}) <= "
+            f"{_number(check.absolute_tolerance)} + {_number(check.relative_tolerance)} * "
+            f"abs({_number(check.reference_value)})."
         )
     if isinstance(check, FiniteValuesCheck):
         return "Every selected numeric value is finite."
@@ -533,8 +534,13 @@ def _condition(check: ValidationCheck) -> str:
     if isinstance(check, MonotonicSequenceCheck):
         return f"Selected values are {check.direction}."
     if isinstance(check, ConvergenceOrderRangeCheck):
-        return f"Every selected order is in [{check.minimum!r}, {check.maximum!r}]."
+        return f"Every selected order is in [{_number(check.minimum)}, {_number(check.maximum)}]."
     raise TypeError(f"unsupported validation check type: {type(check).__name__}")
+
+
+def _number(value: Numeric) -> str:
+    """Canonical numbers keep validation narrative stable after record reload."""
+    return canonical_bytes(value).decode("utf-8")
 
 
 def _process_limitation(attempt: ExecutionAttempt) -> str:

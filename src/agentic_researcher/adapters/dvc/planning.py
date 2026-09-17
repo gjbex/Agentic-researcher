@@ -43,6 +43,7 @@ from agentic_researcher.domain import (
     DvcStageExecution,
     IdentityValue,
     Run,
+    canonical_bytes,
     canonical_digest,
     site_profile_provenance,
     specification_ref,
@@ -149,6 +150,11 @@ class DvcPlanningIdentityResolver:
         return framework_failure(
             code, message, context=self._context, retry="after-change", effect="none"
         )
+
+    @property
+    def input_paths(self) -> tuple[str, ...]:
+        """Explicit payload paths, including DVC-owned files ignored by Git."""
+        return tuple(item.path for item in self._inputs.values())
 
     def capture(self, context: PlanningContext) -> PlanningIdentitySnapshot:
         execution = context.experiment.execution
@@ -518,7 +524,7 @@ class DvcPlanningIdentityResolver:
                 != (expected.parameter_file, expected.key)
                 or len(item.values) != 1
                 or not any(
-                    type(item.values[0]) is type(value) and item.values[0] == value
+                    canonical_bytes(item.values[0]) == canonical_bytes(value)
                     for value in expected.values
                 )
             ):

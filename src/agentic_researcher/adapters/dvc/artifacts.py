@@ -17,7 +17,7 @@ from agentic_researcher.adapters.dvc.parameters import (
     DvcProjectionError,
     parameter_path,
 )
-from agentic_researcher.domain import ArtifactRef, StorageBackendSpec
+from agentic_researcher.domain import ArtifactRef, ExecutionAttempt, StorageBackendSpec
 from agentic_researcher.ports.artifacts import ArtifactCaptureRequest
 from agentic_researcher.ports.dvc import (
     DvcArtifactIdentity,
@@ -306,3 +306,56 @@ class DvcArtifactStore:
         return DvcArtifactVerificationResult(
             request.artifact, observed, True, _evidence()
         )
+
+
+class DvcAttemptArtifactStore(DvcArtifactStore):
+    """Bind output capture to the exact revision recorded on a terminal attempt.
+
+    Wire ``bind_attempt`` into RunRuntime.prepare_artifacts. Reads remain tied
+    to each immutable ArtifactRef locator, including reads after a restart.
+    Attempts without a proven revision retain logs, not speculative outputs.
+    """
+
+    def __init__(self, backend, resolver, *, bindings, git=None):
+        super().__init__(
+            backend, resolver, revision_oid="0" * 40, bindings=bindings, git=git
+        )
+        self._bound_revision = None
+
+    def bind_attempt(self, attempt: ExecutionAttempt) -> tuple[str, ...]:
+        identities = [
+            item for item in attempt.identities if item.id == "dvc-experiment-revision"
+        ]
+        self._bound_revision = None
+        if not identities:
+            return (self.owner_id,)
+        identity = identities[0].identity
+        # The Project namespace is checked again through the authenticated root
+        # when capturing/reading; do not accept an arbitrary identity kind.
+        match = re.fullmatch(
+            r"([0-9a-f-]{36})@git-(sha1|sha256):([0-9a-f]+)", identity.value
+        )
+        if (
+            identity.kind != "dvc-experiment-revision-v1"
+            or match is None
+            or len(match[3]) != {"sha1": 40, "sha256": 64}[match[2]]
+        ):
+            raise ValueError("a namespaced full DVC experiment revision is required")
+        self.revision_oid = self._bound_revision = match[3]
+        self._bound_uid = match[1]
+        return ()
+
+    def capture(self, request, *, context):
+        if self._bound_revision is None:
+            raise _failure(
+                "reference.not-found",
+                "No exact DVC attempt revision is available for output capture.",
+                context,
+            )
+        if self._bound_uid != self._uid(context):
+            raise _failure(
+                "integrity.ambiguous-owner",
+                "Attempt revision belongs to another Project.",
+                context,
+            )
+        return super().capture(request, context=context)

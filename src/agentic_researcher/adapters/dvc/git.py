@@ -21,6 +21,7 @@ _COMMANDS = {
     "object-format": ("rev-parse", "--show-object-format"),
     "dirty": ("status", "--porcelain=v2", "-z", "--untracked-files=all"),
     "tracked": ("ls-files", "-z"),
+    "index-state": ("ls-files", "--stage", "-z"),
     "untracked": ("ls-files", "--others", "--exclude-standard", "-z"),
 }
 GitInspection = Literal[
@@ -29,9 +30,12 @@ GitInspection = Literal[
     "object-format",
     "dirty",
     "tracked",
+    "index-state",
     "untracked",
     "revision-file",
     "revision-type",
+    "revision-paths",
+    "workspace-diff",
 ]
 _MAX_BYTES = 8_388_608
 
@@ -71,7 +75,12 @@ class GitInspectionRunner:
         path: str | None = None,
     ) -> bytes:
         """Capture bounded plumbing output, terminating and reaping on failure."""
-        if operation in {"revision-file", "revision-type"}:
+        if operation in {
+            "revision-file",
+            "revision-type",
+            "revision-paths",
+            "workspace-diff",
+        }:
             from agentic_researcher.adapters.dvc.parameters import parameter_path
 
             if (
@@ -82,8 +91,12 @@ class GitInspectionRunner:
             if operation == "revision-file":
                 parameter_path(path or "")
                 arguments = ("show", f"{revision}:{path}")
-            elif path is None:
+            elif operation == "revision-type" and path is None:
                 arguments = ("cat-file", "-t", revision)
+            elif operation == "revision-paths" and path is None:
+                arguments = ("ls-tree", "-r", "--name-only", "-z", revision)
+            elif operation == "workspace-diff" and path is None:
+                arguments = ("diff", "--name-only", "-z", revision, "--")
             else:
                 raise ValueError("revision-type accepts no file operand")
         elif operation in _COMMANDS and revision is None and path is None:

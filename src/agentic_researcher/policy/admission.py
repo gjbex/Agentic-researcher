@@ -1,4 +1,4 @@
-"""Deterministic admission evidence for one bounded local execution."""
+"""Deterministic admission evidence for one bounded execution."""
 
 from __future__ import annotations
 
@@ -62,10 +62,11 @@ class ProjectPolicyAdmission:
             ),
             None,
         )
+        selected_kind = "dvc" if run.execution.kind == "dvc-stage" else "local"
         executor_ok = bool(
             executor is not None
             and executor.enabled
-            and executor.kind == "local"
+            and executor.kind == selected_kind
             and adapters[executor.adapter_id].enabled
             and "execution" in adapters[executor.adapter_id].capabilities
             and executable_available
@@ -212,9 +213,13 @@ class ProjectPolicyAdmission:
                         "detail": approval_reason,
                     },
                     {
-                        "id": "local-executor",
+                        "id": f"{selected_kind}-executor",
                         "satisfied": executor_ok,
-                        "detail": "The selected enabled adapter and executable binding provide local execution.",
+                        "detail": (
+                            "The selected enabled adapter and executable binding provide local execution."
+                            if selected_kind == "local"
+                            else "The selected enabled DVC adapter and admitted executable provide synchronous stage execution."
+                        ),
                     },
                     {
                         "id": "storage-ownership",

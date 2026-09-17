@@ -34,6 +34,9 @@ from agentic_researcher.application.runs import (
     LocalRunApplication,
     LocalRunResult,
     LocalRunRuntime,
+    RunApplication,
+    RunResult,
+    RunRuntime,
     ValidationSummary,
 )
 
@@ -65,5 +68,8 @@ __all__ = [
     "RunConfigurationService",
     "SiteConfiguration",
     "ValidationSummary",
+    "RunApplication",
+    "RunRuntime",
+    "RunResult",
     "portable_path_parts",
 ]

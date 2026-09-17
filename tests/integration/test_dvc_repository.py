@@ -37,12 +37,14 @@ from tests.contract.test_dvc_commands import _context, _Logs
 from tests.domain_test_values import DOMAIN_TEST_VALUES
 
 
-def prepare_repository(fixture, *, record_dirty=False):
+def prepare_repository(
+    fixture, *, record_dirty=False, experiment_id="mesh-convergence"
+):
     loader = FilesystemConfigurationLoader()
     loaded = loader.load_portable(
         loader.discover_project(fixture.root),
         study_id="finite-difference-convergence",
-        experiment_id="mesh-convergence",
+        experiment_id=experiment_id,
     )
     request = RunRequest(
         schema_version=1,

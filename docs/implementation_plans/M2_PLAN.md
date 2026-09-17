@@ -65,24 +65,26 @@ The verified repository baseline after local-walking-skeleton acceptance on
 2026-09-15 is 642 passing tests under CPython 3.11.16 and uv 0.12.10, with
 schema freshness, lock freshness, Ruff lint, and Ruff formatting passing.
 
-Work packages 1 through 6 establish the governing contract, executable
+Work packages 1 through 7 establish the governing contract, executable
 admission, typed port, closed command grammar, bounded subprocess boundary, and
 offline Git/DVC fixture, real repository/stage inspection and exact DVC
 planning identities, and bounded file-object restoration and exact-revision
-artifact registration/verification. The DVC experiment capability itself is not
-implemented:
+artifact registration/verification, and synchronous experiment execution with
+shared framework evidence and restart-safe reconciliation:
 
 - concrete read-only DVC port operations now inspect the pinned repository and
   selected stage; file-only materialization and artifact verification are
-  implemented, while experiment, comparison, and retention semantics remain
+  implemented, as is the DVC executor; comparison and retention semantics remain
   planned;
 - the tiny study fixture now has reviewable Git-owned DVC metadata, a
   DVC-tracked analytic input, and passing, scientific-failure, and
   process-failure stages exercised in disposable repositories;
 - the injected DVC planning resolver independently checks a real concrete
   stage and its bounded parameter dependencies before freezing;
-- the current orchestration service is local-executor-specific;
-- no adapter queries experiment revisions, structured metric histories,
+- orchestration selects the frozen execution kind without cross-backend fallback
+  and shares policy, lifecycle, finalization, validation, and manifests;
+- the executor queries exact experiment revisions using the narrow JSON
+  inventory projection, but not structured metric histories,
   plot histories, status, or diffs; materialized metric/plot files can now be
   registered and read back as exact artifacts; and
 - no DVC retention-root mechanism has been selected or tested.
@@ -674,7 +676,7 @@ env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
 
 ### 7. Execute and recover DVC-backed Runs
 
-- Status: planned
+- Status: complete (2026-09-17)
 
 Expected modules include a DVC implementation of the existing executor port
 and a backend-neutral orchestration selection above the current local-only
@@ -717,6 +719,68 @@ service.
 Exit evidence: one frozen DVC Run produces one finalized attempt linked to one
 exact DVC experiment revision and one graph-valid manifest; every injected
 boundary is absent or recoverable without speculative re-execution.
+
+Implementation evidence (2026-09-17): `DvcProcessExecutor` implements the common
+executor port for one frozen `dvc-stage` Run, one admitted DVC executable, and
+one enabled DVC executor. The closed command factory constructs exactly one
+synchronous invocation with an attempt-stable name and typed scalar overrides.
+Frozen identities and anchored paths are rechecked before submission. The
+adapter journals submission intent before launch, records the control PID and
+strong process token, and applies bounded timeout/cancellation with private
+process-group termination, child reap, and separate bounded logs. The child is
+not filesystem-sandboxed; CPU/memory/GPU limits remain unavailable.
+
+The narrow DVC 3.67 inventory projection validates the documented JSON array,
+requested baseline, full revision IDs, and selected parameter values. Required
+structured errors fail closed even on CLI exit zero. Before/after inventory
+and Git checks identify one expected new experiment commit; unexpected source,
+input, configuration, index, mode, or baseline drift remains unresolved. Exact
+namespaced revision/baseline identities, invocation, version/capabilities,
+environment identity, timestamps, exit status, and runtime context are retained.
+Execution versus cache restoration is explicitly unavailable, not inferred
+from terminal prose. This identity projection is not the metric/history/diff
+service planned in package 8.
+
+`RunApplication` and `RunRuntime` select the executor without cross-backend
+fallback and reuse shared policy, lifecycle, finalization, validation, and
+manifest publication. Existing local API aliases and journal namespaces are
+preserved. `DvcAttemptArtifactStore.bind_attempt` selects the observed commit
+for the common finalizer and validator, never HEAD or the baseline. Without a
+proven revision, unsuccessful attempts preserve logs rather than speculative
+DVC outputs. Recovery reloads the persisted frozen Run instead of replanning
+against modified parameter/lock files, queries structured inventory, and never
+resubmits a recorded DVC effect. A live process or ambiguous inventory blocks;
+missing command outcome, or command success without an exact revision, is LOST
+rather than an invented successful exit. Another DVC invocation requires a
+new explicitly planned request rather than an automatic retry.
+
+The 38 executor unit checks cover malformed/ambiguous inventory, frozen-input
+and post-submission drift, distinct failure/timeout/cancellation/lost outcomes,
+live-process reconciliation, and before/after adapter checkpoints. Real
+subprocess checks prove control/child cleanup and pipe draining on timeout and
+cancellation. The 13 offline integration checks use locked DVC 3.67.1 and the
+disposable repository fixture. They prove exact-revision artifact capture,
+graph-valid manifest publication, scientific failed findings independently of
+command success, and full service reconstruction after ten lifecycle/journal
+and immutable-record publication interruptions. Same-request redelivery
+creates at most one DVC invocation/revision and one attempt/manifest record.
+See the [developer execution/recovery contract](../dvc-artifacts.md) and
+`tests/integration/test_dvc_execution.py` for explicit runtime wiring.
+
+Completion validation: the final full locked DVC profile passes all 853 tests,
+including the 51 new execution/recovery checks. The final base profile passes
+814 tests with 39 DVC-only checks skipped. Ruff lint/format, schema freshness,
+offline lock freshness, and `git diff --check` pass. MCP, scheduler, and
+network-service integration tests were not run. This is developer/library
+execution, not a public CLI or MCP workflow. Metric/history retrieval,
+comparison, and retention remain packages 8 onward. Exact suite commands:
+
+```bash
+env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
+  uv run --isolated --locked --group dvc-test pytest -q
+env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
+  uv run --isolated --locked --no-group dvc-test pytest -q
+```
 
 ### 8. Retrieve metrics and compare two parameterized Runs
 

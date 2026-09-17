@@ -12,6 +12,7 @@ DvcOutputContract: TypeAlias = Literal[
     "dvc-version-line-v1",
     "dvc-bounded-text-v1",
     "dvc-json-object-v1",
+    "dvc-json-array-v1",
     "dvc-exit-status-v1",
 ]
 DvcCommandOperation: TypeAlias = Literal[
@@ -346,7 +347,7 @@ class DvcCommandFactory:
             "--sha",
             "--rev",
             _object_id(baseline_oid),
-            output="dvc-json-object-v1",
+            output="dvc-json-array-v1",
             capabilities=("experiment-show-json",),
         )
 

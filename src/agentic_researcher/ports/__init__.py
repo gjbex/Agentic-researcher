@@ -52,6 +52,7 @@ from agentic_researcher.ports.executors import (
     ExecutorPort,
     LogStreamsPort,
     PreparedExecution,
+    RecoverableExecutorPort,
     StartedCallback,
     SubmittedCallback,
 )
@@ -124,6 +125,7 @@ __all__ = [
     "DvcStatusResult",
     "ExecutionOutcome",
     "ExecutorPort",
+    "RecoverableExecutorPort",
     "EntryKind",
     "FileContentIdentity",
     "FinalizationJournal",

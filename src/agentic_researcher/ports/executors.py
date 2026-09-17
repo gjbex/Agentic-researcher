@@ -41,7 +41,11 @@ class LogStreamsPort(Protocol):
 
 @dataclass(frozen=True, slots=True)
 class PreparedExecution:
-    """A frozen argv invocation with a trusted executable binding."""
+    """An admitted execution contract with a trusted executable binding.
+
+    Executors requiring attempt-bound tokens build and record their concrete
+    argv at submission; other executors carry that argv here already.
+    """
 
     run: Run
     executor_id: str
@@ -66,6 +70,7 @@ class ExecutionOutcome:
     capabilities: tuple[CapabilityEnforcement, ...]
     child_filesystem_sandbox: Literal["not-sandboxed"]
     environment: tuple[NamedIdentity, ...]
+    identities: tuple[NamedIdentity, ...] = ()
 
     def execution_context(
         self,
@@ -123,12 +128,27 @@ class ExecutorPort(Protocol):
     ) -> ExecutionOutcome: ...
 
 
+class RecoverableExecutorPort(ExecutorPort, Protocol):
+    """An executor that can reconcile a previously submitted effect, never rerun it."""
+
+    def submission_recorded(self, *, context: OperationContext) -> bool: ...
+
+    def reconcile(
+        self,
+        *,
+        prepared: PreparedExecution,
+        resolver: PathResolverPort,
+        context: OperationContext,
+    ) -> ExecutionOutcome: ...
+
+
 __all__ = [
     "CancellationPort",
     "ExecutionOutcome",
     "ExecutorPort",
     "LogStreamsPort",
     "PreparedExecution",
+    "RecoverableExecutorPort",
     "StartedCallback",
     "SubmittedCallback",
 ]

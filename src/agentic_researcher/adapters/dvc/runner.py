@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import signal
 import subprocess
 import tempfile
 import threading
@@ -24,12 +25,15 @@ from agentic_researcher.adapters.dvc.output import (
     MAX_JSON_BYTES,
     MAX_TEXT_BYTES,
     MAX_VERSION_BYTES,
+    DvcJsonArray,
     DvcJsonObject,
     DvcOutputError,
     decode_bounded_text,
+    decode_json_array,
     decode_json_object,
     decode_version_line,
 )
+from agentic_researcher.domain import IdentityValue, NamedIdentity, canonical_digest
 from agentic_researcher.ports.dvc import (
     DvcEffect,
     DvcLogStreamsPort,
@@ -51,6 +55,7 @@ _DEFAULT_ENVIRONMENT = {
     "TZ": "UTC",
 }
 _READ_CHUNK_BYTES = 65_536
+_POPEN_TYPE = subprocess.Popen
 
 DvcCommandState: TypeAlias = Literal[
     "succeeded",
@@ -60,7 +65,7 @@ DvcCommandState: TypeAlias = Literal[
     "output-rejected",
     "lost",
 ]
-DvcMachineOutput: TypeAlias = str | DvcJsonObject | None
+DvcMachineOutput: TypeAlias = str | DvcJsonObject | DvcJsonArray | None
 DvcBoundaryErrorCode: TypeAlias = Literal[
     "capability.unsupported", "storage.write-failed"
 ]
@@ -290,6 +295,9 @@ class DvcCommandRunner:
         cancellation: CancellationPort,
         timeout_seconds: float,
         context: OperationContext,
+        on_submitted: Callable[[], None] | None = None,
+        on_started: Callable[[int], None] | None = None,
+        environment: Mapping[str, str] | None = None,
     ) -> DvcCommandResult:
         """Run an admitted operation in one revalidated repository directory."""
         command = _require_adapter_command(command)
@@ -314,6 +322,9 @@ class DvcCommandRunner:
             cancellation=cancellation,
             timeout_seconds=timeout_seconds,
             context=context,
+            on_submitted=on_submitted,
+            on_started=on_started,
+            environment=environment,
         )
 
     def run_probe(
@@ -349,6 +360,9 @@ class DvcCommandRunner:
         cancellation: CancellationPort,
         timeout_seconds: float,
         context: OperationContext,
+        on_submitted: Callable[[], None] | None = None,
+        on_started: Callable[[int], None] | None = None,
+        environment: Mapping[str, str] | None = None,
     ) -> DvcCommandResult:
         if timeout_seconds <= 0:
             failure = framework_failure(
@@ -365,7 +379,24 @@ class DvcCommandRunner:
         except BaseException:
             logs.close(context=context)
             raise
-        environment = self._child_environment(executable)
+        child_environment = self._child_environment(executable)
+        if environment:
+            self._validate_environment(environment)
+            if any(
+                name in _DEFAULT_ENVIRONMENT
+                or name.startswith(("DVC_", "GIT_", "PYTHON", "LD_"))
+                or name in {"HOME", "PATH"}
+                for name in environment
+            ):
+                logs.close(context=context)
+                raise framework_failure(
+                    "capability.unsupported",
+                    "Declared environment cannot override the DVC control plane.",
+                    context=context,
+                    retry="never",
+                    effect="none",
+                )
+            child_environment.update(environment)
         argv = ("dvc", *command.arguments)
         started_at = self._clock()
         started = self._monotonic()
@@ -373,6 +404,8 @@ class DvcCommandRunner:
         stdout_reader: _BoundedPipeReader | None = None
         stderr_reader: _BoundedPipeReader | None = None
         try:
+            if on_submitted is not None:
+                on_submitted()
             if cancellation.is_cancelled():
                 return self._result(
                     command,
@@ -394,7 +427,7 @@ class DvcCommandRunner:
                     argv,
                     executable=os.fspath(executable.physical_path),
                     cwd=cwd,
-                    environment=environment,
+                    environment=child_environment,
                 )
             except (OSError, ValueError) as error:
                 raise framework_failure(
@@ -429,6 +462,8 @@ class DvcCommandRunner:
             )
             stdout_reader.start()
             stderr_reader.start()
+            if on_started is not None:
+                on_started(process.pid)
             state, exit_status, output_error = self._wait(
                 process,
                 stdout_reader=stdout_reader,
@@ -436,6 +471,11 @@ class DvcCommandRunner:
                 cancellation=cancellation,
                 deadline=started + timeout_seconds,
             )
+            # A synchronous DVC stage may itself spawn children. Reap the
+            # control process and stop residual members of its private session
+            # before waiting for diagnostic pipes to reach EOF.
+            if isinstance(process, _POPEN_TYPE):
+                self._signal_group(process, signal.SIGKILL)
             stdout_reader.join()
             stderr_reader.join()
             if output_error is None:
@@ -465,6 +505,8 @@ class DvcCommandRunner:
                     running = True
                 if running:
                     self._stop(process)
+                if isinstance(process, _POPEN_TYPE):
+                    self._signal_group(process, signal.SIGKILL)
             if stdout_reader is not None:
                 stdout_reader.join()
             if stderr_reader is not None:
@@ -575,6 +617,8 @@ class DvcCommandRunner:
             return decode_bounded_text(stdout)
         if command.output_contract == "dvc-json-object-v1":
             return decode_json_object(stdout)
+        if command.output_contract == "dvc-json-array-v1":
+            return decode_json_array(stdout)
         decode_bounded_text(stdout)
         return None
 
@@ -594,12 +638,14 @@ class DvcCommandRunner:
     def _stdout_limit(command: DvcCommand) -> int:
         if command.output_contract == "dvc-version-line-v1":
             return MAX_VERSION_BYTES
-        if command.output_contract == "dvc-json-object-v1":
+        if command.output_contract in {"dvc-json-object-v1", "dvc-json-array-v1"}:
             return MAX_JSON_BYTES
         return MAX_TEXT_BYTES
 
     def _stop(self, process: DvcProcessHandle) -> tuple[int | None, bool]:
         forced = False
+        if isinstance(process, _POPEN_TYPE):
+            self._signal_group(process, signal.SIGTERM)
         try:
             process.terminate()
         except OSError:
@@ -610,6 +656,8 @@ class DvcCommandRunner:
             return process.returncode, forced
         except subprocess.TimeoutExpired:
             forced = True
+            if isinstance(process, _POPEN_TYPE):
+                self._signal_group(process, signal.SIGKILL)
             try:
                 process.kill()
             except OSError:
@@ -618,6 +666,13 @@ class DvcCommandRunner:
                 return process.wait(timeout=self._termination_grace), forced
             except (OSError, subprocess.TimeoutExpired):
                 return process.returncode, forced
+
+    @staticmethod
+    def _signal_group(process, signum):
+        try:
+            os.killpg(process.pid, signum)
+        except ProcessLookupError:
+            pass
 
     @staticmethod
     def _authorized_working_directory(
@@ -729,6 +784,17 @@ class DvcCommandRunner:
             (os.fspath(executable.physical_path.parent), os.defpath)
         )
         return environment
+
+    def child_environment_identity(self, executable, declared_environment=()):
+        """Hash the explicit effective environment; never expose ambient values."""
+        environment = self._child_environment(executable)
+        environment.update(dict(declared_environment))
+        return NamedIdentity(
+            id="dvc-control-environment",
+            identity=IdentityValue(
+                kind="ar-jcs-v1", value=canonical_digest(environment)
+            ),
+        )
 
     @staticmethod
     def _validate_environment(environment: Mapping[str, str]) -> None:

@@ -1,8 +1,86 @@
-# DVC file materialization and artifacts
+# DVC execution, file materialization, and artifacts
 
-Implementation milestone 2, work package 6 provides library-level file-object
-restoration and artifact verification. It does not yet provide a DVC executor,
-experiment discovery, public CLI, MCP transport, or promotion service.
+Implementation milestone 2, work packages 6 and 7 provide library-level
+file-object restoration, exact artifact verification, and synchronous
+DVC-stage Run execution/recovery. There is no public CLI, MCP transport,
+metric-history/comparison service, retention root, or promotion service yet.
+
+## Execute and recover one Run
+
+`RunApplication.execute_run` uses the injected `ExecutorPort`. DVC-stage Runs
+select one enabled DVC executor; direct-argv Runs retain the local path. There
+is no cross-backend fallback. `LocalRunApplication`, `LocalRunRuntime`, and
+`execute_local_run` remain compatibility names. The original application
+journal namespace is retained for redelivery compatibility.
+
+For a DVC runtime, inject `DvcProcessExecutor` with the admitted executable,
+`DvcPlanningIdentityResolver`, exact `PlanningContext`, anchored resolver,
+explicit bounded runner environment, framework-owned inspection log factory,
+and a filesystem idempotency journal beneath generated state. The runtime's
+`ExecutableBinding` must identify `dvc` and match the frozen executable digest.
+Planning currently needs verified inputs already materialized; restore missing
+inputs through the separate materialization port before planning/freezing.
+
+The executor rechecks frozen identities immediately before submission. It
+builds one `dvc exp run --name <stable-attempt-name> --no-hydra
+[--set-param <encoded-scalar>]... <target>` command, with no raw flags, force,
+queue, sweep, recursive target, or shell evaluation by the framework. DVC's
+version-controlled stage command remains DVC's responsibility. Declared
+environment settings cannot redirect the DVC/Git/Python control plane.
+
+The common application checkpoints STAGED and SUBMITTED, and the adapter
+records the control PID plus boot/start-time token before RUNNING. Its journal
+preserves the before inventory, tracked/source/input/config identities, exact
+argv, parameter mapping, environment identity, process result, and observed
+revision. The DVC 3.67 inventory is a bounded JSON **array**; required baseline,
+revision, and selected-parameter errors fail closed, even on exit zero.
+Unrelated metric errors are not metric-retrieval facts in this package.
+
+Exactly one expected new full commit must occur under the frozen baseline.
+Git verifies it as a commit and checks that the workspace matches it; only the
+frozen parameter files and relevant `dvc.lock` may change. Unexpected metadata,
+source, input, mode, configuration, or baseline drift remains an unresolved
+effect. The attempt records the namespaced `dvc-experiment-revision-v1` and
+`dvc-repository-baseline-v1` identities, DVC version/capabilities, exact
+invocation, timestamps, exit status, and runtime context. Whether computation
+ran or DVC restored cached results is explicitly `unavailable`: terminal prose
+does not prove that distinction.
+
+Wire `DvcAttemptArtifactStore.bind_attempt` to `RunRuntime.prepare_artifacts`.
+Supply explicit output-path to `(dvc.lock, stage)` bindings and include the
+store in both the common finalizer and validator. This selects the observed
+experiment commit for capture; it never substitutes HEAD or the baseline.
+Without a proven revision, unsuccessful attempts retain logs but do not
+register speculative DVC outputs. Logs/records use their declared filesystem
+owners. See the complete disposable wiring in
+`tests/integration/test_dvc_execution.py`.
+
+Unfinished redelivery reloads the persisted Run and admission decision rather
+than replanning against DVC's changed workspace. After submission, recovery
+queries the inventory and never launches another experiment. A strongly
+identified live process or active/ambiguous inventory blocks with an unknown
+effect. Missing process outcome, or command success without an exact new
+revision, becomes LOST; an experiment commit alone never invents exit status
+zero. Known command failure,
+timeout, cancellation, scientific failed findings, and artifact-finalization
+errors remain separate. Automatic DVC retries are deliberately disabled in
+this bounded package, including after definitive command failures; another
+invocation requires an explicitly planned new request.
+
+The runner bounds and separates logs, terminates/kills the private process
+group on timeout/cancellation, and reaps its control child. DVC and stage
+children are not filesystem-sandboxed, and CPU/memory/GPU limits are unavailable.
+Exact revisions/cache bytes are available evidence, not a retention or
+promotion guarantee. Metrics/history/diffs remain work package 8 and protected
+retention roots remain work package 9.
+
+Run the offline execution/recovery acceptance with:
+
+```bash
+env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
+  uv run --isolated --locked --group dvc-test \
+  pytest tests/unit/test_dvc_executor.py tests/integration/test_dvc_execution.py -q
+```
 
 ## Input restoration
 
@@ -56,7 +134,7 @@ artifact-finalization service can register and reload its `ArtifactRef` records
 without a DVC-specific finalizer. Capture requires a full Git commit ID and an
 explicit path-to-`(metadata_file, stage)` binding. Use a standalone `.dvc` file
 with `stage=None`, or a schema-2 `dvc.lock` with one concrete stage. For actual
-execution outputs, the later executor must provide the resulting experiment
+execution outputs, the executor provides the resulting experiment
 commit, not substitute the baseline or a display name.
 
 Capture registers an already DVC-owned file and verifies both its source and

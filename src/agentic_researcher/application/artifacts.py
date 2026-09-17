@@ -354,6 +354,7 @@ class ArtifactFinalizationService:
         *,
         attempt_state: AttemptState,
         context: OperationContext,
+        unavailable_output_owners: tuple[str, ...] = (),
     ) -> ArtifactFinalizationResult:
         self._validate_scope(run, work_area, context)
         self._preflight_backends(run, context)
@@ -367,6 +368,7 @@ class ArtifactFinalizationService:
                 "outputs": run.expected_outputs,
                 "stdout_owner": self._role_owners["stdout"],
                 "stderr_owner": self._role_owners["stderr"],
+                "unavailable_output_owners": unavailable_output_owners,
             }
         )
         reservation = self._journal.reserve(request_digest, context=context)
@@ -374,7 +376,11 @@ class ArtifactFinalizationService:
         captured_count = 0
         try:
             plan = self._load_or_create_plan(
-                run, work_area, attempt_state=attempt_state, context=context
+                run,
+                work_area,
+                attempt_state=attempt_state,
+                context=context,
+                unavailable_output_owners=unavailable_output_owners,
             )
             for item in plan:
                 source = self._resolver.authorize(
@@ -645,6 +651,7 @@ class ArtifactFinalizationService:
         *,
         attempt_state: AttemptState,
         context: OperationContext,
+        unavailable_output_owners: tuple[str, ...] = (),
     ) -> tuple[_PlanItem, ...]:
         existing = self._read_optional(work_area.finalization_plan_path, context)
         if existing is not None:
@@ -658,6 +665,11 @@ class ArtifactFinalizationService:
             identity = self._content_identity(source, context)
             candidates.append((name, source, role, owner, identity))
         for output in run.expected_outputs:
+            if (
+                attempt_state != "succeeded"
+                and output.owning_backend in unavailable_output_owners
+            ):
+                continue
             try:
                 identity = self._content_identity(output.path, context)
             except FrameworkFailure as error:

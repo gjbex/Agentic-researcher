@@ -56,7 +56,10 @@ in the opt-in `dvc-test` dependency group; it is not a base-package dependency.
 The MCP SDK remains deferred to its implementation milestone. The DVC adapter
 now supports library-level [file materialization and exact artifact
 verification](docs/dvc-artifacts.md), alongside repository inspection and Run
-planning. DVC execution orchestration remains deferred to the next work package.
+planning. It also supports one synchronous DVC-stage Run through the shared
+application evidence path, with exact experiment-revision identity and
+restart-safe reconciliation. Metric history/comparison and retention remain
+deferred; there is no public CLI or MCP transport.
 
 ## Source boundaries
 

@@ -1,9 +1,10 @@
-"""Transport-neutral orchestration for one recoverable local Run request."""
+"""Transport-neutral orchestration for one recoverable Run request."""
 
 from __future__ import annotations
 
 import hashlib
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -41,6 +42,7 @@ from agentic_researcher.domain import (
     canonical_bytes,
     canonical_digest,
     project_run_state,
+    specification_ref,
     validate_observation_provenance,
     validate_run_evidence_manifest,
     validate_validation_result,
@@ -79,8 +81,8 @@ class ValidationSummary:
 
 
 @dataclass(frozen=True, slots=True)
-class LocalRunResult:
-    """Exact durable outcome of one canonical local execution request."""
+class RunResult:
+    """Exact durable outcome of one canonical execution request."""
 
     run: RecordRef
     policy_decision: RecordRef
@@ -93,7 +95,7 @@ class LocalRunResult:
 
 
 @dataclass(frozen=True, slots=True)
-class LocalRunRuntime:
+class RunRuntime:
     """Project-scoped ports and trusted bindings used by the application service."""
 
     project: ProjectSpec
@@ -111,6 +113,7 @@ class LocalRunRuntime:
     generated_records_owner: str
     available_storage_owners: tuple[str, ...]
     cancellation: CancellationPort
+    prepare_artifacts: Callable[[ExecutionAttempt], tuple[str, ...]] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,13 +125,13 @@ class _EvidenceGraph:
     artifacts: tuple[ArtifactRef, ...] = ()
 
 
-class LocalRunApplication:
+class RunApplication:
     """Coordinate planning, policy, execution, evidence, and crash recovery."""
 
     def __init__(
         self,
         configuration: RunConfigurationService,
-        runtime: LocalRunRuntime,
+        runtime: RunRuntime,
         *,
         clock=None,
     ) -> None:
@@ -142,7 +145,7 @@ class LocalRunApplication:
         *,
         project_selection: str | Path | None,
         site_selection: str | Path | None = None,
-    ) -> LocalRunResult:
+    ) -> RunResult:
         """Execute or reconcile one request with accurate aggregate effects."""
         context = _context(request)
         try:
@@ -184,14 +187,18 @@ class LocalRunApplication:
                 },
             ) from error
 
+    def execute_run(self, request: RunRequest, **selections) -> RunResult:
+        """Execute through the selected runtime backend; never choose a fallback."""
+        return self.execute_local_run(request, **selections)
+
     def _execute_local_run(
         self,
         request: RunRequest,
         *,
         project_selection: str | Path | None,
         site_selection: str | Path | None = None,
-    ) -> LocalRunResult:
-        """Implement the checkpointed local execution state machine."""
+    ) -> RunResult:
+        """Implement the shared checkpointed execution state machine."""
         context = _context(request)
         request_digest = canonical_digest(
             {
@@ -210,55 +217,36 @@ class LocalRunApplication:
             return self._replay_completed(request, reservation, context)
 
         started_at, reservation = self._started_at(reservation, context)
-        prepared = self._configuration.prepare(
-            request,
-            project_selection=project_selection,
-            site_selection=site_selection,
-            plan_id=_stable_uuid4(request_digest, "run-plan"),
-            created_at=started_at,
-        )
-        run = prepared.freeze(
-            run_id=_stable_uuid4(request_digest, "run"),
-            frozen_at=started_at,
-        )
-        project = prepared.context.project
-        if project != self._runtime.project:
-            raise framework_failure(
-                "reference.stale",
-                "The selected Project does not match the configured runtime.",
-                context=context,
-                retry="after-change",
-                effect="none",
+        if "run.persisted" in reservation.completed_steps:
+            # Execution may legitimately alter parameters/lock metadata. Recovery
+            # must reload the frozen contract, not replan against that workspace.
+            run_ref = _decode_ref(reservation.payload_for("run.persisted"), context)
+            run = self._runtime.records.read(run_ref, Run, context=context)
+            decision_ref = _decode_ref(
+                reservation.payload_for("policy.persisted"), context
             )
-
-        capabilities = self._runtime.executor.inspect()
-        executable_available = self._runtime.executable.id == getattr(
-            run.execution, "argv", (None,)
-        )[0] and self._runtime.executable.identity in tuple(
-            item.identity for item in run.dependency_identities
-        )
-        decision = self._runtime.policy.evaluate(
-            project,
-            run=run,
-            action="execute",
-            subject=run.exact_ref(),
-            request_digest=request_digest,
-            executor_id=_local_executor_id(project),
-            executable_available=executable_available,
-            capabilities=capabilities,
-            generated_records_owner=self._runtime.generated_records_owner,
-            available_storage_owners=self._runtime.available_storage_owners,
-            site_profile=prepared.context.site_profile,
-            actor=request.actor,
-            decision_id=_stable_uuid4(request_digest, "policy-decision"),
-            request_id=_stable_uuid4(request_digest, "policy-request"),
-            decided_at=started_at,
-            context=context,
-        )
-        decision_ref = self._persist(decision, PolicyDecision, context)
-        reservation = self._checkpoint(
-            reservation, "policy.persisted", decision_ref, context
-        )
+            decision = self._runtime.records.read(
+                decision_ref, PolicyDecision, context=context
+            )
+            project = self._runtime.project
+            if run.project_spec != specification_ref(project):
+                raise framework_failure(
+                    "reference.stale",
+                    "Recovery runtime differs from the frozen Project.",
+                    context=context,
+                    retry="after-change",
+                    effect="partial",
+                )
+        else:
+            run, decision, decision_ref, reservation, project = self._plan_and_admit(
+                request,
+                project_selection,
+                site_selection,
+                request_digest,
+                started_at,
+                reservation,
+                context,
+            )
         if decision.outcome != "allow":
             self._runtime.operations.complete(
                 reservation, decision_ref, context=context
@@ -272,7 +260,7 @@ class LocalRunApplication:
         prepared_execution = self._runtime.executor.prepare(
             project,
             run,
-            executor_id=_local_executor_id(project),
+            executor_id=_executor_id(project, run),
             executable=self._runtime.executable,
             context=context,
         )
@@ -337,15 +325,18 @@ class LocalRunApplication:
                 )
                 assert graph.manifest is not None
                 reservation = self._checkpoint(
-                    reservation,
-                    manifest_step,
-                    graph.manifest.exact_ref(),
-                    context,
+                    reservation, manifest_step, graph.manifest.exact_ref(), context
                 )
 
-            if final_attempt.state == "succeeded" or final_attempt.state == "cancelled":
+            if final_attempt.state in {"succeeded", "cancelled"}:
                 break
-            if ordinal == maximum_attempts:
+            # A DVC effect without a proven outcome/revision is never retried.
+            # Even definitive DVC failures can leave parameter/lock effects;
+            # this bounded package requires a new explicitly planned request.
+            if (
+                prepared_execution.descriptor.kind == "dvc"
+                or ordinal == maximum_attempts
+            ):
                 break
 
         assert graph.manifest is not None
@@ -354,10 +345,7 @@ class LocalRunApplication:
         attempt_refs = tuple(attempt.exact_ref() for attempt in graph.attempts)
         if final_attempt.state == "succeeded":
             self._advance_run(
-                run,
-                "executed",
-                context,
-                successful_attempt=final_attempt.exact_ref(),
+                run, "executed", context, successful_attempt=final_attempt.exact_ref()
             )
             self._advance_run(
                 run,
@@ -369,24 +357,75 @@ class LocalRunApplication:
             )
             run_state: RunState = "verified"
         else:
-            self._advance_run(
-                run,
-                "failed",
-                context,
-                failed_attempts=attempt_refs,
-            )
+            self._advance_run(run, "failed", context, failed_attempts=attempt_refs)
             run_state = "failed"
-
         manifest_ref = graph.manifest.exact_ref()
         self._runtime.operations.complete(reservation, manifest_ref, context=context)
-        return _result(
-            run,
-            decision_ref,
-            graph,
-            final_attempt,
-            final_batch,
-            run_state,
+        return _result(run, decision_ref, graph, final_attempt, final_batch, run_state)
+
+    def _plan_and_admit(
+        self,
+        request,
+        project_selection,
+        site_selection,
+        request_digest,
+        started_at,
+        reservation,
+        context,
+    ):
+        prepared = self._configuration.prepare(
+            request,
+            project_selection=project_selection,
+            site_selection=site_selection,
+            plan_id=_stable_uuid4(request_digest, "run-plan"),
+            created_at=started_at,
         )
+        run = prepared.freeze(
+            run_id=_stable_uuid4(request_digest, "run"),
+            frozen_at=started_at,
+        )
+        project = prepared.context.project
+        if project != self._runtime.project:
+            raise framework_failure(
+                "reference.stale",
+                "The selected Project does not match the configured runtime.",
+                context=context,
+                retry="after-change",
+                effect="none",
+            )
+
+        capabilities = self._runtime.executor.inspect()
+        executable_id = (
+            "dvc" if run.execution.kind == "dvc-stage" else run.execution.argv[0]
+        )
+        executable_available = (
+            self._runtime.executable.id == executable_id
+            and self._runtime.executable.identity
+            in tuple(item.identity for item in run.dependency_identities)
+        )
+        decision = self._runtime.policy.evaluate(
+            project,
+            run=run,
+            action="execute",
+            subject=run.exact_ref(),
+            request_digest=request_digest,
+            executor_id=_executor_id(project, run),
+            executable_available=executable_available,
+            capabilities=capabilities,
+            generated_records_owner=self._runtime.generated_records_owner,
+            available_storage_owners=self._runtime.available_storage_owners,
+            site_profile=prepared.context.site_profile,
+            actor=request.actor,
+            decision_id=_stable_uuid4(request_digest, "policy-decision"),
+            request_id=_stable_uuid4(request_digest, "policy-request"),
+            decided_at=started_at,
+            context=context,
+        )
+        decision_ref = self._persist(decision, PolicyDecision, context)
+        reservation = self._checkpoint(
+            reservation, "policy.persisted", decision_ref, context
+        )
+        return run, decision, decision_ref, reservation, project
 
     def _obtain_attempt(
         self,
@@ -448,11 +487,18 @@ class LocalRunApplication:
                 context,
             )
 
+        unavailable = (
+            ()
+            if self._runtime.prepare_artifacts is None
+            else self._runtime.prepare_artifacts(attempt)
+        )
+        extra = {"unavailable_output_owners": unavailable} if unavailable else {}
         captured = self._runtime.finalizer.finalize_artifacts(
             run,
             work_area,
             attempt_state=attempt.state,
             context=finalization_context,
+            **extra,
         )
         attempt = _with_artifacts(
             attempt, tuple(item.artifact for item in captured.artifacts)
@@ -499,8 +545,58 @@ class LocalRunApplication:
 
         self._advance_run(run, "staged", context)
         latest = _latest_attempt_snapshot(reservation, ordinal, context) or attempt
-        if latest.state in {"submitted", "running"}:
+        execution_context = _child_context(
+            context, operation="executor.execute", key=f"execute-{work_area.attempt_id}"
+        )
+        submission_recorded = getattr(
+            self._runtime.executor, "submission_recorded", None
+        )
+        if latest.state in {"submitted", "running"} or (
+            submission_recorded is not None
+            and submission_recorded(context=execution_context)
+        ):
+            if latest.state == "staged":
+                latest = latest.transition(
+                    "submitted",
+                    occurred_at=self._clock(),
+                    idempotency_key=f"attempt-{ordinal}-submitted-recovery",
+                )
             self._advance_run(run, "executing", context)
+            reconcile = getattr(self._runtime.executor, "reconcile", None)
+            if reconcile is not None:
+                working, confined, bindings = self._paths(
+                    run, work_area, context, recovery=True
+                )
+                outcome = reconcile(
+                    prepared=prepared_execution,
+                    resolver=self._runtime.resolver,
+                    context=execution_context,
+                )
+                if latest.state == "submitted" and outcome.state == "succeeded":
+                    latest = latest.transition(
+                        "running",
+                        occurred_at=self._clock(),
+                        idempotency_key=f"attempt-{ordinal}-running-recovery",
+                        detail="Structured reconciliation found the exact completed experiment.",
+                    )
+                ended = self._clock()
+                terminal = latest.transition(
+                    outcome.state,
+                    occurred_at=ended,
+                    idempotency_key=f"attempt-{ordinal}-{outcome.state}",
+                    exit_status=outcome.exit_status,
+                    termination=outcome.termination,
+                    identities=outcome.identities,
+                    execution_context=outcome.execution_context(
+                        resolver=_resolver_identity(),
+                        bindings=bindings,
+                        captured_at=ended,
+                    ),
+                )
+                reservation = self._checkpoint_model(
+                    reservation, f"execution.{ordinal}.completed", terminal, context
+                )
+                return terminal, reservation
             terminal = _lost_attempt(
                 latest,
                 prepared_execution,
@@ -540,7 +636,7 @@ class LocalRunApplication:
                 "running",
                 occurred_at=self._clock(),
                 idempotency_key=f"attempt-{ordinal}-running",
-                detail=f"Local process {process.pid} started.",
+                detail=f"Control process {process.pid} started.",
                 identities=(prepared_execution.executable_identity,),
             )
             holder["attempt"] = current
@@ -581,7 +677,7 @@ class LocalRunApplication:
             cancellation=self._runtime.cancellation,
             on_submitted=on_submitted,
             on_started=on_started,
-            context=context,
+            context=execution_context,
         )
         ended_at = self._clock()
         current = holder["attempt"]
@@ -597,6 +693,7 @@ class LocalRunApplication:
             exit_status=outcome.exit_status,
             termination=outcome.termination,
             execution_context=execution_context,
+            identities=outcome.identities,
         )
         reservation = self._checkpoint_model(
             holder["reservation"],
@@ -606,23 +703,47 @@ class LocalRunApplication:
         )
         return terminal, reservation
 
-    def _paths(self, run: Run, work_area, context: OperationContext):
+    def _paths(self, run: Run, work_area, context: OperationContext, *, recovery=False):
         working = self._runtime.resolver.authorize(
             run.execution.working_directory,
             "read",
             expected_kind="directory",
             context=context,
         )
-        outputs = tuple(
-            self._runtime.resolver.authorize(
-                output.path,
-                "results",
-                expected_kind="file",
-                create_parents=True,
-                context=context,
+        outputs = []
+        for output in run.expected_outputs:
+            if recovery or run.execution.kind == "dvc-stage":
+                try:
+                    existing = self._runtime.resolver.authorize(
+                        output.path, "read", expected_kind="file", context=context
+                    )
+                except FrameworkFailure as error:
+                    if error.code != "reference.not-found":
+                        raise
+                    if recovery:
+                        continue
+                else:
+                    outputs.append(
+                        existing
+                        if recovery
+                        else self._runtime.resolver.authorize(
+                            output.path,
+                            "results",
+                            expected_kind="file",
+                            replacement="exact",
+                            context=context,
+                        )
+                    )
+                    continue
+            outputs.append(
+                self._runtime.resolver.authorize(
+                    output.path,
+                    "results",
+                    expected_kind="file",
+                    create_parents=True,
+                    context=context,
+                )
             )
-            for output in run.expected_outputs
-        )
         work = self._runtime.resolver.authorize(
             work_area.logical_path,
             "read",
@@ -630,7 +751,7 @@ class LocalRunApplication:
             context=context,
         )
         bindings = _filesystem_bindings((working, *outputs, work))
-        return working, outputs, bindings
+        return working, tuple(outputs), bindings
 
     def _create_manifest(
         self,
@@ -790,7 +911,7 @@ class LocalRunApplication:
         request: RunRequest,
         reservation: IdempotencyReservation,
         context: OperationContext,
-    ) -> LocalRunResult:
+    ) -> RunResult:
         assert reservation.result is not None
         if reservation.result.kind == "policy-decision":
             decision = self._runtime.records.read(
@@ -849,7 +970,7 @@ class LocalRunApplication:
             sequence=len(history) + 1,
             occurred_at=timestamp,
             idempotency_key=f"run-{run.id}-{state}",
-            detail=f"Local orchestration reached {state}.",
+            detail=f"Run orchestration reached {state}.",
             run=run.exact_ref(),
             state=state,
             successful_attempt=successful_attempt,
@@ -970,11 +1091,12 @@ def _child_context(
     )
 
 
-def _local_executor_id(project: ProjectSpec) -> str:
+def _executor_id(project: ProjectSpec, run: Run) -> str:
+    kind = "dvc" if run.execution.kind == "dvc-stage" else "local"
     candidates = tuple(
         executor
         for executor in project.executors
-        if executor.enabled and executor.kind == "local"
+        if executor.enabled and executor.kind == kind
     )
     default = next(
         (
@@ -988,7 +1110,13 @@ def _local_executor_id(project: ProjectSpec) -> str:
         return default
     if len(candidates) == 1:
         return candidates[0].id
-    raise ValueError("the prepared local Run must select one local executor")
+    raise ValueError(f"the prepared Run must select one {kind} executor")
+
+
+# Public backend-neutral names; retain the proven local API and journal namespace.
+LocalRunApplication = RunApplication
+LocalRunRuntime = RunRuntime
+LocalRunResult = RunResult
 
 
 def _stable_uuid4(seed: str, label: str) -> str:
@@ -1190,7 +1318,7 @@ def _result(
     final_attempt: ExecutionAttempt,
     batch: ValidationBatch,
     run_state: RunState,
-) -> LocalRunResult:
+) -> RunResult:
     assert graph.manifest is not None
     warnings = tuple(
         limitation for result in batch.results for limitation in result.limitations
@@ -1200,7 +1328,7 @@ def _result(
             f"The selected attempt ended in state {final_attempt.state}.",
             *warnings,
         )
-    return LocalRunResult(
+    return RunResult(
         run=run.exact_ref(),
         policy_decision=decision_ref,
         attempts=tuple(attempt.exact_ref() for attempt in graph.attempts),
@@ -1220,7 +1348,7 @@ def _raise_policy(decision: PolicyDecision, context: OperationContext) -> None:
     )
     raise framework_failure(
         code,
-        "Project or site policy did not admit local execution.",
+        "Project or site policy did not admit execution.",
         context=context,
         retry="after-change",
         effect="none",
@@ -1232,5 +1360,8 @@ __all__ = [
     "LocalRunApplication",
     "LocalRunResult",
     "LocalRunRuntime",
+    "RunApplication",
+    "RunRuntime",
+    "RunResult",
     "ValidationSummary",
 ]

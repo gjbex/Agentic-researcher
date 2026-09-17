@@ -67,6 +67,21 @@ def decode_bounded_text(payload: bytes) -> str:
 
 def decode_json_object(payload: bytes) -> DvcJsonObject:
     """Decode a strict JSON object into immutable adapter-owned values."""
+    frozen = _decode_json(payload)
+    if not isinstance(frozen, DvcJsonObject):
+        raise DvcOutputError("json-output-root-not-object")
+    return frozen
+
+
+def decode_json_array(payload: bytes) -> DvcJsonArray:
+    """Decode the DVC 3.67 experiment inventory's strict array envelope."""
+    frozen = _decode_json(payload)
+    if not isinstance(frozen, DvcJsonArray):
+        raise DvcOutputError("json-output-root-not-array")
+    return frozen
+
+
+def _decode_json(payload: bytes) -> DvcJsonValue:
     if len(payload) > MAX_JSON_BYTES:
         raise DvcOutputError("json-output-too-large")
     text = _decode_utf8(payload)
@@ -82,10 +97,7 @@ def decode_json_object(payload: bytes) -> DvcJsonObject:
         raise
     except (json.JSONDecodeError, RecursionError, UnicodeError, ValueError):
         raise DvcOutputError("json-output-malformed-or-trailing") from None
-    frozen = _freeze_json(parsed)
-    if not isinstance(frozen, DvcJsonObject):
-        raise DvcOutputError("json-output-root-not-object")
-    return frozen
+    return _freeze_json(parsed)
 
 
 def _decode_utf8(payload: bytes) -> str:
