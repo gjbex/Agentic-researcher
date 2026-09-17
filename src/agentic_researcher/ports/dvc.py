@@ -114,6 +114,7 @@ class DvcInputMaterializationRequest:
     location: DvcRepositoryLocation
     target: str
     remote: str | None = None
+    expected_artifacts: tuple[DvcArtifactIdentity, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,6 +122,7 @@ class DvcInputMaterializationResult:
     source: Literal["workspace", "cache", "remote", "unavailable"]
     artifacts: tuple[DvcArtifactIdentity, ...]
     evidence: DvcOperationEvidence
+    sources: tuple[tuple[str, Literal["workspace", "cache", "remote"]], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -236,7 +238,7 @@ class DvcArtifactVerificationRequest:
 @dataclass(frozen=True, slots=True)
 class DvcArtifactVerificationResult:
     artifact: ArtifactRef
-    observed: DvcArtifactIdentity
+    observed: DvcArtifactIdentity | None
     available: bool
     evidence: DvcOperationEvidence
 

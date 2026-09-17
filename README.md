@@ -53,7 +53,10 @@ uv run --locked ruff format --check .
 
 The committed `uv.lock` records the development environments. DVC is isolated
 in the opt-in `dvc-test` dependency group; it is not a base-package dependency.
-The MCP SDK remains deferred to its implementation milestone.
+The MCP SDK remains deferred to its implementation milestone. The DVC adapter
+now supports library-level [file materialization and exact artifact
+verification](docs/dvc-artifacts.md), alongside repository inspection and Run
+planning. DVC execution orchestration remains deferred to the next work package.
 
 ## Source boundaries
 
@@ -76,9 +79,10 @@ Generated runtime state belongs under `.research/` and generated root-level
 results under `results/`; both are ignored. In the local tiny study,
 `.research/` owns recoverable journals and attempt work areas while
 `results/records` and `results/artifacts` hold durable immutable records and
-content-addressed files. DVC will own the corresponding data-aware artifacts
-through the concrete adapter; the offline tiny-study fixture already makes that
-ownership boundary executable in disposable Git/DVC repositories.
+content-addressed files. DVC owns the DVC fixture's tracked input and stage
+outputs; its artifact adapter now registers exact-revision references without
+duplicating those payloads in the filesystem artifact store. Offline tests make
+that ownership boundary executable in disposable Git/DVC repositories.
 
 Human-authored Project configuration starts at root-level `project.toml`, with
 Study and Experiment declarations below `research/studies/<study-id>/`.

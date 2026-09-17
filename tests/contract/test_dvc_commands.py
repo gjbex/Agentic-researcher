@@ -401,6 +401,8 @@ def test_runner_uses_pinned_executable_authorized_cwd_and_filtered_environment(
     environment = options["environment"]
     assert isinstance(environment, dict)
     assert environment["DVC_NO_ANALYTICS"] == "1"
+    assert environment["DVC_SYSTEM_CONFIG_DIR"] == environment["DVC_GLOBAL_CONFIG_DIR"]
+    assert not (Path(environment["DVC_GLOBAL_CONFIG_DIR"]) / "config").exists()
     assert environment["TZ"] == "UTC"
     assert "AMBIENT_SECRET" not in environment
 

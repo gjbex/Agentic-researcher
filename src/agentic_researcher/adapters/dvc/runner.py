@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import os
 import subprocess
+import tempfile
 import threading
 import time
 from collections.abc import Callable, Mapping
@@ -261,6 +262,13 @@ class DvcCommandRunner:
             )
         environment = dict(operational_environment or {})
         environment.update(_DEFAULT_ENVIRONMENT)
+        # DVC otherwise reads account/system configuration even with a filtered
+        # process environment. Bind both levels to a private empty directory.
+        self._configuration_directory = tempfile.TemporaryDirectory(
+            prefix="ar-dvc-config-"
+        )
+        environment["DVC_SYSTEM_CONFIG_DIR"] = self._configuration_directory.name
+        environment["DVC_GLOBAL_CONFIG_DIR"] = self._configuration_directory.name
         self._validate_environment(environment)
         self._launcher = launcher or SubprocessDvcLauncher()
         self._environment = environment

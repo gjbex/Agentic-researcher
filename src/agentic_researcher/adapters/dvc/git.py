@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import selectors
 import shutil
 import subprocess
@@ -20,8 +21,18 @@ _COMMANDS = {
     "object-format": ("rev-parse", "--show-object-format"),
     "dirty": ("status", "--porcelain=v2", "-z", "--untracked-files=all"),
     "tracked": ("ls-files", "-z"),
+    "untracked": ("ls-files", "--others", "--exclude-standard", "-z"),
 }
-GitInspection = Literal["root", "baseline", "object-format", "dirty", "tracked"]
+GitInspection = Literal[
+    "root",
+    "baseline",
+    "object-format",
+    "dirty",
+    "tracked",
+    "untracked",
+    "revision-file",
+    "revision-type",
+]
 _MAX_BYTES = 8_388_608
 
 
@@ -51,10 +62,33 @@ class GitInspectionRunner:
         )
 
     def run(
-        self, operation: GitInspection, *, cwd: Path, context: OperationContext
+        self,
+        operation: GitInspection,
+        *,
+        cwd: Path,
+        context: OperationContext,
+        revision: str | None = None,
+        path: str | None = None,
     ) -> bytes:
         """Capture bounded plumbing output, terminating and reaping on failure."""
-        if operation not in _COMMANDS:
+        if operation in {"revision-file", "revision-type"}:
+            from agentic_researcher.adapters.dvc.parameters import parameter_path
+
+            if (
+                revision is None
+                or re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", revision) is None
+            ):
+                raise ValueError("a full Git revision is required")
+            if operation == "revision-file":
+                parameter_path(path or "")
+                arguments = ("show", f"{revision}:{path}")
+            elif path is None:
+                arguments = ("cat-file", "-t", revision)
+            else:
+                raise ValueError("revision-type accepts no file operand")
+        elif operation in _COMMANDS and revision is None and path is None:
+            arguments = _COMMANDS[operation]
+        else:
             raise ValueError("unknown Git inspection operation")
         if self.executable is None:
             raise self._failure(
@@ -72,7 +106,7 @@ class GitInspectionRunner:
             raise self._failure(
                 "reference.stale", "The Git executable changed.", context
             )
-        argv = (str(self.executable), "--no-optional-locks", *_COMMANDS[operation])
+        argv = (str(self.executable), "--no-optional-locks", *arguments)
         try:
             process = subprocess.Popen(
                 argv,

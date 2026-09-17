@@ -177,9 +177,23 @@ env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
 
 These tests freeze a real DVC-backed Run, verify dirty-state admission and
 post-freeze drift rejection, resolve nested pipelines, and check scalar types
-through a disposable CLI experiment probe. Framework DVC input materialization,
-artifact verification, execution orchestration, and experiment evidence remain
-later work packages.
+through a disposable CLI experiment probe. DVC execution orchestration and
+experiment evidence remain later work packages.
+
+## DVC file materialization and artifact verification
+
+The library-level WP6 adapter restores the exact analytic input from workspace,
+cache, or an explicitly admitted local remote. Project revision 4 authorizes
+the `data` writable root for this operation; DVC metadata and payload ownership
+are unchanged. `DvcArtifactStore` registers existing DVC-owned results through
+the common finalization service and resolves exact-revision artifact locators
+from verified cache bytes, independently of the current workspace.
+
+See [the file-object contract](../../docs/dvc-artifacts.md) for supported shapes,
+idempotency, failure behavior, and the exact focused acceptance command. The
+clean-clone test restores the passing stage's metrics, plot, and analytic input
+using only Git metadata and the disposable filesystem remote. This is not yet
+framework DVC execution, experiment-history retrieval, or promotion.
 
 Study-synthesis orchestration is not part of the local walking skeleton. When
 that later workflow is implemented, optional `synthesis.toml` and

@@ -1,7 +1,7 @@
 schema_version = 1
 id = "tiny-study"
 project_uid = "00000000-0000-4000-8000-000000000001"
-revision = 3
+revision = 4
 title = "Tiny finite-difference study project"
 owners = ["Numerical methods training team"]
 default_executor_id = "dvc"
@@ -9,7 +9,7 @@ default_executor_id = "dvc"
 [paths]
 repository_root = "."
 readable_roots = ["."]
-writable_roots = [".research", "results"]
+writable_roots = ["data", ".research", "results"]
 generated_state_root = ".research"
 results_root = "results"
 

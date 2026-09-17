@@ -13,6 +13,7 @@ from agentic_researcher.adapters.dvc.admission import (
     inspect_dvc_executable,
     require_dvc_mutation,
 )
+from agentic_researcher.adapters.dvc.artifacts import DvcArtifactStore
 from agentic_researcher.adapters.dvc.commands import (
     DVC_CAPABILITY_SPECS,
     DvcCapabilitySpec,
@@ -22,6 +23,7 @@ from agentic_researcher.adapters.dvc.commands import (
     DvcOutputContract,
     DvcParameterOverride,
 )
+from agentic_researcher.adapters.dvc.materialization import DvcInputMaterializer
 from agentic_researcher.adapters.dvc.output import (
     DvcJsonArray,
     DvcJsonObject,
@@ -55,6 +57,8 @@ __all__ = [
     "DVC_CAPABILITY_SPECS",
     "DVC_REFERENCE_VERSION",
     "DvcAdmissionReport",
+    "DvcArtifactStore",
+    "DvcInputMaterializer",
     "DvcCapabilitySpec",
     "DvcCapabilityReport",
     "DvcBoundaryErrorCode",

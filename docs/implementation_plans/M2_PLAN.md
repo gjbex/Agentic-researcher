@@ -65,22 +65,26 @@ The verified repository baseline after local-walking-skeleton acceptance on
 2026-09-15 is 642 passing tests under CPython 3.11.16 and uv 0.12.10, with
 schema freshness, lock freshness, Ruff lint, and Ruff formatting passing.
 
-Work packages 1 through 5 establish the governing contract, executable
+Work packages 1 through 6 establish the governing contract, executable
 admission, typed port, closed command grammar, bounded subprocess boundary, and
-offline Git/DVC fixture, plus real repository/stage inspection and exact DVC
-planning identities. The DVC experiment capability itself is not implemented:
+offline Git/DVC fixture, real repository/stage inspection and exact DVC
+planning identities, and bounded file-object restoration and exact-revision
+artifact registration/verification. The DVC experiment capability itself is not
+implemented:
 
 - concrete read-only DVC port operations now inspect the pinned repository and
-  selected stage; materialization, experiment, comparison, artifact, and
-  retention semantics remain planned;
+  selected stage; file-only materialization and artifact verification are
+  implemented, while experiment, comparison, and retention semantics remain
+  planned;
 - the tiny study fixture now has reviewable Git-owned DVC metadata, a
   DVC-tracked analytic input, and passing, scientific-failure, and
   process-failure stages exercised in disposable repositories;
 - the injected DVC planning resolver independently checks a real concrete
   stage and its bounded parameter dependencies before freezing;
 - the current orchestration service is local-executor-specific;
-- no adapter retrieves experiment revisions, metrics, plots, status, or diffs;
-  and
+- no adapter queries experiment revisions, structured metric histories,
+  plot histories, status, or diffs; materialized metric/plot files can now be
+  registered and read back as exact artifacts; and
 - no DVC retention-root mechanism has been selected or tested.
 
 A globally installed DVC 3.67.1 executable was available while preparing this
@@ -572,7 +576,7 @@ env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
 
 ### 6. Implement input materialization and DVC artifact verification
 
-- Status: planned
+- Status: complete (2026-09-17)
 
 - Implement DVC-owned input materialization through the DVC port using only
   authorized Project paths. Prefer checkout from an already available cache;
@@ -603,6 +607,70 @@ env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
 Exit evidence: the exact declared input and a finalized output can be restored
 and verified from a clean temporary checkout using only Git metadata plus the
 disposable local DVC remote, with corruption reported distinctly from absence.
+
+Implementation evidence (2026-09-17): `DvcInputMaterializer` implements exact
+file-object restoration through the typed DVC materialization operation. It
+prefers verified workspace/cache bytes, permits pull only from an explicitly
+bound configured filesystem remote, and records per-path origins. Its injected
+journal binds the request key to repository, baseline, Project, metadata,
+destination, remote identity, and exact MD5/SHA-256/size expectations. Submission
+intent, observed process evidence, and the terminal materialization checkpoint
+survive restart; recovery verifies bytes without re-running a completed write
+or inventing a lost exit status. Paths, parents, metadata, and the baseline are
+checked around submission. Local-remote replicas are independently verified
+with no-follow directory-relative IO before DVC can obscure corruption as a
+failed fetch. Partial failures retain diagnostics and reconciliation context;
+no force, network remote, push, or cleanup operation is introduced.
+
+`DvcArtifactStore` implements the existing capture/read/verify artifact-store
+port and the DVC artifact-verification operation. Capture registers an already
+DVC-owned cached payload without copying it into a second owner or rewriting
+DVC metadata. Its canonical locator binds Project UID, full Git commit,
+metadata file, selected stage where applicable, and exact payload path. Bounded
+Git plumbing reads metadata at that commit; readback verifies cache bytes
+against both DVC MD5 and the framework SHA-256/size, independently of workspace
+state. Missing cache bytes are an explicit unavailable result, while corrupt
+bytes and unavailable revision metadata remain distinct typed errors.
+
+The implemented boundary is deliberately file-only: standalone output-only
+pointers and concrete cached stage outputs with Git-owned source and standalone
+pointer dependencies. Directory objects, imports, upstream stage dependency
+graphs, advanced/noncached output options, redirected caches, and hardlink or
+symlink cache modes fail closed. DVC system/global configuration is isolated;
+only canonical lowercase Project/local config sections and copy/reflink cache
+materializations are admitted. The DVC child remains not sandboxed. See the
+[supported file-object contract](../dvc-artifacts.md) for constructors, locator
+semantics, supported metadata, and recovery limitations. Tiny-study Project
+revision 4 authorizes its `data` writable root without changing ownership.
+
+The 66 focused checks pass under locked DVC 3.67.1: 39 file-data unit checks,
+15 command/boundary contract checks, and 12 offline integration checks. They
+cover exact workspace/cache/remote origins, same-key conflicts for another
+identity/path/remote/repository, symlinks and escapes, cache and remote
+corruption versus absence, partial writes, parent/metadata replacement,
+checkpoint loss, and restart redelivery. The clean-clone test uses the existing
+artifact-finalization service, reloads its exact ArtifactRef records, and
+restores the input, metrics and plot from Git metadata plus the disposable
+local remote. Workspace drift cannot change exact-revision readback.
+
+Completion validation: the full locked DVC profile passes all 802 tests; the
+final base profile passes 776 tests with 26 DVC-only checks skipped. The final
+focused DVC slice, Ruff lint/format, schema freshness, offline lock freshness,
+and `git diff --check` pass. MCP, scheduler, and network-service integration
+tests were not run. DVC execution orchestration, experiment discovery,
+structured metric/history queries, comparison, and retention remain packages
+7 onward. Exact suite commands:
+
+```bash
+env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
+  uv run --isolated --locked --group dvc-test \
+  pytest tests/unit/test_dvc_data.py tests/contract/test_dvc_commands.py \
+    tests/integration/test_dvc_materialization.py -q
+env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
+  uv run --isolated --locked --group dvc-test pytest -q
+env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
+  uv run --isolated --locked --no-group dvc-test pytest -q
+```
 
 ### 7. Execute and recover DVC-backed Runs
 
