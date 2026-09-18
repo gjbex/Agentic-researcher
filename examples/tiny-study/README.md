@@ -1,5 +1,20 @@
 # Tiny study fixture
 
+The clean-clone DVC library acceptance is implemented in
+`tests/e2e/test_tiny_study_dvc.py`. Run it from the repository root:
+
+```bash
+uv run --locked --group dvc-test pytest tests/e2e/test_tiny_study_dvc.py -v
+```
+
+It clones Git-owned declarations into a fresh temporary checkout, restores the
+input through the materialization port from a disposable local remote, freezes
+and executes Runs, reloads exact evidence, compares two Runs, and verifies a
+protected local retention root. Fault cases never mutate this source fixture.
+See [the acceptance guide](../../docs/dvc-acceptance.md) for focused commands,
+dirty-state policy, revision linkage, ownership, recovery, and retention limits.
+This is application/library capability, not a public CLI or MCP workflow.
+
 This directory contains the small deterministic study used by contract,
 integration, and end-to-end tests throughout the implementation plan. Its
 standard-library finite-difference program is shared by the local walking

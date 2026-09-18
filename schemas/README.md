@@ -19,8 +19,11 @@ contract foundation for durable generated-record ownership, required executor
 capabilities, selected site provenance, exact per-value source/request
 provenance, and structured attempt runtime facts. These schemas define data
 contracts; the configuration tests separately prove TOML loading and RunPlan
-resolution. Neither proves that the planned repositories, general path
-resolver, policy service, or executor exist.
+resolution. Schema presence alone is not runtime capability evidence. Separate
+contract and clean-clone end-to-end tests now prove the filesystem repositories,
+anchored resolver, Project policy, and local/DVC execution paths. WP10 adds no
+public schema roots: DVC identities use the existing typed evidence contracts;
+retention receipts remain backend records, not a new domain persistence model.
 
 Nested value objects are emitted under each root schema's `$defs`; they are not
 separate public persistence boundaries. Lifecycle files use JSONL, with each

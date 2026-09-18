@@ -500,6 +500,17 @@ require network storage.
 - Missing DVC, incompatible DVC, corrupt artifacts, and dirty repository state
   produce distinct structured errors.
 
+Local implementation evidence: the zero-based
+[M2 implementation plan](docs/implementation_plans/M2_PLAN.md) supplies this
+roadmap milestone. Its clean-Git-clone library acceptance restores input through
+the port, executes and reloads exact evidence, compares two Runs, and verifies
+local protected retention, with separate controlled failure/admission cases.
+See [the acceptance guide](docs/dvc-acceptance.md) for commands and limits.
+Endpoint compatibility CI is configured, but its hosted results are still
+required before claiming release-wide Python/DVC compatibility. CLI/MCP,
+queueing, schedulers, network remotes, full promotion/publication, GC/deletion,
+sandboxing, and broad scientific workloads remain outside this evidence.
+
 ## Milestone 4: application services and CLI
 
 Implement application use cases before MCP tools:

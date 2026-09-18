@@ -1,0 +1,70 @@
+name: Locked acceptance
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  base:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.12', '3.13', '3.14']
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9 # v7
+        with:
+          version: '0.12.10'
+          python-version: ${{ matrix.python }}
+      - run: uv lock --check
+      - run: uv run --locked --no-group dvc-test python scripts/generate_schemas.py --check
+      - run: uv run --locked --no-group dvc-test pytest --junitxml="${RUNNER_TEMP}/base.xml"
+      - run: uv run --locked --no-group dvc-test ruff check .
+      - run: uv run --locked --no-group dvc-test ruff format --check .
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: base-${{ matrix.python }}
+          path: ${{ runner.temp }}/base.xml
+  dvc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - python: '3.11'
+            profile: reference
+          - python: '3.14'
+            profile: newest-admitted
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9 # v7
+        with:
+          version: '0.12.10'
+          python-version: ${{ matrix.python }}
+      # Both endpoints use the same lock while 3.67.1 is newest. Fail closed
+      # on a new admitted release rather than silently testing an older patch.
+      - if: matrix.profile == 'newest-admitted'
+        run: uv run --locked --group dvc-test python scripts/check_dvc_profile.py
+      - run: uv run --locked --group dvc-test python --version
+      - run: uv run --locked --group dvc-test dvc --version
+      - run: uv run --locked --group dvc-test pytest --junitxml="${RUNNER_TEMP}/dvc.xml"
+      - run: git diff --exit-code -- examples/tiny-study schemas uv.lock
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: dvc-${{ matrix.python }}-${{ matrix.profile }}
+          path: ${{ runner.temp }}/dvc.xml

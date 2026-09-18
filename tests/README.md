@@ -16,8 +16,10 @@ fresh Git/DVC repository, cache, and local remote for each test and never runs
 DVC against the source checkout. Repository-adapter planning tests also freeze
 real DVC-backed Runs and reject changed bindings before mutation. Framework DVC
 execution, recovery, two-Run comparison, and local protected retention are
-integration-tested; the combined clean-checkout end-to-end acceptance matrix
-remains planned.
+integration-tested. The combined clean-Git-clone end-to-end acceptance matrix
+now covers port materialization, passing/scientific-failing/process-failing
+execution, timeout, cancellation, dirty/stale admission, input/output corruption,
+cold graph reload, redelivery/conflict, comparison, retention, and recovery.
 
 Run the local tiny-study acceptance slice with:
 
@@ -42,11 +44,22 @@ env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
     tests/integration/test_dvc_comparison.py -q
 ```
 
-This slice proves strict native projections, separately frozen parameterized
-Runs, authoritative artifact observations, failed scientific acceptance,
+Run the combined clean-clone matrix with:
+
+```bash
+uv run --locked --group dvc-test pytest tests/e2e/test_tiny_study_dvc.py -v
+```
+
+See [the acceptance guide](../docs/dvc-acceptance.md) for complete checks,
+ownership, and CI scope. Native cases skip in the base profile, but the explicit
+DVC profile must run them. Every fixture asserts that the source example remains
+byte-for-byte unchanged.
+
+The comparison slice proves strict native projections, separately frozen
+parameterized Runs, authoritative artifact observations, failed scientific acceptance,
 missing revisions, rejected aliases, immutable successor manifests, and
-restart-safe same-key publication. It does not prove protected retention or the
-later combined clean-checkout end-to-end matrix. The separate retention slice is:
+restart-safe same-key publication. It does not itself prove protected retention.
+The separate retention slice is:
 
 ```bash
 env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
@@ -59,7 +72,7 @@ It proves exact caller authorization, complete native-file closure, immutable
 ref/receipt readback, scientific failures independent of process success,
 missing/corrupt objects, matching/conflicting/changed/removed refs, create-once
 recovery, and fault boundaries. It does not prove remote durability, comparison
-peer retention, complete promotion, or the combined end-to-end matrix.
+peer retention, or complete promotion.
 
 ## Implementation Milestone 2 DVC-adapter contract map
 
@@ -72,6 +85,7 @@ repository/stage inspection, typed scalar mappings, exact planning identities,
 and frozen-Run revalidation. Packages 6 through 8 add file materialization,
 exact artifacts, synchronous execution/recovery, and native/framework
 comparison. Package 9 adds the create-once local retention primitive and receipt.
+Package 10 adds the clean-clone matrix and locked endpoint CI configuration.
 Accepted ADR text or a globally
 installed DVC executable alone is not implementation evidence. A destination
 is `existing` when its named tests pass, `partial` when only an earlier
@@ -90,17 +104,17 @@ reserved.
 | Every typed scalar override maps once to the selected stage's bounded parameter-dependency projection | ADR 0003, ADR 0009 | `unit/test_dvc_parameters.py`, `contract/test_dvc_stage_binding.py`, `integration/test_dvc_repository.py` | existing |
 | Git/DVC root, baseline, dirty projection, pipeline, lock, parameter, tool, and input identities freeze exactly | ADR 0003, ADR 0004, ADR 0006, ADR 0008 | `contract/test_dvc_repository_state.py`, `unit/test_configuration_resolution.py`, `integration/test_dvc_repository.py` | existing |
 | Clean and explicitly recorded dirty states are admitted while unrecorded or post-freeze drift is rejected | ADR 0003, ADR 0007, ADR 0008 | `contract/test_dvc_repository_state.py`, `integration/test_dvc_repository.py` | existing |
-| Input materialization works from cache and a bound local test remote in a clean temporary checkout | ADR 0002, ADR 0006, ADR 0008 | `unit/test_dvc_data.py`, `integration/test_dvc_materialization.py`, planned `e2e/test_tiny_study_dvc.py` | partial |
+| Input materialization works from cache and a bound local test remote in a clean temporary checkout | ADR 0002, ADR 0006, ADR 0008 | `unit/test_dvc_data.py`, `integration/test_dvc_materialization.py`, `e2e/test_tiny_study_dvc.py` | existing |
 | Materialized and produced artifacts retain one owner and pass independent exact-byte verification | ADR 0002, ADR 0004, ADR 0005 | `unit/test_dvc_data.py`, `integration/test_dvc_materialization.py`, `integration/test_dvc_execution.py` | existing |
-| The tiny study runs through exactly one synchronous named `dvc exp run` invocation | ADR 0001, ADR 0003, ADR 0008 | `unit/test_dvc_executor.py`, `integration/test_dvc_execution.py`, planned `e2e/test_tiny_study_dvc.py` | partial |
-| The full namespaced DVC revision and repository baseline link one finalized attempt to one immutable Run | ADR 0001, ADR 0003, ADR 0004 | `unit/test_dvc_executor.py`, `integration/test_dvc_execution.py`, planned `e2e/test_tiny_study_dvc.py` | partial |
-| Process/DVC failure, timeout, cancellation, missing object, corruption, dirty state, and scientific failure remain distinct | ADR 0001, ADR 0003, ADR 0007 | `unit/test_dvc_executor.py`, `integration/test_dvc_execution.py`, `integration/test_dvc_materialization.py`, `integration/test_dvc_repository.py`, planned `e2e/test_tiny_study_dvc.py` | partial |
-| Interrupted or redelivered execution reconciles its experiment inventory before any resubmission | ADR 0003, ADR 0004, ADR 0007 | `unit/test_dvc_executor.py`, `integration/test_dvc_execution.py`, planned `integration/test_dvc_recovery.py` | partial |
+| The tiny study runs through exactly one synchronous named `dvc exp run` invocation | ADR 0001, ADR 0003, ADR 0008 | `unit/test_dvc_executor.py`, `integration/test_dvc_execution.py`, `e2e/test_tiny_study_dvc.py` | existing |
+| The full namespaced DVC revision and repository baseline link one finalized attempt to one immutable Run | ADR 0001, ADR 0003, ADR 0004 | `unit/test_dvc_executor.py`, `integration/test_dvc_execution.py`, `e2e/test_tiny_study_dvc.py` | existing |
+| Process/DVC failure, timeout, cancellation, missing object, corruption, dirty state, and scientific failure remain distinct | ADR 0001, ADR 0003, ADR 0007 | `unit/test_dvc_executor.py`, `integration/test_dvc_execution.py`, `integration/test_dvc_materialization.py`, `integration/test_dvc_repository.py`, `e2e/test_tiny_study_dvc.py` | existing |
+| Interrupted or redelivered execution reconciles its experiment inventory before any resubmission | ADR 0003, ADR 0004, ADR 0007 | `unit/test_dvc_executor.py`, `integration/test_dvc_execution.py`, `e2e/test_tiny_study_dvc.py` | existing |
 | Metrics, plots, outputs, logs, and diagnostics resolve through exact owned artifacts rather than human DVC output | ADR 0002, ADR 0003, ADR 0004 | `unit/test_dvc_queries.py`, `integration/test_dvc_execution.py`, `integration/test_dvc_comparison.py` | existing |
-| Two typed selections create two Runs and DVC revisions that produce one exact framework Comparison | ADR 0001, ADR 0003, ADR 0004 | `unit/test_run_comparison.py`, `integration/test_dvc_comparison.py`, planned `e2e/test_tiny_study_dvc.py` | partial |
-| An exact authorized selection creates or reuses one immutable local retention branch and verifies its complete closure | ADR 0004, ADR 0005, ADR 0007 | `unit/test_dvc_retention_roots.py`, `integration/test_dvc_retention.py`, planned `e2e/test_tiny_study_dvc.py` | partial |
+| Two typed selections create two Runs and DVC revisions that produce one exact framework Comparison | ADR 0001, ADR 0003, ADR 0004 | `unit/test_run_comparison.py`, `integration/test_dvc_comparison.py`, `e2e/test_tiny_study_dvc.py` | existing |
+| An exact authorized selection creates or reuses one immutable local retention branch and verifies its complete closure | ADR 0004, ADR 0005, ADR 0007 | `unit/test_dvc_retention_roots.py`, `integration/test_dvc_retention.py`, `e2e/test_tiny_study_dvc.py` | existing |
 | A conflicting retention ref never force-updates; partial creation is reconciled and no remove/push/GC command is reachable | ADR 0005, ADR 0007 | `contract/test_dvc_commands.py`, `unit/test_dvc_retention_roots.py`, `integration/test_dvc_retention.py` | existing |
-| Git owns source and DVC metadata, DVC owns declared payloads, and cache/runtime/materialized state stays ignored | ADR 0002, ADR 0005 | `integration/test_dvc_repository.py`, planned `e2e/test_tiny_study_dvc.py` | partial |
+| Git owns source and DVC metadata, DVC owns declared payloads, and cache/runtime/materialized state stays ignored | ADR 0002, ADR 0005 | `integration/test_dvc_repository.py`, `e2e/test_tiny_study_dvc.py` | existing |
 
 The roadmap exit criteria are exercised by the end-to-end destination and
 backed by smaller contract/integration tests: named-stage execution by the

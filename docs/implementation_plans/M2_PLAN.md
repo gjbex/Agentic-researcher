@@ -1,6 +1,6 @@
 # Milestone 2 Implementation Plan: DVC Adapter
 
-- Status: planned
+- Status: complete (local library scope; hosted compatibility results pending)
 - Prepared: 2026-09-14
 - Roadmap correspondence: [PLAN.md](../../PLAN.md) Milestone 3, "DVC adapter"
 - Governing documents: [PLAN.md](../../PLAN.md), [INTENT.md](../../INTENT.md),
@@ -65,14 +65,14 @@ The verified repository baseline after local-walking-skeleton acceptance on
 2026-09-15 is 642 passing tests under CPython 3.11.16 and uv 0.12.10, with
 schema freshness, lock freshness, Ruff lint, and Ruff formatting passing.
 
-Work packages 1 through 9 establish the governing contract, executable
+Work packages 1 through 10 establish the governing contract, executable
 admission, typed port, closed command grammar, bounded subprocess boundary, and
 offline Git/DVC fixture, real repository/stage inspection and exact DVC
 planning identities, and bounded file-object restoration and exact-revision
 artifact registration/verification, and synchronous experiment execution with
 shared framework evidence and restart-safe reconciliation, followed by
 exact-attempt scalar metric queries and native/framework comparison, then
-caller-authorized create-once local retention:
+caller-authorized create-once local retention, and clean-clone acceptance:
 
 - concrete read-only DVC port operations now inspect the pinned repository and
   selected stage; file-only materialization and artifact verification are
@@ -93,6 +93,11 @@ caller-authorized create-once local retention:
 - the protected-ref primitive roots an exact authorized execution manifest and
   complete native-file inventory, persists an immutable receipt, and rechecks
   protection on redelivery without force updates or native resubmission.
+- the clean-Git-clone end-to-end family materializes input through the port,
+  executes controlled success/failure cases, reloads complete typed evidence,
+  proves same-key redelivery/conflict, comparison, local retention, and recovery.
+  Endpoint compatibility CI is configured; hosted matrix results are not local
+  acceptance evidence and are required before release-wide compatibility claims.
 
 A globally installed DVC 3.67.1 executable was available while preparing this
 plan. It is useful for read-only contract discovery but is not compatibility
@@ -989,7 +994,54 @@ env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
 
 ### 10. Prove the clean-checkout workflow and run acceptance
 
-- Status: planned
+- Status: complete
+
+Delivered clean-clone acceptance: `tests/e2e/test_tiny_study_dvc.py` passes
+12 cases under uv 0.12.10, CPython 3.11.16, and locked DVC 3.67.1. Its fixture
+asserts an initially cold Git clone, invokes the materialization port, and
+byte-compares the source fixture before/after each case. Comparison, retention,
+and publication-recovery assertions reuse the existing acceptance family with
+independent test-owned clones. No runtime or public schema changes were needed.
+The immutable-action CI workflow covers base Python 3.11–3.14 and DVC endpoints;
+the upper endpoint fails closed if official PyPI exposes a newer admitted patch
+than the reviewed lock. These hosted jobs have not been run locally.
+See [the acceptance guide](../dvc-acceptance.md) for exact commands and limits.
+
+Final acceptance on 2026-09-18 used uv 0.12.10, CPython 3.11.16, and locked
+DVC 3.67.1, with pytest 9.1.1 and Ruff 0.16.5:
+
+- complete base profile: **926 passed, 57 expected native skips** in 40.49s;
+- complete DVC profile: **983 passed, no skips** in 1136.92s;
+- focused clean-clone family: **12 passed** in 331.11s;
+- schema freshness, lock freshness, Ruff lint/format, and `git diff --check`
+  passed; CI YAML, immutable action pins, endpoint matrix, read-only permissions,
+  and changed-document local links were checked;
+- official [PyPI metadata](https://pypi.org/pypi/dvc/json) confirmed the newest
+  admitted patch is 3.67.1; the
+  CI guard passed against that metadata;
+- generated schema payloads, `uv.lock`, and tracked fixture source, TOML,
+  pipeline, lock, pointer, and DVC configuration are unchanged. The fixture
+  README is the only intentional source-fixture documentation edit.
+
+The first full DVC run was interrupted after the fixture guard caught a
+concurrent intentional README edit; the complete passing run above was started
+after that edit settled. No guard was weakened. Test reports were written to
+task-specific files under `/tmp`, not repository-owned scientific evidence.
+Hosted compatibility jobs, Python 3.14 native execution, CLI, MCP, queues,
+schedulers, network remotes/plugins, publication, complete promotion,
+garbage collection, deletion, process sandboxing, and broad scientific workloads
+were not run and are not claimed by this local acceptance.
+
+Exact full-profile commands used a writable cache and isolated environments:
+
+```bash
+env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
+  uv run --isolated --locked --no-group dvc-test \
+  pytest --junitxml=/tmp/agentic-wp10-base.xml
+env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
+  uv run --isolated --locked --group dvc-test \
+  pytest --junitxml=/tmp/agentic-wp10-full-dvc.xml
+```
 
 - Add a library-level end-to-end test that starts from a clean temporary Git
   clone, configures only the disposable local DVC remote, materializes the
@@ -1134,37 +1186,37 @@ The final inventory must cover:
   source, and pointer metadata with unambiguous Git/DVC/ignored ownership.
 - [x] The framework does not generate or rewrite `dvc.yaml` and does not import
   DVC's Python APIs.
-- [ ] One named or qualified stage and every parameter dependency resolve
+- [x] One named or qualified stage and every parameter dependency resolve
   exactly before the Run freezes.
-- [ ] The frozen Run captures exact Git, dirty-state, DVC toolchain, pipeline,
+- [x] The frozen Run captures exact Git, dirty-state, DVC toolchain, pipeline,
   lock, parameter, input, stage, and value-origin identities.
-- [ ] Input materialization and exact-byte artifact verification succeed from a
+- [x] Input materialization and exact-byte artifact verification succeed from a
   clean temporary checkout using a disposable local remote.
-- [ ] Framework-mediated DVC paths pass anchored lexical and physical checks,
+- [x] Framework-mediated DVC paths pass anchored lexical and physical checks,
   and symlink materializations are rejected.
-- [ ] One frozen Run executes through exactly one synchronous `dvc exp run`
+- [x] One frozen Run executes through exactly one synchronous `dvc exp run`
   invocation with adapter-constructed scalar overrides and no shell.
-- [ ] The resulting DVC experiment revision is a namespaced external identity
+- [x] The resulting DVC experiment revision is a namespaced external identity
   of one finalized ExecutionAttempt belonging to that immutable Run.
-- [ ] Passing, scientific-failing, DVC/process-failing, timeout, cancellation,
+- [x] Passing, scientific-failing, DVC/process-failing, timeout, cancellation,
   lost/reconciled, missing-object, corrupt-artifact, and dirty/stale-state
   outcomes remain distinct.
-- [ ] Metrics, plots, outputs, stdout, stderr, and diagnostics have exact
+- [x] Metrics, plots, outputs, stdout, stderr, and diagnostics have exact
   identities and authoritative owners and can be verified after reload.
-- [ ] Every declared validation check has an immutable result, and DVC command
+- [x] Every declared validation check has an immutable result, and DVC command
   success is not treated as scientific success.
-- [ ] Same-key redelivery cannot create another DVC experiment revision, Run,
+- [x] Same-key redelivery cannot create another DVC experiment revision, Run,
   attempt, artifact, validation result, comparison, or manifest.
 - [x] Two typed parameter selections produce two immutable Runs and two DVC
   revisions that compare through one exact framework Comparison record.
 - [x] The DVC retention primitive creates and reads back one immutable protected
   local ref for the exact authorized evidence closure without push, removal, or
   garbage collection.
-- [ ] All generated schemas and DVC/Git metadata are committed, complete, and
+- [x] All generated schemas and DVC/Git metadata are committed, complete, and
   fresh; caches, journals, and materialized results remain ignored.
-- [ ] Full base and DVC-profile tests, schema freshness, lock freshness, Ruff
+- [x] Full base and DVC-profile tests, schema freshness, lock freshness, Ruff
   lint, and Ruff format checks pass under the recorded reference environment.
-- [ ] Documentation states what was proven locally and that CLI, MCP, queueing,
+- [x] Documentation states what was proven locally and that CLI, MCP, queueing,
   schedulers, network remotes, remote plugins, complete promotion, deletion,
   process sandboxing, and broad scientific integration remain deferred.
 

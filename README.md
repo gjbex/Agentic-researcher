@@ -23,8 +23,9 @@ process adapter, captures separate logs and runtime provenance, finalizes
 content-addressed artifacts, evaluates structured checks, and persists a
 graph-valid `RunEvidenceManifest`. The tiny study proves passing, scientific
 failure, process failure, timeout, cancellation, recovery, and idempotent
-redelivery through the library path. There is still no public CLI or MCP server,
-and the concrete DVC repository adapter remains under development.
+redelivery through the library path. The narrow offline DVC adapter also passes
+clean-Git-clone library acceptance, including exact evidence reload, comparison,
+and protected local retention. There is still no public CLI or MCP server.
 
 ## Design documents
 
@@ -65,6 +66,17 @@ are evaluated by the shared validator. An exact caller-authorized execution
 manifest can now be protected by a create-once local DVC retention branch and
 an immutable, independently reverified receipt. This is not promotion
 orchestration or remote durability; there is no public CLI or MCP transport.
+
+Run the complete clean-clone workflow without mutating the source fixture:
+
+```bash
+uv run --locked --group dvc-test pytest tests/e2e/test_tiny_study_dvc.py -v
+```
+
+See [the acceptance guide](docs/dvc-acceptance.md) for exact materialization,
+execution, inspection, and verification commands and their scope. CI is
+configured for base CPython 3.11–3.14 and native DVC endpoint profiles; configuring
+that matrix is not evidence that those hosted jobs have passed.
 
 ## Source boundaries
 
