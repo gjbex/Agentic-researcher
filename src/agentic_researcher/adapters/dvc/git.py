@@ -36,6 +36,8 @@ GitInspection = Literal[
     "revision-type",
     "revision-paths",
     "workspace-diff",
+    "retention-ref",
+    "revision-ancestor",
 ]
 _MAX_BYTES = 8_388_608
 
@@ -75,7 +77,27 @@ class GitInspectionRunner:
         path: str | None = None,
     ) -> bytes:
         """Capture bounded plumbing output, terminating and reaping on failure."""
-        if operation in {
+        if operation == "retention-ref":
+            from agentic_researcher.adapters.dvc.retention_names import (
+                validate_retention_ref,
+            )
+
+            if revision is not None:
+                raise ValueError("retention-ref accepts no revision operand")
+            validate_retention_ref(path or "")
+            arguments = (
+                "for-each-ref",
+                "--format=%(refname)%00%(objecttype)%00%(objectname)%00%(symref)",
+                path,
+            )
+        elif operation == "revision-ancestor":
+            if any(
+                re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", value or "") is None
+                for value in (revision, path)
+            ):
+                raise ValueError("two full Git object IDs are required")
+            arguments = ("merge-base", "--is-ancestor", path, revision)
+        elif operation in {
             "revision-file",
             "revision-type",
             "revision-paths",

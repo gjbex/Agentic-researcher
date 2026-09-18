@@ -215,7 +215,9 @@ The tests cover process success versus scientific failed findings and restart
 boundaries from submission through manifest publication. Interrupted submission
 is reconciled, never rerun; unknown outcomes remain LOST without invented exit
 status. Ambiguous/active effects block, and automatic DVC retries are disabled.
-There is no public CLI/MCP, protected retention root, or promotion orchestration.
+There is no public CLI/MCP or promotion orchestration. WP9 supplies a separate
+caller-authorized local retention primitive, described in the linked DVC
+contract; execution alone does not establish protected retention.
 See the linked DVC contract for developer wiring and current limits.
 
 ## Exact metrics and framework comparison
@@ -240,6 +242,26 @@ success, missing experiment inventory, rejected mutable/short selectors, and
 same-key redelivery. Unit fault injection covers native query checkpoints and
 each immutable publication boundary. This is library/developer wiring, not a
 public command or protected availability guarantee.
+
+## Local protected retention
+
+WP9's disposable-repository acceptance roots the exact execution manifest,
+successful attempt, input, metrics, and plot. It verifies immutable receipt
+reload/redelivery, passing and failing scientific checks, interrupted creation,
+matching/conflicting refs, denied/incomplete selectors, missing/corrupt objects,
+and changed/removed protected refs. It leaves Run and evidence records unchanged
+and never pushes, removes, or garbage-collects through the adapter.
+
+```bash
+env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
+  uv run --isolated --locked --group dvc-test \
+  pytest tests/unit/test_dvc_retention_roots.py \
+    tests/integration/test_dvc_retention.py -q
+```
+
+This remains developer/library wiring and local protection, not a promotion
+workflow or a remote durability guarantee. Comparison successor manifests need
+separate peer roots; this primitive accepts the exact execution manifest.
 
 Study-synthesis orchestration is not part of the local walking skeleton. When
 that later workflow is implemented, optional `synthesis.toml` and

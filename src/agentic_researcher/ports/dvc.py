@@ -11,6 +11,7 @@ from agentic_researcher.domain import (
     ExecutionAttempt,
     NamedIdentity,
     QualifiedSHA256,
+    RecordRef,
     Run,
 )
 from agentic_researcher.ports.errors import OperationContext
@@ -256,11 +257,59 @@ class DvcArtifactVerificationResult:
 
 
 @dataclass(frozen=True, slots=True)
+class DvcRetentionSelection:
+    """An allocated promotion ID and exact caller-authorized evidence scope.
+
+    Authorization may be absent only while computing the policy request digest;
+    the concrete primitive requires the exact allowed PolicyDecision record.
+    """
+
+    promotion_id: str
+    run: RecordRef
+    manifest: RecordRef
+    attempt: RecordRef
+    authorization: RecordRef | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class DvcRetentionRootRequest:
     location: DvcRepositoryLocation
     experiment_oid: str
     branch_name: str
     protected_artifacts: tuple[ArtifactRef, ...]
+    selection: DvcRetentionSelection | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class DvcRetainedObject:
+    artifact: RecordRef
+    revision_oid: str
+    metadata_path: str
+    metadata_digest: QualifiedSHA256
+    stage: str | None
+    identity: DvcArtifactIdentity
+
+
+@dataclass(frozen=True, slots=True)
+class DvcRetentionReceipt:
+    """Immutable local proof, suitable for a later promotion record.
+
+    This backend receipt is not a promotion decision or remote durability claim.
+    """
+
+    schema_version: Literal[1]
+    full_ref: str
+    project_uid: str
+    promotion_id: str
+    baseline_identity: str
+    experiment_identity: str
+    object_format: Literal["sha1", "sha256"]
+    selection: DvcRetentionSelection
+    protected_objects: tuple[DvcRetainedObject, ...]
+    request_digest: QualifiedSHA256
+    creation: Literal["created", "existing", "reconciled"]
+    verified_at: datetime
+    command_evidence: DvcOperationEvidence | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -268,7 +317,8 @@ class DvcRetentionRootResult:
     branch_name: str
     experiment_oid: str
     verified: bool
-    evidence: DvcOperationEvidence
+    evidence: DvcOperationEvidence | None
+    receipt: DvcRetentionReceipt | None = None
 
 
 class DvcPort(Protocol):
@@ -352,6 +402,9 @@ __all__ = [
     "DvcRepositorySnapshotResult",
     "DvcRetentionRootRequest",
     "DvcRetentionRootResult",
+    "DvcRetentionSelection",
+    "DvcRetainedObject",
+    "DvcRetentionReceipt",
     "DvcScalar",
     "DvcStageBindingRequest",
     "DvcStageBindingResult",

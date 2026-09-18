@@ -61,8 +61,10 @@ application evidence path, with exact experiment-revision identity and
 restart-safe reconciliation. Exact-attempt scalar metric queries and native
 parameter/metric comparisons now feed immutable framework Comparisons and
 successor evidence manifests. Scientific sequences remain artifact-owned and
-are evaluated by the shared validator. Retention remains deferred; there is no
-public CLI or MCP transport.
+are evaluated by the shared validator. An exact caller-authorized execution
+manifest can now be protected by a create-once local DVC retention branch and
+an immutable, independently reverified receipt. This is not promotion
+orchestration or remote durability; there is no public CLI or MCP transport.
 
 ## Source boundaries
 

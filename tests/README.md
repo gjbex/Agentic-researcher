@@ -15,8 +15,9 @@ network. The offline DVC fixture integration test also exists: it creates a
 fresh Git/DVC repository, cache, and local remote for each test and never runs
 DVC against the source checkout. Repository-adapter planning tests also freeze
 real DVC-backed Runs and reject changed bindings before mutation. Framework DVC
-execution, recovery, and two-Run comparison are integration-tested; the combined
-clean-checkout end-to-end acceptance matrix remains planned.
+execution, recovery, two-Run comparison, and local protected retention are
+integration-tested; the combined clean-checkout end-to-end acceptance matrix
+remains planned.
 
 Run the local tiny-study acceptance slice with:
 
@@ -45,7 +46,20 @@ This slice proves strict native projections, separately frozen parameterized
 Runs, authoritative artifact observations, failed scientific acceptance,
 missing revisions, rejected aliases, immutable successor manifests, and
 restart-safe same-key publication. It does not prove protected retention or the
-later combined clean-checkout end-to-end matrix.
+later combined clean-checkout end-to-end matrix. The separate retention slice is:
+
+```bash
+env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
+  uv run --isolated --locked --group dvc-test \
+  pytest tests/unit/test_dvc_retention_roots.py \
+    tests/integration/test_dvc_retention.py -q
+```
+
+It proves exact caller authorization, complete native-file closure, immutable
+ref/receipt readback, scientific failures independent of process success,
+missing/corrupt objects, matching/conflicting/changed/removed refs, create-once
+recovery, and fault boundaries. It does not prove remote durability, comparison
+peer retention, complete promotion, or the combined end-to-end matrix.
 
 ## Implementation Milestone 2 DVC-adapter contract map
 
@@ -57,7 +71,8 @@ fixture and disposable local-remote builder. Work package 5 adds actual
 repository/stage inspection, typed scalar mappings, exact planning identities,
 and frozen-Run revalidation. Packages 6 through 8 add file materialization,
 exact artifacts, synchronous execution/recovery, and native/framework
-comparison. Accepted ADR text or a globally
+comparison. Package 9 adds the create-once local retention primitive and receipt.
+Accepted ADR text or a globally
 installed DVC executable alone is not implementation evidence. A destination
 is `existing` when its named tests pass, `partial` when only an earlier
 package's portion exists, and `planned` when all named destinations remain
@@ -83,8 +98,8 @@ reserved.
 | Interrupted or redelivered execution reconciles its experiment inventory before any resubmission | ADR 0003, ADR 0004, ADR 0007 | `unit/test_dvc_executor.py`, `integration/test_dvc_execution.py`, planned `integration/test_dvc_recovery.py` | partial |
 | Metrics, plots, outputs, logs, and diagnostics resolve through exact owned artifacts rather than human DVC output | ADR 0002, ADR 0003, ADR 0004 | `unit/test_dvc_queries.py`, `integration/test_dvc_execution.py`, `integration/test_dvc_comparison.py` | existing |
 | Two typed selections create two Runs and DVC revisions that produce one exact framework Comparison | ADR 0001, ADR 0003, ADR 0004 | `unit/test_run_comparison.py`, `integration/test_dvc_comparison.py`, planned `e2e/test_tiny_study_dvc.py` | partial |
-| An exact authorized selection creates or reuses one immutable local retention branch and verifies its complete closure | ADR 0004, ADR 0005, ADR 0007 | `contract/test_dvc_retention.py`, `integration/test_dvc_retention.py`, `e2e/test_tiny_study_dvc.py` | planned |
-| A conflicting retention ref never force-updates; partial creation is reconciled and no remove/push/GC command is reachable | ADR 0005, ADR 0007 | `contract/test_dvc_retention.py`, `integration/test_dvc_retention.py` | planned |
+| An exact authorized selection creates or reuses one immutable local retention branch and verifies its complete closure | ADR 0004, ADR 0005, ADR 0007 | `unit/test_dvc_retention_roots.py`, `integration/test_dvc_retention.py`, planned `e2e/test_tiny_study_dvc.py` | partial |
+| A conflicting retention ref never force-updates; partial creation is reconciled and no remove/push/GC command is reachable | ADR 0005, ADR 0007 | `contract/test_dvc_commands.py`, `unit/test_dvc_retention_roots.py`, `integration/test_dvc_retention.py` | existing |
 | Git owns source and DVC metadata, DVC owns declared payloads, and cache/runtime/materialized state stays ignored | ADR 0002, ADR 0005 | `integration/test_dvc_repository.py`, planned `e2e/test_tiny_study_dvc.py` | partial |
 
 The roadmap exit criteria are exercised by the end-to-end destination and

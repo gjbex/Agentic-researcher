@@ -1,10 +1,10 @@
 # DVC execution, file materialization, and artifacts
 
-Implementation milestone 2, work packages 6 through 8 provide library-level
+Implementation milestone 2, work packages 6 through 9 provide library-level
 file-object restoration, exact artifact verification, and synchronous
 DVC-stage Run execution/recovery, exact-attempt metrics, and framework
-comparison. There is no public CLI, MCP transport, retention root, or promotion
-service yet.
+comparison, and create-once local retention roots. There is no public CLI, MCP
+transport, or promotion service yet.
 
 ## Execute and recover one Run
 
@@ -72,7 +72,8 @@ The runner bounds and separates logs, terminates/kills the private process
 group on timeout/cancellation, and reaps its control child. DVC and stage
 children are not filesystem-sandboxed, and CPU/memory/GPU limits are unavailable.
 Exact revisions/cache bytes are available evidence, not a retention or
-promotion guarantee. Protected retention roots remain work package 9.
+promotion guarantee. The separate retention primitive below provides a local
+protected root only after verifying its exact authorized closure.
 
 Run the offline execution/recovery acceptance with:
 
@@ -80,6 +81,74 @@ Run the offline execution/recovery acceptance with:
 env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
   uv run --isolated --locked --group dvc-test \
   pytest tests/unit/test_dvc_executor.py tests/integration/test_dvc_execution.py -q
+```
+
+## Protect and verify an exact local selection
+
+`DvcRetentionRoots` implements `create_retention_root` and the read-only
+`verify_retention_root` typed DVC operations. Inject exact record/specification
+repositories, the Run lifecycle journal, a filesystem idempotency journal,
+anchored resolver, admitted DVC executable, durable artifact owners, bounded
+runner, and framework-owned diagnostic streams. Store recovery descriptors
+beneath generated `.research/`, not among immutable scientific records.
+
+The trusted caller allocates the promotion UUID and supplies
+`DvcRetentionSelection`: exact Run, execution-manifest, successful finalized
+attempt, and allowed `PolicyDecision` refs. The Run must be VERIFIED (all checks
+evaluated, not necessarily passed). The decision must authorize
+`artifact-promotion` for this exact Run and request: use the allocated promotion
+ID as `PolicyDecision.request.id` and `retention_request_digest(request)` as its
+`ar-jcs-v1` digest, then attach the persisted decision ref. The digest excludes
+that authorization ref to avoid a cycle. This is caller-provided authorization
+evidence, not a promotion-policy or researcher-approval service.
+
+`DvcRetentionRootRequest` also binds the anchored location, full selected
+experiment OID, short branch name, and complete DVC-owned artifact inventory.
+Include every DVC-owned artifact in the manifest plus exact registered input
+artifacts matching each frozen input binding, pointer SHA-256, and payload
+SHA-256. Local durable logs and other manifest artifacts are independently
+verified through their declared owners; a Git branch does not own those bytes.
+The primitive rejects duplicates, missing members, incompatible revisions,
+unavailable/corrupt payloads, stale specifications, and denied authorization
+before native creation. It verifies the selected commit descends from the
+frozen baseline and roots the same native file objects as each exact locator.
+
+The full ref is exactly
+`refs/heads/agentic-researcher/retained/v1/<project_uid>/<promotion_id>`;
+both identifiers are canonical lowercase UUIDv4 values. The only mutation is
+bounded `dvc exp branch <full-oid> <suffix-after-refs/heads/>`. A matching existing
+commit requires no DVC invocation; a different object is
+`conflict.already-exists` with no force update. Global per-ref selection binding
+also prevents another idempotency key from replacing the protected scope.
+
+A durable unique submission intent precedes creation. Interrupted or overlapping
+deliveries never submit that intent again: a matching ref can be reverified and
+reconciled; an absent/unproven ref remains UNKNOWN until external state changes
+or the caller explicitly selects a new promotion ID. A failure after a proven
+ref but before receipt publication is PARTIAL. The immutable receipt records
+the full ref, exact selection/authorization, Project/promotion IDs, baseline and
+experiment identities, object format, native object IDs/sizes, metadata and
+payload SHA-256 digests, creation/reconciliation result, time, and available
+native command evidence. Completed redelivery rechecks the ref and full closure
+and returns the original receipt. A ref removed or changed after a receipt is
+`integrity.digest-mismatch`, not permission to repair or delete anything.
+
+This is a local native-file-object primitive, not remote durability, publication,
+disaster recovery, or complete promotion orchestration. Cross-Run comparison
+manifests need separately authorized peer roots and are rejected: select the
+exact execution manifest instead. Directory objects, external/shared Git object
+stores, linked worktrees, external DVC caches/imports, and pipeline dependency
+graphs remain unsupported. Existing Git metadata/ref paths are checked without
+following links; native children are not filesystem-sandboxed. There is no push,
+remove, rename, force-update, or garbage-collection operation here.
+
+Run the disposable-repository retention acceptance with:
+
+```bash
+env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
+  uv run --isolated --locked --group dvc-test \
+  pytest tests/unit/test_dvc_retention_roots.py \
+    tests/integration/test_dvc_retention.py -q
 ```
 
 ## Retrieve exact metrics and compare Runs

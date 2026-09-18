@@ -65,18 +65,19 @@ The verified repository baseline after local-walking-skeleton acceptance on
 2026-09-15 is 642 passing tests under CPython 3.11.16 and uv 0.12.10, with
 schema freshness, lock freshness, Ruff lint, and Ruff formatting passing.
 
-Work packages 1 through 8 establish the governing contract, executable
+Work packages 1 through 9 establish the governing contract, executable
 admission, typed port, closed command grammar, bounded subprocess boundary, and
 offline Git/DVC fixture, real repository/stage inspection and exact DVC
 planning identities, and bounded file-object restoration and exact-revision
 artifact registration/verification, and synchronous experiment execution with
 shared framework evidence and restart-safe reconciliation, followed by
-exact-attempt scalar metric queries and native/framework comparison:
+exact-attempt scalar metric queries and native/framework comparison, then
+caller-authorized create-once local retention:
 
 - concrete read-only DVC port operations now inspect the pinned repository and
   selected stage; file-only materialization and artifact verification are
-  implemented, as are the DVC executor and exact-attempt comparison; retention
-  semantics remain planned;
+  implemented, as are the DVC executor, exact-attempt comparison, and local
+  protected retention primitive;
 - the tiny study fixture now has reviewable Git-owned DVC metadata, a
   DVC-tracked analytic input, and passing, scientific-failure, and
   process-failure stages exercised in disposable repositories;
@@ -89,8 +90,9 @@ exact-attempt scalar metric queries and native/framework comparison:
   native diffs now feed immutable framework Comparisons. Sequence measurements
   use verified artifact bytes rather than omitted DVC report values; broad
   workspace histories, rendered plot histories, and status remain unavailable;
-- the protected-ref contract is accepted, but its DVC retention-root primitive
-  is not yet implemented or tested.
+- the protected-ref primitive roots an exact authorized execution manifest and
+  complete native-file inventory, persists an immutable receipt, and rechecks
+  protection on redelivery without force updates or native resubmission.
 
 A globally installed DVC 3.67.1 executable was available while preparing this
 plan. It is useful for read-only contract discovery but is not compatibility
@@ -885,7 +887,7 @@ env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
 
 ### 9. Create and verify the DVC retention-root primitive
 
-- Status: planned
+- Status: complete (2026-09-18)
 
 - Implement only after package 1 establishes the protected-ref contract. The
   operation accepts one exact already authorized selection, selected DVC
@@ -911,6 +913,79 @@ env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
 Exit evidence: an exact selected DVC experiment can be rooted and verified
 locally without mutation of its Run or evidence records, and no destructive or
 network DVC operation is reachable through the primitive.
+
+#### Implementation notes and verification
+
+`DvcRetentionRoots` implements the typed create/verify operations with injected
+exact record/specification repositories, lifecycle journal, durable artifact
+owners, anchored resolver, admitted executable, bounded runner, diagnostic
+streams, and generated-state recovery journal. `DvcRetentionSelection` carries
+the allocated promotion UUID and exact Run, execution-manifest, successful
+attempt, and allowed PolicyDecision refs. The trusted caller supplies the
+authorization; the adapter does not make a promotion decision. The allowed
+decision binds the allocated ID and `retention_request_digest(request)`.
+
+The primitive requires a VERIFIED Run but deliberately permits failed
+scientific checks. It validates the manifest graph, finalized attempt artifact
+coverage, lifecycle references, exact specifications, frozen Project/toolchain
+and baseline, selected commit ancestry, declared outputs, every frozen input,
+and complete duplicate-free durable native-file inventory. Metadata SHA-256,
+native object identity/size, and payload SHA-256 are verified before and after
+native creation. The accepted full ref namespace is enforced exactly.
+
+Per-ref immutable selection binding spans caller idempotency keys. A unique
+durable submission intent prevents overlapping deliveries from both launching
+DVC. Matching existing roots do not invoke DVC; foreign refs conflict without
+force updates. Interrupted creation reconciles a proven root without another
+command. An intent with no proven ref remains UNKNOWN, including interruption
+before native launch; automatic resubmission is intentionally unavailable.
+Post-creation verification/publication failure is PARTIAL. Completed redelivery
+rechecks the full closure and original receipt; changed/removed roots are
+integrity failures. Verification never changes the protected ref or scientific
+records. The backend receipt is frozen and versioned, not a new public domain
+record/schema root; later promotion can embed it.
+
+Scope remains local native file objects and exact execution manifests.
+Cross-Run comparison successors require separately authorized peer roots and
+are rejected rather than claiming incomplete protection. Linked worktrees,
+external/shared Git object stores, directory objects, external DVC caches/imports,
+and pipeline dependency graphs are unsupported. Existing metadata/ref paths
+are checked without following links; native children are not filesystem-sandboxed.
+Remote durability, publication, complete promotion, removal, and garbage
+collection remain deferred. See the [developer retention contract](../dvc-artifacts.md).
+
+Focused unit fault injection covers before/after intent, command, receipt, and
+completion writes, native uncertainty, overlapping deliveries, selection
+conflicts across keys, receipt integrity, and strict full-ref parsing/path
+admission. Disposable Git/DVC integration roots passing and scientifically
+failing Runs, reloads receipts, accepts an exact existing root without DVC,
+reconciles interrupted native creation, rejects missing/corrupt objects and
+incomplete/denied/wrong selections, detects changed/removed roots, and proves
+Run/evidence records stay unchanged. The combined clean-checkout acceptance
+matrix remains package 10.
+
+Final-source retention verification passes 49 checks (46 unit and 3 real
+Git/DVC integration cases). The final-source base profile passes 924 tests with
+45 optional DVC checks skipped, under CPython 3.11.16, uv 0.12.10, and locked
+DVC 3.67.1. The complete DVC regression run passes all 966 tests collected at
+launch; the final-source reruns also cover the three unit cases added during
+review. Ruff lint/format, schema freshness, offline lock freshness, and
+`git diff --check` pass. MCP, scheduler, network-service, remote durability, and
+broad scientific integration tests were not run; they remain outside this
+work package.
+
+Exact validation commands:
+
+```bash
+env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
+  uv run --isolated --locked --group dvc-test \
+  pytest tests/unit/test_dvc_retention_roots.py \
+    tests/integration/test_dvc_retention.py -q
+env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
+  uv run --isolated --locked --group dvc-test pytest -q
+env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
+  uv run --isolated --locked --no-group dvc-test pytest -q
+```
 
 ### 10. Prove the clean-checkout workflow and run acceptance
 
@@ -1082,7 +1157,7 @@ The final inventory must cover:
   attempt, artifact, validation result, comparison, or manifest.
 - [x] Two typed parameter selections produce two immutable Runs and two DVC
   revisions that compare through one exact framework Comparison record.
-- [ ] The DVC retention primitive creates and reads back one immutable protected
+- [x] The DVC retention primitive creates and reads back one immutable protected
   local ref for the exact authorized evidence closure without push, removal, or
   garbage collection.
 - [ ] All generated schemas and DVC/Git metadata are committed, complete, and

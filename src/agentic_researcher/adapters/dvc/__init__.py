@@ -46,6 +46,10 @@ from agentic_researcher.adapters.dvc.planning import (
     bind_parameter_overrides,
 )
 from agentic_researcher.adapters.dvc.repository import DvcRepositoryInspector
+from agentic_researcher.adapters.dvc.retention import (
+    DvcRetentionRoots,
+    retention_request_digest,
+)
 from agentic_researcher.adapters.dvc.runner import (
     DvcBoundaryErrorCode,
     DvcCommandResult,
@@ -67,6 +71,8 @@ __all__ = [
     "DvcAttemptArtifactStore",
     "DvcProcessExecutor",
     "DvcEvidenceQueries",
+    "DvcRetentionRoots",
+    "retention_request_digest",
     "DvcInputMaterializer",
     "DvcCapabilitySpec",
     "DvcCapabilityReport",
