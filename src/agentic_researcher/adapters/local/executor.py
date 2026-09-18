@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import signal
 import stat
 import subprocess
 import time
@@ -38,6 +39,7 @@ from agentic_researcher.ports.executors import (
 from agentic_researcher.ports.paths import AnchoredPath, PathResolverPort
 
 _SHELL_PROGRAMS = frozenset({"ash", "bash", "dash", "ksh", "sh", "zsh"})
+_POPEN_TYPE = subprocess.Popen
 _DEFAULT_ENVIRONMENT = {
     "LANG": "C.UTF-8",
     "LC_ALL": "C.UTF-8",
@@ -496,6 +498,8 @@ class LocalProcessExecutor:
             self._sleep(self._poll_interval)
 
     def _stop(self, process: ProcessHandle) -> tuple[int | None, bool]:
+        if isinstance(process, _POPEN_TYPE):
+            return self._stop_group(process)
         forced = False
         try:
             process.terminate()
@@ -517,6 +521,34 @@ class LocalProcessExecutor:
                 return process.returncode, forced
             except subprocess.TimeoutExpired:
                 return None, forced
+
+    def _stop_group(self, process: subprocess.Popen) -> tuple[int | None, bool]:
+        """Stop the session we launched, including surviving descendants.
+
+        This controls the owned process group, not children that deliberately
+        escape it into another session; it is not a process sandbox.
+        """
+
+        def send(sig: int) -> bool:
+            try:
+                os.killpg(process.pid, sig)
+            except ProcessLookupError:
+                return False
+            return True
+
+        send(signal.SIGTERM)
+        deadline = time.monotonic() + self._termination_grace
+        # Reap the direct child, but do not interpret its exit as group exit.
+        while time.monotonic() < deadline:
+            process.poll()
+            if not send(0):
+                return process.wait(timeout=self._termination_grace), False
+            time.sleep(min(self._poll_interval, max(0, deadline - time.monotonic())))
+        forced = send(signal.SIGKILL)
+        try:
+            return process.wait(timeout=self._termination_grace), forced
+        except subprocess.TimeoutExpired:
+            return None, forced
 
     def _outcome(
         self,

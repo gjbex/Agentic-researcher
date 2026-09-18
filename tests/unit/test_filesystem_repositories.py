@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import multiprocessing
+import os
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -45,6 +47,215 @@ def _repository(
     tmp_path: Path, **kwargs: object
 ) -> FileRecordRepository[PolicyDecision]:
     return FileRecordRepository(tmp_path / "records", tmp_path / ".research", **kwargs)
+
+
+def test_record_namespace_symlink_cannot_redirect_publication(tmp_path: Path) -> None:
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    root = tmp_path / "records"
+    root.mkdir()
+    (root / "policy-decision").symlink_to(outside, target_is_directory=True)
+    with pytest.raises(FrameworkFailure) as failure:
+        _repository(tmp_path).create(_decision(_project()), context=_context())
+    assert failure.value.code == "input.path-invalid"
+    assert list(outside.iterdir()) == []
+
+
+def test_record_leaf_symlink_is_not_read_or_reused(tmp_path: Path) -> None:
+    repository = _repository(tmp_path)
+    decision = _decision(_project())
+    reference = repository.create(decision, context=_context())
+    path = tmp_path / "records" / "policy-decision" / f"{decision.id}.json"
+    outside = tmp_path / "outside.json"
+    path.rename(outside)
+    path.symlink_to(outside)
+    for action in (
+        lambda: repository.read(reference, PolicyDecision, context=_context()),
+        lambda: repository.create(decision, context=_context()),
+    ):
+        with pytest.raises(FrameworkFailure) as failure:
+            action()
+        assert failure.value.code == "input.path-invalid"
+    assert outside.read_bytes() == canonical_bytes(decision)
+
+
+def test_directory_swap_during_record_publication_does_not_escape(
+    tmp_path: Path,
+) -> None:
+    outside = tmp_path / "outside"
+    outside.mkdir()
+
+    def swap(stage: str, path: Path) -> None:
+        if stage == "after-temp-sync":
+            path.parent.rename(tmp_path / "old-namespace")
+            path.parent.symlink_to(outside, target_is_directory=True)
+
+    with pytest.raises(FrameworkFailure) as failure:
+        _repository(tmp_path, fault_injector=swap).create(
+            _decision(_project()), context=_context()
+        )
+    assert failure.value.code == "input.path-invalid"
+    assert list(outside.iterdir()) == []
+    assert list((tmp_path / "old-namespace").iterdir()) == []
+
+
+@pytest.mark.parametrize("directory", ["idempotency", "attempt-ordinals", "locks"])
+def test_runtime_state_symlinks_fail_closed(tmp_path: Path, directory: str) -> None:
+    active = tmp_path / ".research"
+    active.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (active / directory).symlink_to(outside, target_is_directory=True)
+    repository = (
+        FileAttemptOrdinalRepository(active)
+        if directory == "attempt-ordinals"
+        else FileIdempotencyRepository(active)
+    )
+    with pytest.raises(FrameworkFailure) as failure:
+        if directory == "attempt-ordinals":
+            repository.reserve(
+                DOMAIN_TEST_VALUES.run_ids[0], REQUEST_DIGEST, context=_context()
+            )
+        else:
+            repository.reserve(REQUEST_DIGEST, context=_context())
+    assert failure.value.code == "input.path-invalid"
+    assert list(outside.iterdir()) == []
+
+
+def test_delivery_ownership_is_nonblocking_cross_instance_and_released(
+    tmp_path: Path,
+) -> None:
+    first = FileIdempotencyRepository(tmp_path / ".research")
+    second = FileIdempotencyRepository(tmp_path / ".research")
+    with pytest.raises(RuntimeError, match="interrupted"):
+        with first.hold(context=_context()):
+            first.reserve(REQUEST_DIGEST, context=_context())
+            with pytest.raises(FrameworkFailure) as failure:
+                with second.hold(context=_context()):
+                    pytest.fail("A live duplicate acquired delivery ownership")
+            assert failure.value.code == "state.not-ready"
+            assert failure.value.error.error.retry == "safe"
+            assert failure.value.error.error.effect == "none"
+            with second.hold(context=_context("different")):
+                pass
+            raise RuntimeError("interrupted")
+    with second.hold(context=_context()):
+        assert second.read(context=_context()) is not None
+
+
+def _abandon_delivery(active: Path, ready) -> None:
+    repository = FileIdempotencyRepository(active)
+    with repository.hold(context=_context()):
+        repository.reserve(REQUEST_DIGEST, context=_context())
+        ready.send("owned")
+        os._exit(0)  # Deliberately bypass finally: the OS must release the lease.
+
+
+def test_process_death_releases_delivery_for_crash_recovery(tmp_path: Path) -> None:
+    multiprocessing_context = multiprocessing.get_context("spawn")
+    receiver, sender = multiprocessing_context.Pipe(duplex=False)
+    active = tmp_path / ".research"
+    owner = multiprocessing_context.Process(
+        target=_abandon_delivery, args=(active, sender)
+    )
+    try:
+        owner.start()
+        sender.close()
+        assert receiver.poll(10)
+        assert receiver.recv() == "owned"
+        owner.join(timeout=10)
+        assert owner.exitcode == 0
+        recovered = FileIdempotencyRepository(active)
+        with recovered.hold(context=_context()):
+            assert recovered.read(context=_context()).state == "in-progress"
+    finally:
+        if owner.is_alive():
+            owner.terminate()
+            owner.join(timeout=10)
+        receiver.close()
+        sender.close()
+
+
+def test_delivery_ownership_does_not_reclassify_body_io_errors(tmp_path: Path) -> None:
+    repository = FileIdempotencyRepository(tmp_path / ".research")
+    with pytest.raises(OSError, match="owned operation failed"):
+        with repository.hold(context=_context()):
+            raise OSError("owned operation failed")
+    with repository.hold(context=_context()):
+        pass
+
+
+def test_pinned_record_directory_replacement_is_rejected(tmp_path: Path) -> None:
+    root = tmp_path / "records"
+    root.mkdir()
+    repository = _repository(tmp_path)
+    root.rename(tmp_path / "old-records")
+    root.mkdir()
+    with pytest.raises(FrameworkFailure) as failure:
+        repository.create(_decision(_project()), context=_context())
+    assert failure.value.code == "state.path-changed"
+    assert list(root.iterdir()) == []
+
+
+def test_lock_leaf_symlink_is_rejected(tmp_path: Path) -> None:
+    active = tmp_path / ".research"
+    repository = FileIdempotencyRepository(active)
+    with repository.hold(context=_context()):
+        pass
+    lock = next((active / "locks").glob("delivery-*.lock"))
+    outside = tmp_path / "outside"
+    outside.write_bytes(b"untouched")
+    lock.unlink()
+    lock.symlink_to(outside)
+    with pytest.raises(FrameworkFailure) as failure:
+        with repository.hold(context=_context()):
+            pytest.fail("A symlinked lock was acquired")
+    assert failure.value.code == "input.path-invalid"
+    assert outside.read_bytes() == b"untouched"
+
+
+def test_publication_temporary_symlink_is_rejected(tmp_path: Path) -> None:
+    outside = tmp_path / "outside"
+    outside.write_bytes(b"untouched")
+
+    def swap(stage: str, path: Path) -> None:
+        if stage == "after-temp-sync":
+            path.unlink()
+            path.symlink_to(outside)
+
+    with pytest.raises(FrameworkFailure) as failure:
+        _repository(tmp_path, fault_injector=swap).create(
+            _decision(_project()), context=_context()
+        )
+    assert failure.value.code == "input.path-invalid"
+    assert outside.read_bytes() == b"untouched"
+    assert list((tmp_path / "records/policy-decision").iterdir()) == []
+
+
+def test_lifecycle_leaf_symlink_is_not_read_appended_or_truncated(
+    tmp_path: Path,
+) -> None:
+    active = tmp_path / ".research"
+    first = _run_event(1, "frozen")
+    journal = FileLifecycleJournal(active, "runs", type(first), project_run_state)
+    journal.append("run-1", first, context=_context())
+    path = active / "journals/runs/run-1.jsonl"
+    outside = tmp_path / "outside.jsonl"
+    path.rename(outside)
+    with outside.open("ab") as stream:
+        stream.write(b"partial")
+    original = outside.read_bytes()
+    path.symlink_to(outside)
+    for action in (
+        lambda: journal.read("run-1", context=_context()),
+        lambda: journal.append(
+            "run-1", _run_event(2, "staged"), context=_context("second")
+        ),
+    ):
+        with pytest.raises(FrameworkFailure) as failure:
+            action()
+        assert failure.value.code == "input.path-invalid"
+    assert outside.read_bytes() == original
 
 
 def test_specification_repository_requires_an_exact_reference() -> None:

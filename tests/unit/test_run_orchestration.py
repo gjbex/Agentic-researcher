@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import hashlib
 import sys
-from dataclasses import dataclass
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, replace
 from datetime import timedelta
 from pathlib import Path
+from threading import Event
 from types import SimpleNamespace
 
 import pytest
@@ -33,6 +35,7 @@ from agentic_researcher.application import (
 )
 from agentic_researcher.domain import (
     ExecutableBinding,
+    ExecutionAttempt,
     IdentityValue,
     PolicyDecision,
     Run,
@@ -131,6 +134,9 @@ class _FailingFinalizer:
 class _FailingOperations:
     delegate: FileIdempotencyRepository
     failed: bool = False
+
+    def hold(self, **kwargs):
+        return self.delegate.hold(**kwargs)
 
     def reserve(self, *args, **kwargs):
         return self.delegate.reserve(*args, **kwargs)
@@ -332,6 +338,149 @@ def test_process_failure_retries_then_returns_failed_evidence(tmp_path: Path) ->
     assert result.validation.unavailable == 1
     assert len(result.attempts) == 2
     assert predecessor.attempts[0] in manifest.attempts
+
+
+def test_retry_replaces_only_sealed_partial_output_and_preserves_evidence(
+    tmp_path: Path,
+) -> None:
+    project = _local_project()
+    script = tmp_path / "retry.py"
+    script.write_text(
+        "from pathlib import Path\n"
+        "counter = Path('.research/retry-count')\n"
+        "n = int(counter.read_text()) + 1 if counter.exists() else 1\n"
+        "counter.write_text(str(n))\n"
+        "Path('results/result.json').write_text('partial' if n == 1 else '{\"value\":1.25}')\n"
+        "raise SystemExit(2 if n == 1 else 0)\n",
+        encoding="utf-8",
+    )
+    run = _run_for(project, script.name)
+    request = _request(run)
+    launcher = _CountingLauncher()
+    context = _resolver_context(request)
+    with AnchoredPathResolver(tmp_path, project, context=context) as resolver:
+        app, runtime, records = _application(tmp_path, project, run, resolver, launcher)
+        result = app.execute_local_run(request, project_selection=tmp_path)
+        assert result.run_state == "verified"
+        assert launcher.count == 2
+        attempts = [
+            records.read(ref, ExecutionAttempt, context=context)
+            for ref in result.attempts
+        ]
+        first = next(attempt for attempt in attempts if attempt.ordinal == 1)
+        assert first.state == "failed"
+        partial = next(
+            artifact for artifact in first.artifacts if artifact.role == "output"
+        )
+        assert (
+            runtime.validator._stores[partial.owning_backend].read_bytes(
+                partial, context=context
+            )
+            == b"partial"
+        )
+        assert app.execute_local_run(request, project_selection=tmp_path) == result
+        assert launcher.count == 2
+
+
+def test_changed_partial_output_is_not_overwritten_by_retry(tmp_path: Path) -> None:
+    project = _local_project()
+    script = tmp_path / "partial.py"
+    script.write_text(
+        "from pathlib import Path\nPath('results/result.json').write_text('partial')\nraise SystemExit(2)\n",
+        encoding="utf-8",
+    )
+    run = _run_for(project, script.name)
+    request = _request(run)
+    launcher = _CountingLauncher()
+    with AnchoredPathResolver(
+        tmp_path, project, context=_resolver_context(request)
+    ) as resolver:
+        app, runtime, _ = _application(tmp_path, project, run, resolver, launcher)
+
+        class EditAfterSeal:
+            def __getattr__(self, name):
+                return getattr(runtime.finalizer, name)
+
+            def seal_attempt(self, *args, **kwargs):
+                sealed = runtime.finalizer.seal_attempt(*args, **kwargs)
+                (tmp_path / "results/result.json").write_text(
+                    "user edit", encoding="utf-8"
+                )
+                return sealed
+
+        app._runtime = replace(runtime, finalizer=EditAfterSeal())
+        with pytest.raises(FrameworkFailure) as failure:
+            app.execute_local_run(request, project_selection=tmp_path)
+        assert failure.value.code == "state.path-changed"
+        assert launcher.count == 1
+        assert (tmp_path / "results/result.json").read_text() == "user edit"
+
+
+def test_live_redelivery_cannot_reconcile_or_seal_the_active_attempt(
+    tmp_path: Path,
+) -> None:
+    project = _local_project()
+    script = tmp_path / "solve.py"
+    script.write_text(
+        "from pathlib import Path\nimport time\n"
+        "while not Path('delivery-release').exists(): time.sleep(0.01)\n"
+        "Path('results/result.json').write_text('{\"value\":1.25}')\n",
+        encoding="utf-8",
+    )
+    run = _run_for(project, script.name)
+    request = _request(run)
+    launcher = _CountingLauncher()
+    started, release = Event(), Event()
+    with AnchoredPathResolver(
+        tmp_path, project, context=_resolver_context(request)
+    ) as resolver:
+        app, runtime, _ = _application(tmp_path, project, run, resolver, launcher)
+
+        class PausedExecutor:
+            def __getattr__(self, name):
+                return getattr(runtime.executor, name)
+
+            def execute(self, **kwargs):
+                original = kwargs["on_started"]
+
+                def pause(process):
+                    original(process)
+                    started.set()
+                    assert release.wait(10), "Timed out releasing the live delivery"
+
+                return runtime.executor.execute(**{**kwargs, "on_started": pause})
+
+        app._runtime = replace(runtime, executor=PausedExecutor())
+        duplicate = LocalRunApplication(
+            _Configuration(project, run),
+            replace(
+                runtime, operations=FileIdempotencyRepository(tmp_path / ".research")
+            ),
+            clock=app._clock,
+        )
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            live = pool.submit(
+                app.execute_local_run, request, project_selection=tmp_path
+            )
+            try:
+                assert started.wait(10)
+                with pytest.raises(FrameworkFailure) as failure:
+                    duplicate.execute_local_run(request, project_selection=tmp_path)
+                assert failure.value.code == "state.not-ready"
+                assert failure.value.error.error.retry == "safe"
+                assert failure.value.error.error.effect == "none"
+                assert not list(
+                    (tmp_path / "results/records").glob("execution-attempt/*.json")
+                )
+            finally:
+                (tmp_path / "delivery-release").touch()
+                release.set()
+            result = live.result(timeout=10)
+        assert result.run_state == "verified"
+        assert (
+            duplicate.execute_local_run(request, project_selection=tmp_path) == result
+        )
+        assert launcher.count == 1
 
 
 def test_scientific_failure_is_typed_data_on_a_verified_run(tmp_path: Path) -> None:

@@ -129,8 +129,9 @@ success and scientific failure. `simulate-process-failure` exits before an
 output exists, proving a third operational outcome. `dvc.lock` records the
 baseline identities, while the metric and plot declarations make those outputs
 available to later DVC history queries. The execution adapter now runs the
-shared framework validation/evidence path; history retrieval and comparison
-remain deferred.
+shared framework validation/evidence path. Exact-attempt parameter/scalar metric
+queries and comparison are implemented through the library application API;
+broad workspace histories and rendered plot histories remain deferred.
 
 Run the offline fixture acceptance slice with the exact DVC profile:
 

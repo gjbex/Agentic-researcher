@@ -513,6 +513,10 @@ sandboxing, and broad scientific workloads remain outside this evidence.
 
 ## Milestone 4: application services and CLI
 
+The zero-based [M3 implementation plan](docs/implementation_plans/M3_PLAN.md)
+turns this milestone into dependency-ordered work packages and acceptance
+evidence. Its current status is planned, not implemented capability.
+
 Implement application use cases before MCP tools:
 
 ```text

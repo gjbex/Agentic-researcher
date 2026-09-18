@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
+import signal
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -308,6 +311,65 @@ def test_wall_timeout_escalates_when_child_ignores_termination(tmp_path: Path) -
     assert outcome.termination.kind == "timeout"
     assert "forced" in outcome.termination.message
     assert outcome.exit_status is not None
+
+
+@pytest.mark.skipif(
+    sys.platform != "linux",
+    reason="Uses /proc to distinguish reaped/killed descendants",
+)
+@pytest.mark.parametrize("stop", ["timeout", "cancelled"])
+def test_stopping_parent_also_kills_its_surviving_process_group(
+    tmp_path: Path, stop: str
+) -> None:
+    project = _local_project()
+    child = _write_script(
+        tmp_path,
+        "descendant.py",
+        "import os, signal, time\nfrom pathlib import Path\n"
+        "signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
+        "Path('descendant.pid').write_text(str(os.getpid()))\n"
+        "time.sleep(30)\nPath('escaped-output').write_text('still running')\n",
+    )
+    parent = _write_script(
+        tmp_path,
+        "parent.py",
+        "import subprocess, sys, time\n"
+        f"subprocess.Popen([sys.executable, {child!r}])\n"
+        "time.sleep(30)\n",
+    )
+
+    class CancelWhenReady:
+        def is_cancelled(self):
+            return (tmp_path / "descendant.pid").exists()
+
+    try:
+        outcome, *_ = _execute(
+            tmp_path,
+            project,
+            _run(project, parent, wall_time_seconds=1 if stop == "timeout" else 60),
+            LocalProcessExecutor(termination_grace_seconds=0.05),
+            cancellation=CancelWhenReady() if stop == "cancelled" else NeverCancelled(),
+        )
+        assert outcome.termination.kind == stop
+        pid = int((tmp_path / "descendant.pid").read_text())
+        # SIGKILL completion may lag signal delivery briefly. A zombie cannot
+        # execute or write; its reaping belongs to the OS's orphan adopter.
+        deadline = time.monotonic() + 2
+        while time.monotonic() < deadline:
+            status = Path(f"/proc/{pid}/stat")
+            if not status.exists() or status.read_text().split(") ", 1)[1][0] == "Z":
+                break
+            time.sleep(0.01)
+        else:
+            pytest.fail("Descendant remained executable after parent termination")
+        assert not (tmp_path / "escaped-output").exists()
+    finally:
+        pid_path = tmp_path / "descendant.pid"
+        if pid_path.exists():
+            try:
+                os.kill(int(pid_path.read_text()), signal.SIGKILL)
+            except ProcessLookupError:
+                pass
 
 
 class _FailingLauncher:

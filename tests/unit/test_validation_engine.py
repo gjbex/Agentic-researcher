@@ -162,6 +162,10 @@ def test_metric_json_rejects_ambiguous_or_non_ijson_documents(payload: bytes) ->
         (102.0, 100.0, 1.0, 0.01, True),
         (102.0000001, 100.0, 1.0, 0.01, False),
         (0.001, 0.0, 0.001, 0.0, True),
+        (1e308, -1e308, 0.0, 1.9, False),
+        (1e308, -1e308, 0.0, 2.0, True),
+        (1e308, -1e308, 1e308, 0.9, False),
+        (1e308, -1e308, 1e308, 1.0, True),
     ],
 )
 def test_numerical_comparison_uses_absolute_plus_relative_tolerance(
@@ -180,6 +184,25 @@ def test_numerical_comparison_uses_absolute_plus_relative_tolerance(
         )
         is expected
     )
+
+
+def test_finite_overflow_does_not_falsely_accept_required_scientific_check() -> None:
+    _, _, _, batch = _evaluate(
+        (
+            _check(
+                "numerical-comparison",
+                "overflow",
+                output_id="result",
+                selector="value",
+                reference_value=-1e308,
+                absolute_tolerance=0.0,
+                relative_tolerance=1.9,
+            ),
+        ),
+        b'{"value":1e308}',
+    )
+    assert batch.results[0].findings[0].status == "failed"
+    assert not batch.all_required_passed
 
 
 @pytest.mark.parametrize(

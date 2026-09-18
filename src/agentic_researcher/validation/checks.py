@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import math
 from collections.abc import Sequence
+from fractions import Fraction
 from typing import Literal, TypeAlias
 
 from agentic_researcher.domain import EvidenceValue
@@ -131,6 +132,13 @@ def numerically_close(
     """Apply the declared absolute-plus-relative comparison rule."""
     error = abs(actual - reference)
     allowed = absolute_tolerance + relative_tolerance * abs(reference)
+    if not math.isfinite(error) or not math.isfinite(allowed):
+        # Finite binary64 inputs can overflow either intermediate. Compare
+        # their exact rational values rather than accidentally accepting
+        # ``inf <= inf`` or rejecting an otherwise valid large-scale check.
+        return abs(Fraction(actual) - Fraction(reference)) <= Fraction(
+            absolute_tolerance
+        ) + Fraction(relative_tolerance) * abs(Fraction(reference))
     return error <= allowed
 
 

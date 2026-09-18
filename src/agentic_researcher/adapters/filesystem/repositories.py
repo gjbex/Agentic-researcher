@@ -3,21 +3,19 @@
 from __future__ import annotations
 
 import errno
-import fcntl
 import hashlib
 import json
-import os
 import re
-import tempfile
 import tomllib
-from collections.abc import Callable
-from contextlib import contextmanager
+from collections.abc import Callable, Iterator
+from contextlib import ExitStack, contextmanager
 from dataclasses import asdict, replace
 from pathlib import Path
 from typing import Any, Generic, TypeVar
 
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
+from agentic_researcher.adapters.filesystem.repository_io import RootedFiles
 from agentic_researcher.domain import (
     EffectState,
     ExperimentSpec,
@@ -86,51 +84,6 @@ def _state_key(context: OperationContext) -> str:
     return hashlib.sha256(source).hexdigest()
 
 
-def _fsync_directory(path: Path) -> None:
-    descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
-    try:
-        os.fsync(descriptor)
-    finally:
-        os.close(descriptor)
-
-
-def _write_temp(parent: Path, payload: bytes) -> Path:
-    parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    descriptor, name = tempfile.mkstemp(prefix=".ar-", suffix=".tmp", dir=parent)
-    path = Path(name)
-    try:
-        os.fchmod(descriptor, 0o600)
-        with os.fdopen(descriptor, "wb", closefd=True) as stream:
-            stream.write(payload)
-            stream.flush()
-            os.fsync(stream.fileno())
-    except BaseException:
-        path.unlink(missing_ok=True)
-        raise
-    return path
-
-
-def _atomic_replace(path: Path, payload: bytes) -> None:
-    temporary = _write_temp(path.parent, payload)
-    try:
-        os.replace(temporary, path)
-        _fsync_directory(path.parent)
-    finally:
-        temporary.unlink(missing_ok=True)
-
-
-@contextmanager
-def _exclusive_lock(path: Path):
-    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    descriptor = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
-    try:
-        fcntl.flock(descriptor, fcntl.LOCK_EX)
-        yield
-    finally:
-        fcntl.flock(descriptor, fcntl.LOCK_UN)
-        os.close(descriptor)
-
-
 def _storage_failure(
     error: OSError,
     *,
@@ -178,6 +131,8 @@ class FileRecordRepository(Generic[RecordT]):
     ) -> None:
         self._root = root
         self._lock_root = active_root / "locks"
+        self._files = RootedFiles(root)
+        self._lock_files = RootedFiles(self._lock_root)
         self._fault_injector = fault_injector
 
     def create(self, record: RecordT, *, context: OperationContext) -> RecordRef:
@@ -187,22 +142,24 @@ class FileRecordRepository(Generic[RecordT]):
         payload = canonical_bytes(record)
         published = False
         try:
-            with _exclusive_lock(lock):
-                if path.exists():
+            with self._lock_files.lock(Path(lock.name), context=context):
+                relative = path.relative_to(self._root)
+                if self._files.exists(relative, context=context):
                     return self._resolve_existing(path, payload, reference, context)
-                temporary = _write_temp(path.parent, payload)
                 try:
-                    self._inject("after-temp-sync", temporary)
-                    try:
-                        os.link(temporary, path)
-                    except FileExistsError:
-                        return self._resolve_existing(path, payload, reference, context)
-                    published = True
-                    _fsync_directory(path.parent)
-                finally:
-                    temporary.unlink(missing_ok=True)
+                    self._files.publish(
+                        relative,
+                        payload,
+                        context=context,
+                        after_temp=lambda temporary: self._inject(
+                            "after-temp-sync", temporary
+                        ),
+                    )
+                except FileExistsError:
+                    return self._resolve_existing(path, payload, reference, context)
+                published = True
                 self._inject("after-publish", path)
-                actual = path.read_bytes()
+                actual = self._files.read_bytes(relative, context=context)
                 if actual != payload:
                     raise framework_failure(
                         "integrity.digest-mismatch",
@@ -221,7 +178,12 @@ class FileRecordRepository(Generic[RecordT]):
         except OSError as error:
             try:
                 effect: EffectState = (
-                    "complete" if path.read_bytes() == payload else "none"
+                    "complete"
+                    if self._files.read_bytes(
+                        path.relative_to(self._root), context=context
+                    )
+                    == payload
+                    else "none"
                 )
                 if published and effect == "none":
                     effect = "partial"
@@ -243,7 +205,9 @@ class FileRecordRepository(Generic[RecordT]):
     ) -> RecordT:
         path = self._record_path(reference)
         try:
-            payload = path.read_bytes()
+            payload = self._files.read_bytes(
+                path.relative_to(self._root), context=context
+            )
         except FileNotFoundError as error:
             raise framework_failure(
                 "reference.not-found",
@@ -293,7 +257,9 @@ class FileRecordRepository(Generic[RecordT]):
         context: OperationContext,
     ) -> RecordRef:
         try:
-            existing = path.read_bytes()
+            existing = self._files.read_bytes(
+                path.relative_to(self._root), context=context
+            )
         except OSError as error:
             raise framework_failure(
                 "storage.unavailable",
@@ -331,6 +297,7 @@ class FileSpecificationRepository:
 
     def __init__(self, project_root: Path) -> None:
         self._root = project_root
+        self._files = RootedFiles(project_root)
 
     def read(
         self, reference: SpecificationRef, *, context: OperationContext
@@ -358,7 +325,13 @@ class FileSpecificationRepository:
             )
             model_type = ExperimentSpec
         try:
-            value = model_type.model_validate(tomllib.loads(path.read_text("utf-8")))
+            value = model_type.model_validate(
+                tomllib.loads(
+                    self._files.read_bytes(
+                        path.relative_to(self._root), context=context
+                    ).decode("utf-8")
+                )
+            )
             actual = (
                 specification_ref(value)
                 if reference.kind == "project"
@@ -415,6 +388,8 @@ class FileLifecycleJournal(Generic[EventT]):
     ) -> None:
         self._root = active_root / "journals" / _component(name, "journal name")
         self._locks = active_root / "locks"
+        self._files = RootedFiles(self._root)
+        self._lock_files = RootedFiles(self._locks)
         self._event_type = event_type
         self._validator = validator
 
@@ -423,7 +398,7 @@ class FileLifecycleJournal(Generic[EventT]):
     ) -> tuple[EventT, ...]:
         path, lock = self._paths(stream_id)
         try:
-            with _exclusive_lock(lock):
+            with self._lock_files.lock(Path(lock.name), context=context):
                 history = self._load(path, context=context, recover_tail=True)
                 existing = next(
                     (
@@ -454,24 +429,9 @@ class FileLifecycleJournal(Generic[EventT]):
                         retry="never",
                         effect="none",
                     ) from error
-                path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-                newly_created = not path.exists()
-                descriptor = os.open(
-                    path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600
+                self._files.append(
+                    Path(path.name), canonical_bytes(event) + b"\n", context=context
                 )
-                try:
-                    payload = canonical_bytes(event) + b"\n"
-                    view = memoryview(payload)
-                    while view:
-                        written = os.write(descriptor, view)
-                        if written == 0:
-                            raise OSError(errno.EIO, "zero-byte journal write")
-                        view = view[written:]
-                    os.fsync(descriptor)
-                finally:
-                    os.close(descriptor)
-                if newly_created:
-                    _fsync_directory(path.parent)
                 return candidate
         except FrameworkFailure:
             raise
@@ -486,7 +446,7 @@ class FileLifecycleJournal(Generic[EventT]):
     def read(self, stream_id: str, *, context: OperationContext) -> tuple[EventT, ...]:
         path, lock = self._paths(stream_id)
         try:
-            with _exclusive_lock(lock):
+            with self._lock_files.lock(Path(lock.name), context=context):
                 return self._load(path, context=context, recover_tail=False)
         except FrameworkFailure:
             raise
@@ -503,9 +463,9 @@ class FileLifecycleJournal(Generic[EventT]):
     def _load(
         self, path: Path, *, context: OperationContext, recover_tail: bool
     ) -> tuple[EventT, ...]:
-        if not path.exists():
+        if not self._files.exists(Path(path.name), context=context):
             return ()
-        payload = path.read_bytes()
+        payload = self._files.read_bytes(Path(path.name), context=context)
         if payload and not payload.endswith(b"\n"):
             if not recover_tail:
                 raise _corrupt(
@@ -513,10 +473,7 @@ class FileLifecycleJournal(Generic[EventT]):
                     context=context,
                 )
             complete_length = payload.rfind(b"\n") + 1
-            with path.open("r+b") as stream:
-                stream.truncate(complete_length)
-                stream.flush()
-                os.fsync(stream.fileno())
+            self._files.truncate(Path(path.name), complete_length, context=context)
             payload = payload[:complete_length]
         events: list[EventT] = []
         try:
@@ -545,6 +502,8 @@ class FileAttemptOrdinalRepository:
     def __init__(self, active_root: Path) -> None:
         self._root = active_root / "attempt-ordinals"
         self._locks = active_root / "locks"
+        self._files = RootedFiles(self._root)
+        self._lock_files = RootedFiles(self._locks)
 
     def reserve(
         self,
@@ -560,7 +519,7 @@ class FileAttemptOrdinalRepository:
         path = self._root / f"{safe_run}.json"
         lock = self._locks / f"attempt-ordinal-{safe_run}.lock"
         try:
-            with _exclusive_lock(lock):
+            with self._lock_files.lock(Path(lock.name), context=context):
                 state = self._load(path, safe_run, context)
                 for item in state["reservations"]:
                     if item["idempotency_key"] == context.idempotency_key:
@@ -581,8 +540,18 @@ class FileAttemptOrdinalRepository:
                 )
                 state["reservations"].append(asdict(reservation))
                 state["next_ordinal"] += 1
-                _atomic_replace(path, canonical_bytes(state))
-                if _strict_json(path.read_bytes()) != state:
+                self._files.publish(
+                    Path(path.name),
+                    canonical_bytes(state),
+                    context=context,
+                    replace=True,
+                )
+                if (
+                    _strict_json(
+                        self._files.read_bytes(Path(path.name), context=context)
+                    )
+                    != state
+                ):
                     raise framework_failure(
                         "storage.finalization-failed",
                         "The attempt ordinal reservation failed readback verification.",
@@ -604,7 +573,7 @@ class FileAttemptOrdinalRepository:
     def _load(
         self, path: Path, run_id: str, context: OperationContext
     ) -> dict[str, Any]:
-        if not path.exists():
+        if not self._files.exists(Path(path.name), context=context):
             return {
                 "schema_version": 1,
                 "run_id": run_id,
@@ -612,7 +581,9 @@ class FileAttemptOrdinalRepository:
                 "reservations": [],
             }
         try:
-            state = _strict_json(path.read_bytes())
+            state = _strict_json(
+                self._files.read_bytes(Path(path.name), context=context)
+            )
             if set(state) != {
                 "schema_version",
                 "run_id",
@@ -671,6 +642,30 @@ class FileIdempotencyRepository:
     ) -> None:
         self._root = active_root / _component(state_directory, "state directory")
         self._locks = active_root / "locks"
+        self._files = RootedFiles(self._root)
+        self._lock_files = RootedFiles(self._locks)
+
+    @contextmanager
+    def hold(self, *, context: OperationContext) -> Iterator[None]:
+        """Own one delivery until completion/interruption; crash releases the lock."""
+        key = _state_key(context)
+        with ExitStack() as stack:
+            try:
+                stack.enter_context(
+                    self._lock_files.lock(
+                        Path(f"delivery-{key}.lock"), context=context, blocking=False
+                    )
+                )
+            except OSError as error:
+                raise _storage_failure(
+                    error,
+                    context=context,
+                    message="Delivery ownership could not be acquired.",
+                    effect="none",
+                ) from error
+            # Do not misclassify an error raised by the owned operation as an
+            # acquisition failure or discard its aggregate effect information.
+            yield
 
     def reserve(
         self,
@@ -681,7 +676,7 @@ class FileIdempotencyRepository:
         request_digest = _DIGEST_ADAPTER.validate_python(request_digest)
         path, lock, key = self._paths(context)
         try:
-            with _exclusive_lock(lock):
+            with self._lock_files.lock(Path(lock.name), context=context):
                 current = self._read_path(path, context)
                 if current is not None:
                     if current.request_digest != request_digest:
@@ -750,7 +745,7 @@ class FileIdempotencyRepository:
         ):
             raise ValueError("checkpoint payload exceeds the bounded descriptor limit")
         path, lock, _ = self._paths(context)
-        with _exclusive_lock(lock):
+        with self._lock_files.lock(Path(lock.name), context=context):
             current = self._require_current(path, reservation, context)
             if step in current.completed_steps:
                 if current.payload_for(step) != payload:
@@ -814,7 +809,7 @@ class FileIdempotencyRepository:
         context: OperationContext,
     ) -> IdempotencyReservation:
         path, lock, _ = self._paths(context)
-        with _exclusive_lock(lock):
+        with self._lock_files.lock(Path(lock.name), context=context):
             current = self._require_current(path, reservation, context)
             if current.state == "completed":
                 if current.result == result:
@@ -838,7 +833,7 @@ class FileIdempotencyRepository:
     def read(self, *, context: OperationContext) -> IdempotencyReservation | None:
         path, lock, _ = self._paths(context)
         try:
-            with _exclusive_lock(lock):
+            with self._lock_files.lock(Path(lock.name), context=context):
                 return self._read_path(path, context)
         except FrameworkFailure:
             raise
@@ -881,10 +876,12 @@ class FileIdempotencyRepository:
     def _read_path(
         self, path: Path, context: OperationContext
     ) -> IdempotencyReservation | None:
-        if not path.exists():
+        if not self._files.exists(Path(path.name), context=context):
             return None
         try:
-            value = _strict_json(path.read_bytes())
+            value = _strict_json(
+                self._files.read_bytes(Path(path.name), context=context)
+            )
             if set(value) != {
                 "operation",
                 "key",
@@ -963,7 +960,9 @@ class FileIdempotencyRepository:
             if reservation.result
             else None,
         }
-        _atomic_replace(path, canonical_bytes(value))
+        self._files.publish(
+            Path(path.name), canonical_bytes(value), context=context, replace=True
+        )
         if self._read_path(path, context) != reservation:
             raise framework_failure(
                 "storage.finalization-failed",

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from typing import Generic, Literal, Protocol, TypeVar
 
@@ -101,6 +102,10 @@ class AttemptOrdinalRepository(Protocol):
 
 class IdempotencyRepository(Protocol):
     """Reserve, checkpoint, and complete a bounded operation descriptor."""
+
+    def hold(self, *, context: OperationContext) -> AbstractContextManager[None]:
+        """Own one delivery until exit; reject live redelivery as safely retryable."""
+        ...
 
     def reserve(
         self,

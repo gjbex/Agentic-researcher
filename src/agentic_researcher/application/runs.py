@@ -57,7 +57,11 @@ from agentic_researcher.ports.executors import (
     ExecutorPort,
     PreparedExecution,
 )
-from agentic_researcher.ports.paths import AnchoredPath, PathResolverPort
+from agentic_researcher.ports.paths import (
+    AnchoredPath,
+    FileContentIdentity,
+    PathResolverPort,
+)
 from agentic_researcher.ports.policies import PolicyAdmissionPort
 from agentic_researcher.ports.repositories import (
     AttemptOrdinalRepository,
@@ -147,6 +151,22 @@ class RunApplication:
         site_selection: str | Path | None = None,
     ) -> RunResult:
         """Execute or reconcile one request with accurate aggregate effects."""
+        # Ownership is separate from checkpoint locks. A busy delivery has no
+        # effects of its own, even if the live owner already persisted records.
+        with self._runtime.operations.hold(context=_context(request)):
+            return self._execute_owned_run(
+                request,
+                project_selection=project_selection,
+                site_selection=site_selection,
+            )
+
+    def _execute_owned_run(
+        self,
+        request: RunRequest,
+        *,
+        project_selection: str | Path | None,
+        site_selection: str | Path | None = None,
+    ) -> RunResult:
         context = _context(request)
         try:
             return self._execute_local_run(
@@ -613,7 +633,14 @@ class RunApplication:
             )
             return terminal, reservation
 
-        working_directory, confined, bindings = self._paths(run, work_area, context)
+        retry_outputs = (
+            self._retry_output_identities(run, request_digest, ordinal, context)
+            if run.execution.kind == "argv" and ordinal > 1
+            else {}
+        )
+        working_directory, confined, bindings = self._paths(
+            run, work_area, context, retry_outputs=retry_outputs
+        )
         holder = {"attempt": latest, "reservation": reservation}
 
         def on_submitted() -> None:
@@ -703,7 +730,48 @@ class RunApplication:
         )
         return terminal, reservation
 
-    def _paths(self, run: Run, work_area, context: OperationContext, *, recovery=False):
+    def _retry_output_identities(
+        self, run: Run, request_digest: str, ordinal: int, context: OperationContext
+    ) -> dict[str, FileContentIdentity]:
+        """Allow replacement only of exact outputs sealed by the failed predecessor."""
+        previous_id = _attempt_uuid4(request_digest, ordinal - 1)
+        previous_work = self._runtime.workspaces.allocate(
+            run, previous_id, context=context
+        )
+        recovered = self._runtime.finalizer.recover_sealed_attempt(
+            run,
+            previous_work,
+            context=_child_context(
+                context, operation="artifact.finalize", key=f"finalize-{previous_id}"
+            ),
+        )
+        if recovered is None or recovered[0].state not in {"failed", "lost"}:
+            raise framework_failure(
+                "state.not-ready",
+                "Retry requires a sealed failed predecessor.",
+                context=context,
+                retry="after-change",
+                effect="none",
+            )
+        by_name = {item.name: item.artifact for item in recovered[1].artifacts}
+        return {
+            output.path: FileContentIdentity(
+                digest=by_name[output.id].content_digest,
+                size_bytes=by_name[output.id].size_bytes,
+            )
+            for output in run.expected_outputs
+            if output.id in by_name
+        }
+
+    def _paths(
+        self,
+        run: Run,
+        work_area,
+        context: OperationContext,
+        *,
+        recovery=False,
+        retry_outputs: dict[str, FileContentIdentity] | None = None,
+    ):
         working = self._runtime.resolver.authorize(
             run.execution.working_directory,
             "read",
@@ -712,7 +780,12 @@ class RunApplication:
         )
         outputs = []
         for output in run.expected_outputs:
-            if recovery or run.execution.kind == "dvc-stage":
+            retry_identity = (retry_outputs or {}).get(output.path)
+            if (
+                recovery
+                or run.execution.kind == "dvc-stage"
+                or retry_identity is not None
+            ):
                 try:
                     existing = self._runtime.resolver.authorize(
                         output.path, "read", expected_kind="file", context=context
@@ -723,7 +796,19 @@ class RunApplication:
                     if recovery:
                         continue
                 else:
-                    outputs.append(
+                    if (
+                        retry_identity is not None
+                        and self._runtime.resolver.hash_file(existing, context=context)
+                        != retry_identity
+                    ):
+                        raise framework_failure(
+                            "state.path-changed",
+                            "A failed attempt's output changed before retry; it will not be overwritten.",
+                            context=context,
+                            retry="after-change",
+                            effect="none",
+                        )
+                    replacement = (
                         existing
                         if recovery
                         else self._runtime.resolver.authorize(
@@ -734,6 +819,19 @@ class RunApplication:
                             context=context,
                         )
                     )
+                    if (
+                        retry_identity is not None
+                        and replacement.entry_identity != existing.entry_identity
+                    ):
+                        raise framework_failure(
+                            "state.path-changed",
+                            "Retry output identity changed during authorization.",
+                            context=context,
+                            retry="after-change",
+                            effect="none",
+                        )
+                    self._runtime.resolver.revalidate(existing, context=context)
+                    outputs.append(replacement)
                     continue
             outputs.append(
                 self._runtime.resolver.authorize(
