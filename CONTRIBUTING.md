@@ -1,7 +1,9 @@
 # Contributing
 
 This repository has completed its domain-model and local walking-skeleton
-milestones and is implementing the DVC adapter. Changes should follow the
+milestones and locally accepted its DVC adapter. The application API/CLI
+milestone is active, starting with accepted command/workspace contracts.
+Changes should follow the
 accepted decisions under `docs/adr/` and the milestones and boundaries in
 [PLAN.md](PLAN.md).
 

@@ -4,6 +4,7 @@
 - Date: 2026-09-03
 - Amended: 2026-09-15 (first DVC adapter identity, repository-state, and
   inspection contracts)
+- Amended: 2026-09-18 (isolated execution baseline, ADR 0011)
 
 ## Context
 
@@ -26,6 +27,14 @@ version compatibility, error taxonomy, and filesystem confinement are decided
 separately.
 
 ## Decision
+
+For the application/CLI milestone, [ADR 0011](0011-application-cli-and-local-workspaces.md)
+selects fresh independent execution checkouts at an admitted clean baseline.
+Expected parameter/lock effects below occur within that execution replica;
+the user's source checkout is preserved. Exact experiment revisions and objects
+must be transferred and verified through declared durable owners before
+finalization. The library adapter's existing recorded-dirty path is unchanged;
+dirty-state isolation is initially unsupported by production CLI composition.
 
 ### Execution-target forms
 

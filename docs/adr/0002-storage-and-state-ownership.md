@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-09-03
+- Amended: 2026-09-18 (durable deliveries and exact Spec replicas, ADR 0011)
 
 ## Context
 
@@ -23,6 +24,12 @@ long evidence is retained, when it may be promoted or deleted, or how paths and
 symlinks are resolved; those are separate decisions.
 
 ## Decision
+
+[ADR 0011](0011-application-cli-and-local-workspaces.md) adds durable request
+delivery/recovery descriptors and verified immutable historical Spec replicas.
+Git remains the sole editable Spec owner; generated delivery state must survive
+loss of `.research/`. It also distinguishes isolated execution replicas from
+the durable native Git, object-storage, record, and artifact owners.
 
 ### Ownership principles
 

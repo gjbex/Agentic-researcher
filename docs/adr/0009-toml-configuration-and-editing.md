@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-09-05
+- Amended: 2026-09-18 (scientific parity and portable input binding, ADR 0011)
 
 ## Context
 
@@ -56,6 +57,12 @@ mechanism, a general secrets service, an executable allowlist, or remote
 configuration distribution.
 
 ## Decision
+
+[ADR 0011](0011-application-cli-and-local-workspaces.md) defines TOML/CLI parity
+over resolved scientific values while preserving different value origins and
+delivery facts. It requires a versioned explicit portable input-content binding;
+descriptive catalog strings are not verified checksums. Historical exact Spec
+snapshots are immutable replicas, not another editable configuration owner.
 
 ### Keep four configuration classes separate
 

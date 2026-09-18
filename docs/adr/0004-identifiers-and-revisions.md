@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-09-03
+- Amended: 2026-09-18 (semantic delivery identity and reproduction link, ADR 0011)
 
 ## Context
 
@@ -38,6 +39,13 @@ does not define path confinement, retention, deletion, or trust and signature
 policy.
 
 ## Decision
+
+[ADR 0011](0011-application-cli-and-local-workspaces.md) distinguishes caller
+semantic intent from the original canonical full request's generated delivery
+facts, preserves both across redelivery, and requires a versioned immutable
+source-evidence link on newly created reproduction Runs. Existing v1 records
+remain readable and unchanged. An isolated execution replica retains the same
+Project UID; physical roots and native refs are locators, not new identities.
 
 ### Three forms of identity
 

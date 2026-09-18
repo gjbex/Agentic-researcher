@@ -3,6 +3,7 @@
 - Status: accepted
 - Date: 2026-09-04
 - Amended: 2026-09-15 (first local DVC retention-ref contract)
+- Amended: 2026-09-18 (operator-approved local promotion slice, ADR 0011)
 
 ## Context
 
@@ -41,6 +42,13 @@ packaging, institutional archive deposit, legal-record schedules, backup and
 disaster recovery, or a general-purpose object-store lifecycle system.
 
 ## Decision
+
+[ADR 0011](0011-application-cli-and-local-workspaces.md) bounds the first public
+promotion service to local execution-only evidence closure, with an explicit
+operator decision bound to the canonical preview plan. Comparison-bearing
+selections are rejected before retention effects until peer closure is
+implemented. This does not weaken the closure/eligibility rules below or grant
+publication, supersession, GC, deletion, or autonomous-controller approval.
 
 ### Finalization, promotion, sharing, and archiving are distinct
 

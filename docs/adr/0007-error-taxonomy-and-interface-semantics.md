@@ -3,6 +3,7 @@
 - Status: accepted
 - Date: 2026-09-04
 - Amended: 2026-09-15 (operation-specific DVC adapter mappings)
+- Amended: 2026-09-18 (synchronous CLI and command-specific results, ADR 0011)
 
 ## Context
 
@@ -42,6 +43,16 @@ localization, scheduler-specific diagnostic parsers, or an observability
 backend.
 
 ## Decision
+
+[ADR 0011](0011-application-cli-and-local-workspaces.md) and its
+[command matrix](../application-command-contracts.md) select synchronous local
+CLI execution without background handles and specify command-specific assertion
+outcomes, preview, and replay. The asynchronous mappings below apply only when
+an asynchronous service is implemented; they do not authorize a fabricated CLI
+job. Structural target validation uses typed reports with exit 2 when invalid;
+completed scientific assertions use exit 10. Status remains successful retrieval
+of negative lifecycle facts, and CLI signal termination is not observed recorded
+cancellation.
 
 ### Separate operation errors, domain states, and negative findings
 
