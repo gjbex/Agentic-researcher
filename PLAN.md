@@ -1,7 +1,7 @@
 # Implementation Plan
 
 - Status: active
-- Last updated: 2026-09-07
+- Last updated: 2026-09-18
 - Related intent: [INTENT.md](INTENT.md)
 
 ## Implementation strategy
@@ -16,7 +16,7 @@ that depend on it.
 
 ## Accepted domain foundations
 
-ADRs 0001 through 0010 are accepted and authoritative. In particular, ADRs
+ADRs 0001 through 0011 are accepted and authoritative. In particular, ADRs
 0001 and 0003 establish the domain hierarchy and DVC mapping summarized here.
 
 ### Separate `Run` from `ExecutionAttempt`
@@ -261,7 +261,7 @@ Recommended ownership is:
 | 1. Domain model | Typed models, lifecycle rules, and schemas | Specifications round-trip deterministically and invalid relationships are rejected |
 | 2. Local walking skeleton | File repositories, local executor, manifests, and validations | One experiment runs locally and produces an immutable, inspectable record |
 | 3. DVC integration | DVC capability detection, materialization, execution, and comparison | The tiny experiment can be run, restored, and compared through DVC |
-| 4. Application API and CLI | Stable commands for study, experiment, and run operations | The CLI completes the entire tiny-study workflow without direct DVC commands |
+| 4. Application API and CLI | Stable commands, linked reproduction, local promotion, and read-only Study review drafts | The CLI completes the bounded tiny-study workflow without direct DVC commands; accepted synthesis/publication remain later work |
 | 5. MCP interface | Typed tools and resources wrapping application services | MCP and CLI produce equivalent records and errors |
 | 6. Study synthesis and skills | Evidence map, synthesis workflow, and initial skills | Multiple experiments can support a reviewable study conclusion |
 | 7. Bounded autonomy | Policy decisions, budgets, approvals, and job handles | An agent can direct only policy-authorized framework operations; required process and resource enforcement fails closed when unavailable |
@@ -515,7 +515,11 @@ sandboxing, and broad scientific workloads remain outside this evidence.
 
 The zero-based [M3 implementation plan](docs/implementation_plans/M3_PLAN.md)
 turns this milestone into dependency-ordered work packages and acceptance
-evidence. Its current status is planned, not implemented capability.
+evidence. It is active: WP1 command decisions and the native workspace spike
+are complete; CLI commands and production services remain to be implemented.
+The accepted [command/service matrix](docs/application-command-contracts.md)
+and [ADR 0011](docs/adr/0011-application-cli-and-local-workspaces.md) govern its
+typed selectors, effects, preview, replay, policy and exit semantics.
 
 Implement application use cases before MCP tools:
 
@@ -533,6 +537,16 @@ run reproduce
 run promote
 study synthesize
 ```
+
+Submission/reproduction are synchronous and local; no background success or
+durable job handle is implied. Successive DVC Runs use fresh isolated checkouts
+at a pinned clean baseline, with exact evidence transferred to durable owners,
+without restoring/resetting researcher source files. Promotion protects a
+complete local execution-only closure with explicit plan-bound operator approval;
+comparison-bearing promotion is unsupported until peer closure is implemented.
+`study synthesize` assembles a read-only review draft, creates no accepted
+`StudySynthesis`, and cannot complete a Study. Accepted synthesis and claim
+dispositions belong to milestone 6; publication/autonomous approval are deferred.
 
 The CLI should emit concise human-readable output by default and structured
 JSON through an explicit option. This gives researchers a direct interface and
@@ -559,7 +573,10 @@ Application services, rather than CLI commands or MCP functions, must enforce:
 - Every state-changing command supports a preview or returns the resolved plan
   before execution where meaningful.
 - Human and JSON outputs are tested independently.
-- TOML values and equivalent CLI overrides resolve to the same frozen plan.
+- TOML values and equivalent CLI overrides resolve to equal frozen scientific
+  values/types and identities under ADR 0011. Preserve different `value_origins`,
+  delivery/Run IDs and timestamps, and exact Spec references when source contents
+  differ; full provenance-bearing record digests need not match.
 - Unknown TOML keys and invalid override combinations fail before execution.
 - CLI exit codes distinguish invalid input, policy denial, unavailable
   capability, execution failure, and scientific validation failure.

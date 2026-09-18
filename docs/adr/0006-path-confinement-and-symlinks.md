@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-09-04
+- Amended: 2026-09-18 (trusted isolated Project-replica roots, ADR 0011)
 
 ## Context
 
@@ -53,6 +54,13 @@ process safe, define remote object-store authorization, select executable
 allowlists, or specify the public error taxonomy.
 
 ## Decision
+
+[ADR 0011](0011-application-cli-and-local-workspaces.md) extends trusted root
+bindings with framework-owned independent Project-replica allocations. Their
+execution root, allocation root, and durable native/object/record owners are
+pinned separately by bootstrap, with no scientific request choosing host roots.
+The no-follow authorization/revalidation rules below apply independently at
+each root and transfer boundary. This adds no child-process sandbox capability.
 
 ### Separate portable paths from physical root bindings
 

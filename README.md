@@ -27,6 +27,13 @@ redelivery through the library path. The narrow offline DVC adapter also passes
 clean-Git-clone library acceptance, including exact evidence reload, comparison,
 and protected local retention. There is still no public CLI or MCP server.
 
+The application API/CLI milestone is active. Its first work package supplies
+accepted [command contracts](docs/application-command-contracts.md),
+[ADR 0011](docs/adr/0011-application-cli-and-local-workspaces.md), and a
+[native workspace capability spike](docs/dvc-workspace-spike.md). Production
+composition, new boundary models, and the installed `agentic-researcher` commands
+are later work packages; this contract package does not install a CLI.
+
 ## Design documents
 
 - [The ADR index](docs/adr/README.md) lists the accepted architectural

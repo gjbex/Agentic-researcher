@@ -39,6 +39,16 @@ All three surfaces should call the same application services and produce
 equivalent study, experiment, and run records. The MCP layer must not contain
 the only implementation of any experiment-management behavior.
 
+For implementation M3 / roadmap milestone 4, the accepted
+[command contracts](docs/application-command-contracts.md) and
+[ADR 0011](docs/adr/0011-application-cli-and-local-workspaces.md) bound the first
+CLI to synchronous local execution, durable original-request redelivery, exact
+historical Specs and input bindings, distinct linked reproduction Runs, local
+operator-approved execution-only promotion, and read-only Study review drafts.
+Fresh independent DVC execution checkouts preserve researcher source files and
+transfer exact native revisions/payloads to declared durable owners. These are
+accepted contracts, not implemented CLI capability or accepted Study synthesis.
+
 ## Goals
 
 - Make experimental inputs, parameters, code, environment, outputs, and
@@ -504,9 +514,13 @@ idempotency key and support a dry run where meaningful.
 - `provenance_export`: create a portable run, experiment, or study evidence
   bundle.
 
-Long operations should return a framework job handle immediately. Native MCP
-task support may be added when client and server negotiate it, but explicit
-status and cancellation tools should remain available as a portable fallback.
+When asynchronous MCP execution is implemented, long operations should return a
+framework job handle immediately. Native MCP task support may be added when
+client and server negotiate it, with explicit status/cancellation as a portable
+fallback. The earlier M3 CLI is synchronous, has no background job handle or
+public cross-process cancellation command, and records cancellation only when
+observed/reconciled by the executor. CLI-process signal termination alone is not
+such evidence.
 
 ## MCP resources
 

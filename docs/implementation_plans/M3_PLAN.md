@@ -1,7 +1,8 @@
 # Milestone 3 Implementation Plan: Application API and CLI
 
-- Status: planned
+- Status: active
 - Prepared: 2026-09-18
+- Updated: 2026-09-18 (WP1 contracts and native workspace spike complete)
 - Roadmap correspondence: [PLAN.md](../../PLAN.md) Milestone 4,
   "application services and CLI"
 - Governing documents: [PLAN.md](../../PLAN.md), [INTENT.md](../../INTENT.md),
@@ -28,9 +29,10 @@ The first release is synchronous and local. Promotion is an explicit retention
 decision, not a synonym for a passing check or publication. Study synthesis in
 this milestone assembles a review draft; accepting a `StudySynthesis`, declaring
 a Study complete, and the full claim-evidence workflow belong to the later
-study-synthesis milestone. Work package 1 must reconcile these supported slices
-with the roadmap before implementation; a narrower slice is not implicit
-completion evidence for a broader capability.
+study-synthesis milestone. Work package 1 reconciled these supported slices
+with the roadmap in [ADR 0011](../adr/0011-application-cli-and-local-workspaces.md)
+and the [command/service matrix](../application-command-contracts.md); a narrower
+slice is not implicit completion evidence for a broader capability.
 
 ## Numbering note
 
@@ -135,8 +137,9 @@ execution, comparison, path, or evidence subsystems.
    [promotion](../adr/0005-promotion-retention-and-deletion.md),
    [paths](../adr/0006-path-confinement-and-symlinks.md),
    [interface errors](../adr/0007-error-taxonomy-and-interface-semantics.md),
-   [configuration](../adr/0009-toml-configuration-and-editing.md), and
-   [dependencies](../adr/0010-dependency-management-and-locking.md).
+   [configuration](../adr/0009-toml-configuration-and-editing.md),
+   [dependencies](../adr/0010-dependency-management-and-locking.md), and
+   [application/CLI/workspace contracts](../adr/0011-application-cli-and-local-workspaces.md).
 2. Resolve architectural gaps explicitly. Work package 1 records decisions and
    makes any required ADR/roadmap amendments before code depends on them. This
    plan itself does not introduce a new normative contract.
@@ -182,9 +185,10 @@ execution, comparison, path, or evidence subsystems.
 
 ## Target researcher flow
 
-The proposed command name is `ar`; it is not installed or usable yet. Work
-package 1 will finalize spellings and selectors, and work package 7 will expose
-them. The following is a capability sequence, not a currently executable guide:
+The accepted command name is `agentic-researcher`; it is not installed or usable
+yet. The [WP1 matrix](../application-command-contracts.md) defines spellings and selectors;
+work package 7 will expose them. The following is a capability sequence, not a
+currently executable guide:
 
 ```text
 project inspect
@@ -206,13 +210,14 @@ even when inspection succeeds.
 
 ## Dependency-ordered work plan
 
-All work packages start as planned. Proposed module names below are placement
-guidance, not existing capabilities; reuse existing modules and ports wherever
-their contracts fit. Do not create empty placeholders to represent future work.
+WP1 is complete; work packages 2 through 13 remain planned. Proposed module
+names below are placement guidance, not existing capabilities; reuse existing
+modules and ports wherever their contracts fit. Do not create empty placeholders
+to represent future work.
 
 ### Work package 1: reconcile the public command and scope contracts
 
-- Status: planned
+- Status: complete (2026-09-18)
 - Depends on: completed local M2 acceptance
 
 Create a command/service matrix for every roadmap operation, covering typed
@@ -251,6 +256,35 @@ Exit evidence:
   the selected safe strategy, including refusal behavior when unavailable;
 - local promotion and draft synthesis are explicitly named supported slices,
   not represented as publication or completed scientific synthesis.
+
+Completion evidence:
+
+- [ADR 0011](../adr/0011-application-cli-and-local-workspaces.md) is accepted;
+  ADRs 0002 through 0007 and 0009, `INTENT.md`, and roadmap milestone 4 are
+  synchronized. It settles facade/naming, synchronous cancellation semantics,
+  durable semantic-intent delivery, scientific TOML/CLI parity, portable content
+  bindings/history, versioned reproduction linkage, operator-approved local
+  promotion/recovery, draft review, and separate execution/durable root bindings.
+- The [command/service matrix](../application-command-contracts.md) specifies all
+  twelve roadmap commands, typed boundary contracts/selectors, service owners,
+  effects/preview, policy/replay, streams, and exit semantics. These contracts
+  are inputs to WP2, not implemented schema roots or installed commands.
+- The [workspace spike](../dvc-workspace-spike.md), backed by
+  `tests/integration/test_dvc_workspace_spike.py`, proves two parameterized native
+  executions at one clean baseline, exact revision/ref transfer, owner queries/
+  comparison/native branch protection, byte-exact input/metric/plot restoration
+  after execution workspace loss and then cache loss, with all original tracked
+  bytes and an unrelated researcher edit preserved. The successful focused
+  native command recorded `2 passed in 79.85s` before additional independent-Git
+  and Project-identity assertions were included in the full checks below.
+- Select independent fresh checkouts with copy materialization, explicit local
+  object-storage transfer/binding, and exact native Git owner import. Linked
+  worktrees only passed a root probe and are not admitted. Unbound post-cache-loss
+  `dvc get` failed; explicit `--config`/`--remote` recovery passed. Exact commands,
+  observed limits and pre-effect refusal/recovery requirements are in the spike.
+- WP1 adds no runtime workspace service, production facade, installed CLI,
+  public schema changes, accepted synthesis, or framework promotion service.
+  Their implementation and acceptance remain WP2 through WP13.
 
 ### Work package 2: close typed boundary, input, and exact-source gaps
 
@@ -605,7 +639,7 @@ Exit evidence:
 - base/full-DVC tests, schema and lock freshness, lint, formatting, distribution
   build/install, import boundaries, and documentation links pass;
 - all packages have literal evidence and the final checklist is satisfied before
-  this plan/index status changes from planned to complete;
+  this plan/index status changes from active to complete;
 - unrun integration/compatibility environments and deferred capabilities remain
   explicitly documented rather than counted as passing evidence.
 
@@ -706,7 +740,7 @@ skipped in the base profile are not native compatibility evidence.
 
 ## Milestone acceptance checklist
 
-- [ ] Roadmap/ADR command contracts and the supported slices are reconciled.
+- [x] Roadmap/ADR command contracts and the supported slices are reconciled.
 - [ ] Production composition uses real identities and public ports, not fixtures.
 - [ ] Portable input bindings and historical exact Specs are available/verified.
 - [ ] Successive parameterized DVC Runs use the proved safe baseline workflow.
@@ -767,3 +801,50 @@ The uv checks used the writable cache at
 Native-DVC, MCP, scheduler, network-remote, and additional scientific-workload
 integration were not run for this planning change. No installed-CLI acceptance
 is possible yet; it is exit evidence for the implementation packages above.
+
+## WP1 verification record (2026-09-18)
+
+Use the writable `UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache` for the
+commands below; all uv execution consumes the locked isolated environment.
+The DVC profile check passed: reference/latest admitted patch 3.67.1.
+Focused native spike: `uv run --isolated --locked --group dvc-test pytest
+tests/integration/test_dvc_workspace_spike.py -q` passed as recorded above.
+Full base check:
+
+```bash
+uv run --isolated --locked --no-group dvc-test pytest -q
+```
+
+Result: **949 passed, 59 expected native-DVC skips in 75.18s**.
+Full native check, including the final workspace/Project-identity assertions:
+
+```bash
+uv run --isolated --locked --group dvc-test pytest -q
+```
+
+Result: **1008 passed, no skips in 2220.47s (37:00)**. This is local reference
+evidence, not hosted compatibility or production workspace/CLI acceptance.
+Static checks passed:
+
+```bash
+uv run --isolated --locked --no-group dvc-test ruff check .
+uv run --isolated --locked --no-group dvc-test ruff format --check .
+uv run --isolated --locked --no-group dvc-test python scripts/generate_schemas.py --check
+uv lock --check --offline
+git diff --check
+```
+
+Local document checks verified 108 relative links across the 17 changed/new
+Markdown files, all twelve roadmap commands mapped in order to stable operation
+names, and WP1 complete with WP2 through WP13 still planned. A direct check of
+the existing canonicalizer confirmed that bare integer/float numbers hash alike,
+while the approved intent projection's scalar-type tags and supplied-field
+presence distinguish them. No v1 digest semantics were changed.
+CLI naming was checked with `command -v ar` and `ar --version`: `/usr/bin/ar`
+is GNU Binutils 2.38. The finalized entry point uses `agentic-researcher` to
+preserve this existing build tool name; the original `ar` spelling was a proposal.
+
+Native integration here is disposable and offline. MCP, scheduler,
+network-remote storage, additional scientific workloads, hosted compatibility,
+and installed-CLI/distribution acceptance were not run for WP1. The profile
+freshness check's PyPI request is not network-remote scientific acceptance.
