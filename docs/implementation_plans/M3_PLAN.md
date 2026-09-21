@@ -377,7 +377,7 @@ Exit evidence:
 
 ### Work package 5: expose discovery, validation, planning, and evidence queries
 
-- Status: planned
+- Status: complete (2026-09-21)
 - Depends on: work packages 2 through 4
 
 Add public application services for `project inspect`, `study validate`,

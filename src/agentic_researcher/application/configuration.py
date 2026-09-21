@@ -104,6 +104,23 @@ class PortableConfiguration:
 
 
 @dataclass(frozen=True, slots=True)
+class LoadedStudy:
+    """One validated Study and all of its declared Experiments."""
+
+    study: LoadedDocument[StudySpec]
+    experiments: tuple[LoadedDocument[ExperimentSpec], ...]
+
+
+@dataclass(frozen=True, slots=True)
+class PortableProjectGraph:
+    """The complete validated configuration graph below one Project marker."""
+
+    anchor: ProjectAnchor
+    project: LoadedDocument[ProjectSpec]
+    studies: tuple[LoadedStudy, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class SiteConfiguration:
     """One validated, explicitly selected site document."""
 
@@ -116,6 +133,16 @@ class ConfigurationLoader(Protocol):
     def discover_project(self, selection: str | Path | None) -> ProjectAnchor: ...
 
     def load_project(self, anchor: ProjectAnchor) -> LoadedDocument[ProjectSpec]: ...
+
+    def load_study(
+        self, anchor: ProjectAnchor, *, study_id: str
+    ) -> LoadedDocument[StudySpec]: ...
+
+    def load_experiment(
+        self, anchor: ProjectAnchor, *, study_id: str, experiment_id: str
+    ) -> LoadedDocument[ExperimentSpec]: ...
+
+    def load_graph(self, anchor: ProjectAnchor) -> PortableProjectGraph: ...
 
     def load_portable(
         self,

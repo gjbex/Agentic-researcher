@@ -82,6 +82,10 @@ from agentic_researcher.ports.paths import (
     RootKind,
 )
 from agentic_researcher.ports.policies import PolicyAdmissionPort
+from agentic_researcher.ports.queries import (
+    ImmutableRecordQueryRepository,
+    RunLifecycleQueryRepository,
+)
 from agentic_researcher.ports.repositories import (
     AttemptOrdinalRepository,
     AttemptOrdinalReservation,
@@ -162,6 +166,7 @@ __all__ = [
     "IdempotencyRepository",
     "IdempotencyReservation",
     "InputVerificationPort",
+    "ImmutableRecordQueryRepository",
     "ImmutableRecordRepository",
     "LifecycleJournal",
     "LogicalPathAuthorization",
@@ -175,6 +180,7 @@ __all__ = [
     "PinnedRoot",
     "ReplacementPolicy",
     "RootKind",
+    "RunLifecycleQueryRepository",
     "SpecificationRepository",
     "SpecificationSnapshotRepository",
     "StartedCallback",

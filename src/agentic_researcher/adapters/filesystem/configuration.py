@@ -15,7 +15,9 @@ from pydantic import BaseModel, TypeAdapter, ValidationError
 from agentic_researcher.application.configuration import (
     ConfigurationIssue,
     LoadedDocument,
+    LoadedStudy,
     PortableConfiguration,
+    PortableProjectGraph,
     ProjectAnchor,
     SiteConfiguration,
 )
@@ -28,6 +30,9 @@ from agentic_researcher.domain import (
     StudySpec,
     canonical_digest,
     raw_octets_digest,
+    validate_experiment_membership,
+    validate_experiment_policy,
+    validate_study_membership,
 )
 from agentic_researcher.domain.versions import ExperimentSpecV2, StudySpecV2
 
@@ -71,29 +76,57 @@ class FilesystemConfigurationLoader:
         study_id: str,
         experiment_id: str,
     ) -> PortableConfiguration:
-        root = self._root_from_anchor(anchor)
         study_slug = self._slug(study_id, "study")
         experiment_slug = self._slug(experiment_id, "experiment")
 
         project = self.load_project(anchor)
+        study = self.load_study(anchor, study_id=study_slug)
+        experiment = self.load_experiment(
+            anchor, study_id=study_slug, experiment_id=experiment_slug
+        )
 
-        study_path = Path("research", "studies", study_slug, "study.toml")
-        study = self._load_model(root, study_path, StudySpec)
+        return PortableConfiguration(
+            anchor=anchor,
+            project=project,
+            study=study,
+            experiment=experiment,
+        )
+
+    def load_study(
+        self, anchor: ProjectAnchor, *, study_id: str
+    ) -> LoadedDocument[StudySpec]:
+        root = self._root_from_anchor(anchor)
+        study_slug = self._slug(study_id, "study")
+        study = self._load_model(
+            root,
+            Path("research", "studies", study_slug, "study.toml"),
+            StudySpec,
+        )
         if study.value.id != study_slug:
             raise ConfigurationIssue(
                 "input.path-invalid",
                 "The Study identifier does not match its conventional directory.",
                 details={"path_id": study_slug, "document_id": study.value.id},
             )
+        return study
 
-        experiment_path = Path(
-            "research",
-            "studies",
-            study_slug,
-            "experiments",
-            f"{experiment_slug}.toml",
+    def load_experiment(
+        self, anchor: ProjectAnchor, *, study_id: str, experiment_id: str
+    ) -> LoadedDocument[ExperimentSpec]:
+        root = self._root_from_anchor(anchor)
+        study_slug = self._slug(study_id, "study")
+        experiment_slug = self._slug(experiment_id, "experiment")
+        experiment = self._load_model(
+            root,
+            Path(
+                "research",
+                "studies",
+                study_slug,
+                "experiments",
+                f"{experiment_slug}.toml",
+            ),
+            ExperimentSpec,
         )
-        experiment = self._load_model(root, experiment_path, ExperimentSpec)
         if experiment.value.id != experiment_slug:
             raise ConfigurationIssue(
                 "input.path-invalid",
@@ -112,12 +145,46 @@ class FilesystemConfigurationLoader:
                     "document_id": experiment.value.study_id,
                 },
             )
+        return experiment
 
-        return PortableConfiguration(
-            anchor=anchor,
-            project=project,
-            study=study,
-            experiment=experiment,
+    def load_graph(self, anchor: ProjectAnchor) -> PortableProjectGraph:
+        """Load the complete conventional graph in deterministic identifier order."""
+        root = self._root_from_anchor(anchor)
+        project = self.load_project(anchor)
+        studies_root = root / "research" / "studies"
+        studies: list[LoadedStudy] = []
+        for study_id in self._directory_members(studies_root, suffix=None):
+            study = self.load_study(anchor, study_id=study_id)
+            experiments_root = studies_root / study_id / "experiments"
+            experiments = tuple(
+                self.load_experiment(
+                    anchor, study_id=study_id, experiment_id=experiment_id
+                )
+                for experiment_id in self._directory_members(
+                    experiments_root, suffix=".toml"
+                )
+            )
+            try:
+                validate_study_membership(project.value, study.value)
+                for experiment in experiments:
+                    validate_experiment_membership(study.value, experiment.value)
+                    validate_experiment_policy(project.value, experiment.value)
+            except ValueError as error:
+                raise ConfigurationIssue(
+                    "input.invalid",
+                    f"The configuration graph is inconsistent: {error}",
+                ) from error
+            declared = {item.id for item in study.value.planned_experiments}
+            actual = {item.value.id for item in experiments}
+            if declared != actual:
+                raise ConfigurationIssue(
+                    "input.invalid",
+                    "The Study's planned Experiments do not match its configuration files.",
+                    details={"study_id": study_id},
+                )
+            studies.append(LoadedStudy(study=study, experiments=experiments))
+        return PortableProjectGraph(
+            anchor=anchor, project=project, studies=tuple(studies)
         )
 
     def load_project(self, anchor: ProjectAnchor) -> LoadedDocument[ProjectSpec]:
@@ -453,6 +520,39 @@ class FilesystemConfigurationLoader:
                 "The configuration source was not loaded by this filesystem adapter.",
             )
         return token
+
+    @staticmethod
+    def _directory_members(root: Path, *, suffix: str | None) -> tuple[str, ...]:
+        try:
+            entries = tuple(root.iterdir())
+        except FileNotFoundError as error:
+            raise ConfigurationIssue(
+                "reference.not-found",
+                "A required configuration directory does not exist.",
+                details={"path": str(root)},
+            ) from error
+        selected: list[str] = []
+        for entry in entries:
+            try:
+                status = entry.lstat()
+            except OSError as error:
+                raise ConfigurationIssue(
+                    "storage.unavailable",
+                    "A configuration directory could not be inspected.",
+                    details={"path": str(entry)},
+                ) from error
+            if stat.S_ISLNK(status.st_mode):
+                raise ConfigurationIssue(
+                    "input.path-invalid",
+                    "Configuration discovery does not follow symbolic links.",
+                    details={"path": str(entry)},
+                )
+            if suffix is None:
+                if stat.S_ISDIR(status.st_mode):
+                    selected.append(entry.name)
+            elif stat.S_ISREG(status.st_mode) and entry.name.endswith(suffix):
+                selected.append(entry.name.removesuffix(suffix))
+        return tuple(sorted(selected))
 
     @staticmethod
     def _slug(value: str, label: str) -> str:

@@ -6,6 +6,7 @@ import errno
 import hashlib
 import json
 import re
+import stat
 import tomllib
 from collections.abc import Callable, Iterator
 from contextlib import ExitStack, contextmanager
@@ -23,9 +24,11 @@ from agentic_researcher.domain import (
     QualifiedSHA256,
     RecordRef,
     Run,
+    RunLifecycleEvent,
     SpecificationRef,
     StudySpec,
     canonical_bytes,
+    project_run_state,
     record_ref,
     specification_ref,
 )
@@ -299,6 +302,121 @@ class FileRecordRepository(Generic[RecordT]):
     def _inject(self, stage: str, path: Path) -> None:
         if self._fault_injector is not None:
             self._fault_injector(stage, path)
+
+
+class FileEvidenceQueryRepository:
+    """Read-only verified record inventory and Run lifecycle queries."""
+
+    def __init__(self, records_root: Path, operations_root: Path) -> None:
+        self._records_root = records_root
+        self._records = RootedFiles(records_root)
+        self._operations = RootedFiles(operations_root)
+
+    def find(
+        self,
+        kind: str,
+        model_type: type[RecordT],
+        *,
+        record_id: str | None = None,
+        context: OperationContext,
+    ) -> tuple[tuple[RecordRef, RecordT], ...]:
+        safe_kind = _component(kind, "record kind")
+        safe_id = None if record_id is None else _component(record_id, "record id")
+        namespace = self._records_root / safe_kind
+        try:
+            if safe_id is not None:
+                paths = (namespace / f"{safe_id}.json",)
+            elif not namespace.exists():
+                paths = ()
+            else:
+                paths = tuple(sorted(namespace.iterdir(), key=lambda item: item.name))
+        except OSError as error:
+            raise framework_failure(
+                "storage.unavailable",
+                "The immutable record inventory could not be inspected.",
+                context=context,
+                retry="after-change",
+                effect="none",
+                details={"errno": error.errno or 0},
+            ) from error
+
+        results: list[tuple[RecordRef, RecordT]] = []
+        for path in paths:
+            try:
+                status = path.lstat()
+            except FileNotFoundError:
+                continue
+            if stat.S_ISLNK(status.st_mode) or not stat.S_ISREG(status.st_mode):
+                raise framework_failure(
+                    "integrity.corrupt-record",
+                    "The immutable record inventory contains an unsafe entry.",
+                    context=context,
+                    retry="never",
+                    effect="none",
+                    details={"record_kind": safe_kind},
+                )
+            if path.suffix != ".json":
+                continue
+            relative = Path(safe_kind, path.name)
+            try:
+                payload = self._records.read_bytes(relative, context=context)
+                data = _strict_json(payload)
+                selected_type = model_type
+                if model_type is Run and data.get("schema_version") == 2:
+                    selected_type = RunV2
+                record = selected_type.model_validate(data)
+                reference = record_ref(record)
+            except FrameworkFailure:
+                raise
+            except (ValidationError, ValueError, TypeError) as error:
+                raise _corrupt(
+                    "The immutable record inventory contains an invalid record.",
+                    context=context,
+                    details={"record_kind": safe_kind, "record_id": path.stem},
+                ) from error
+            if reference.kind != safe_kind or reference.id != path.stem:
+                raise _corrupt(
+                    "The immutable record path does not match its typed identity.",
+                    context=context,
+                    details={"record_kind": safe_kind, "record_id": path.stem},
+                )
+            results.append((reference, record))
+        return tuple(results)
+
+    def read(
+        self, run_id: str, *, context: OperationContext
+    ) -> tuple[RunLifecycleEvent, ...]:
+        safe_id = _component(run_id, "run id")
+        relative = Path("journals", "runs", f"{safe_id}.jsonl")
+        try:
+            if not self._operations.exists(relative, context=context):
+                return ()
+            payload = self._operations.read_bytes(relative, context=context)
+        except OSError as error:
+            raise framework_failure(
+                "storage.unavailable",
+                "The Run lifecycle could not be read.",
+                context=context,
+                retry="after-change",
+                effect="none",
+                details={"errno": error.errno or 0},
+            ) from error
+        if payload and not payload.endswith(b"\n"):
+            raise _corrupt(
+                "The Run lifecycle ends with an incomplete event.", context=context
+            )
+        try:
+            events = tuple(
+                RunLifecycleEvent.model_validate(_strict_json(line))
+                for line in payload.splitlines()
+            )
+            if events:
+                project_run_state(events)
+            return events
+        except (ValidationError, ValueError, TypeError) as error:
+            raise _corrupt(
+                "The Run lifecycle contains an invalid event.", context=context
+            ) from error
 
 
 class FileSpecificationRepository:

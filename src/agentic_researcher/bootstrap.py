@@ -56,6 +56,7 @@ from agentic_researcher.application.configuration import (
     ConfigurationIssue,
     LoadedDocument,
     PortableConfiguration,
+    PortableProjectGraph,
     ProjectAnchor,
     SiteConfiguration,
     select_executor_policy,
@@ -204,6 +205,35 @@ class _BoundConfigurationLoader:
         project = self._delegate.load_project(anchor)
         self._require_project(project)
         return project
+
+    def load_study(self, anchor: ProjectAnchor, *, study_id: str):
+        if anchor != self._anchor:
+            raise ConfigurationIssue(
+                "reference.stale", "Project anchor differs from trusted bootstrap."
+            )
+        self._require_project(self._delegate.load_project(anchor))
+        return self._delegate.load_study(anchor, study_id=study_id)
+
+    def load_experiment(
+        self, anchor: ProjectAnchor, *, study_id: str, experiment_id: str
+    ):
+        if anchor != self._anchor:
+            raise ConfigurationIssue(
+                "reference.stale", "Project anchor differs from trusted bootstrap."
+            )
+        self._require_project(self._delegate.load_project(anchor))
+        return self._delegate.load_experiment(
+            anchor, study_id=study_id, experiment_id=experiment_id
+        )
+
+    def load_graph(self, anchor: ProjectAnchor) -> PortableProjectGraph:
+        if anchor != self._anchor:
+            raise ConfigurationIssue(
+                "reference.stale", "Project anchor differs from trusted bootstrap."
+            )
+        graph = self._delegate.load_graph(anchor)
+        self._require_project(graph.project)
+        return graph
 
     def load_portable(
         self, anchor: ProjectAnchor, *, study_id: str, experiment_id: str

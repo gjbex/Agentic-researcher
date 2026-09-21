@@ -8,6 +8,7 @@ from agentic_researcher.adapters.filesystem.inputs import FileInputVerifier
 from agentic_researcher.adapters.filesystem.paths import AnchoredPathResolver
 from agentic_researcher.adapters.filesystem.repositories import (
     FileAttemptOrdinalRepository,
+    FileEvidenceQueryRepository,
     FileFinalizationJournal,
     FileIdempotencyRepository,
     FileLifecycleJournal,
@@ -22,6 +23,7 @@ __all__ = [
     "AnchoredPathResolver",
     "FileAttemptOrdinalRepository",
     "FileFinalizationJournal",
+    "FileEvidenceQueryRepository",
     "FileIdempotencyRepository",
     "FileInputVerifier",
     "FileLifecycleJournal",
