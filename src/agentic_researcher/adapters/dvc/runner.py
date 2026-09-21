@@ -52,6 +52,7 @@ _DEFAULT_ENVIRONMENT = {
     "GIT_PAGER": "cat",
     "LANG": "C.UTF-8",
     "LC_ALL": "C.UTF-8",
+    "PYTHONDONTWRITEBYTECODE": "1",
     "TZ": "UTC",
 }
 _READ_CHUNK_BYTES = 65_536

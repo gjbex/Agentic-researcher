@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import ClassVar, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, model_validator
@@ -34,6 +35,24 @@ class ExecutableBinding(_SiteModel):
     identity: IdentityValue
 
 
+class DvcWorkspaceBinding(_SiteModel):
+    """Trusted host roots used only by isolated DVC attempt execution."""
+
+    allocation_root: NonEmptyString
+    object_remote_root: NonEmptyString
+    remote_name: HumanSlug
+
+    @model_validator(mode="after")
+    def require_absolute_distinct_roots(self) -> Self:
+        allocation = Path(self.allocation_root)
+        remote = Path(self.object_remote_root)
+        if not allocation.is_absolute() or not remote.is_absolute():
+            raise ValueError("DVC workspace roots must be absolute host paths")
+        if allocation == remote:
+            raise ValueError("DVC allocation and object-remote roots must differ")
+        return self
+
+
 class SiteResourceLimits(_SiteModel):
     """Optional stricter site ceilings; omitted values impose no site ceiling."""
 
@@ -57,6 +76,7 @@ class ProjectSiteProfile(_SiteModel):
 
     project_uid: UUIDv4String
     executables: tuple[ExecutableBinding, ...]
+    dvc_workspace: DvcWorkspaceBinding | None = None
     resource_limits: SiteResourceLimits | None = None
     approval_rules: tuple[ApprovalRule, ...]
 
@@ -134,6 +154,7 @@ def site_profile_provenance(
 
 
 __all__ = [
+    "DvcWorkspaceBinding",
     "ExecutableBinding",
     "ProjectSiteProfile",
     "SiteProfile",

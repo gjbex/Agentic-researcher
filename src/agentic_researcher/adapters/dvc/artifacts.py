@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import re
+import stat
 from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from agentic_researcher.adapters.dvc.data import (
     file_objects,
+    read_local_remote_object,
     storage_config,
     verify_payload,
 )
@@ -17,8 +19,15 @@ from agentic_researcher.adapters.dvc.parameters import (
     DvcProjectionError,
     parameter_path,
 )
-from agentic_researcher.domain import ArtifactRef, ExecutionAttempt, StorageBackendSpec
-from agentic_researcher.ports.artifacts import ArtifactCaptureRequest
+from agentic_researcher.domain import (
+    ArtifactRef,
+    ExecutionAttempt,
+    StorageBackendSpec,
+)
+from agentic_researcher.ports.artifacts import (
+    ArtifactCaptureRequest,
+    BoundArtifactCaptureRequest,
+)
 from agentic_researcher.ports.dvc import (
     DvcArtifactIdentity,
     DvcArtifactVerificationRequest,
@@ -30,7 +39,7 @@ from agentic_researcher.ports.errors import (
     OperationContext,
     framework_failure,
 )
-from agentic_researcher.ports.paths import PathResolverPort
+from agentic_researcher.ports.paths import FileContentIdentity, PathResolverPort
 
 
 def _failure(code, message, context):
@@ -62,6 +71,7 @@ class DvcArtifactStore:
         *,
         revision_oid: str,
         bindings: dict[str, tuple[str, str | None]],
+        local_remote: Path | None = None,
         git: GitInspectionRunner | None = None,
     ) -> None:
         if not backend.uri.startswith("dvc://"):
@@ -81,6 +91,17 @@ class DvcArtifactStore:
         self.resolver = resolver
         self.revision_oid = revision_oid
         self.bindings = dict(bindings)
+        self.local_remote = local_remote
+        self._local_remote_identity = None
+        if local_remote is not None:
+            remote_status = local_remote.lstat()
+            if not stat.S_ISDIR(remote_status.st_mode):
+                raise ValueError("the bound local DVC remote must be a directory")
+            self._local_remote_identity = (
+                remote_status.st_dev,
+                remote_status.st_ino,
+                remote_status.st_mode,
+            )
         self._git = git or GitInspectionRunner()
 
     def _uid(self, context):
@@ -203,9 +224,28 @@ class DvcArtifactStore:
                 "Unsupported DVC local-storage configuration.",
                 context,
             ) from error
-        cap = self.resolver.authorize(
-            obj.cache_path, "read", expected_kind="file", context=context
-        )
+        try:
+            cap = self.resolver.authorize(
+                obj.cache_path, "read", expected_kind="file", context=context
+            )
+        except FrameworkFailure as error:
+            if error.code != "reference.not-found" or self.local_remote is None:
+                raise
+            try:
+                remote_status = self.local_remote.lstat()
+                if (
+                    remote_status.st_dev,
+                    remote_status.st_ino,
+                    remote_status.st_mode,
+                ) != self._local_remote_identity:
+                    raise ValueError("bound local remote root changed")
+                return read_local_remote_object(self.local_remote, obj)
+            except (OSError, ValueError) as remote_error:
+                raise _failure(
+                    "storage.unavailable",
+                    "The exact DVC object is unavailable from cache and bound remote.",
+                    context,
+                ) from remote_error
         if cap.entry_identity.size != obj.size_bytes:
             raise _failure(
                 "integrity.digest-mismatch",
@@ -316,9 +356,14 @@ class DvcAttemptArtifactStore(DvcArtifactStore):
     Attempts without a proven revision retain logs, not speculative outputs.
     """
 
-    def __init__(self, backend, resolver, *, bindings, git=None):
+    def __init__(self, backend, resolver, *, bindings, local_remote=None, git=None):
         super().__init__(
-            backend, resolver, revision_oid="0" * 40, bindings=bindings, git=git
+            backend,
+            resolver,
+            revision_oid="0" * 40,
+            bindings=bindings,
+            local_remote=local_remote,
+            git=git,
         )
         self._bound_revision = None
 
@@ -359,3 +404,65 @@ class DvcAttemptArtifactStore(DvcArtifactStore):
                 context,
             )
         return super().capture(request, context=context)
+
+    def bound_identity(
+        self, logical_path: str, *, context: OperationContext
+    ) -> FileContentIdentity:
+        """Read exact bytes from the transferred revision without a workspace."""
+        if self._bound_revision is None:
+            raise _failure(
+                "reference.not-found",
+                "No exact DVC attempt revision is available for output capture.",
+                context,
+            )
+        binding = self.bindings.get(logical_path)
+        if binding is None:
+            raise _failure(
+                "reference.not-found",
+                "The transferred revision does not bind this output path.",
+                context,
+            )
+        obj = self._object(logical_path, *binding, self._bound_revision, context)
+        payload = self._cache_bytes(obj, context)
+        try:
+            digest = verify_payload(payload, obj)
+        except ValueError as error:
+            raise _failure(
+                "integrity.digest-mismatch",
+                "Transferred DVC bytes contradict exact revision metadata.",
+                context,
+            ) from error
+        return FileContentIdentity(digest=digest, size_bytes=len(payload))
+
+    def capture_bound(
+        self, request: BoundArtifactCaptureRequest, *, context: OperationContext
+    ) -> ArtifactRef:
+        identity = self.bound_identity(request.logical_path, context=context)
+        if (
+            identity.digest != request.expected_digest
+            or identity.size_bytes != request.expected_size_bytes
+        ):
+            raise _failure(
+                "integrity.digest-mismatch",
+                "Transferred DVC bytes contradict the finalization plan.",
+                context,
+            )
+        metadata, stage = self.bindings[request.logical_path]
+        artifact = ArtifactRef(
+            schema_version=1,
+            id=request.artifact_id,
+            uri=self._uri(
+                request.logical_path,
+                metadata,
+                stage,
+                self._bound_revision,
+                context,
+            ),
+            content_digest=identity.digest,
+            size_bytes=identity.size_bytes,
+            media_type=request.media_type,
+            role=request.role,
+            owning_backend=self.owner_id,
+        )
+        self.verify(artifact, context=context)
+        return artifact

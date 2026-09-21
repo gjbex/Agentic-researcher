@@ -21,6 +21,8 @@ from agentic_researcher.adapters.dvc import (
     DvcPlanningIdentityResolver,
     DvcPlanningInput,
     DvcProcessExecutor,
+    DvcWorkspaceAllocator,
+    IsolatedDvcExecutor,
     inspect_dvc_executable,
 )
 from agentic_researcher.adapters.dvc.parameters import parse_stage_target
@@ -85,7 +87,7 @@ from agentic_researcher.ports.inputs import InputVerificationPort, VerifiedInput
 from agentic_researcher.validation import ValidationEngine
 
 _DIAGNOSTIC_LIMIT = 1_048_576
-_DIAGNOSTIC_STREAM_LIMIT = 64
+_DIAGNOSTIC_STREAM_LIMIT = 256
 
 
 class _BoundedBuffer(io.BytesIO):
@@ -265,34 +267,10 @@ class ProductionComposition:
     configuration: RunConfigurationService
     executor_id: str
     executable_id: str
-    runs: RunApplication | UnavailableRunApplication
+    runs: RunApplication
     comparison: RunComparisonApplication | None
     capabilities: tuple[CapabilityLimit, ...]
     owners: tuple[OwnerSummary, ...]
-
-
-class UnavailableRunApplication:
-    """Fail before effects while WP4's isolated DVC workspace is unavailable."""
-
-    def __init__(self, runtime: RunRuntime) -> None:
-        self._runtime = runtime
-
-    def execute_run(self, request, **_selections):
-        raise framework_failure(
-            "capability.unavailable",
-            "DVC execution requires the isolated execution workspace implemented by WP4.",
-            context=OperationContext(
-                correlation_id=request.id,
-                operation="run.execute",
-                idempotency_key=request.idempotency_key,
-                reconciliation_operation="run.execute",
-            ),
-            retry="after-change",
-            effect="none",
-        )
-
-    def execute_local_run(self, request, **selections):
-        return self.execute_run(request, **selections)
 
 
 class ProductionBootstrap:
@@ -423,12 +401,14 @@ class ProductionBootstrap:
                         "DVC execution has no declared DVC artifact owner.",
                         operation,
                     )
+                workspace_binding = self._dvc_workspace_binding(operation)
                 dvc_store = DvcAttemptArtifactStore(
                     dvc_backend,
                     resolver,
                     bindings=self._dvc_output_bindings(
                         experiment, backend_id=dvc_backend.id
                     ),
+                    local_remote=Path(workspace_binding.object_remote_root),
                 )
                 stores[dvc_backend.id] = dvc_store
                 planning_context = _planning_context(
@@ -438,7 +418,7 @@ class ProductionBootstrap:
                     experiment,
                     self.site_configuration,
                 )
-                executor = DvcProcessExecutor(
+                source_executor = DvcProcessExecutor(
                     planning=identity_resolver,
                     planning_context=planning_context,
                     journal=FileIdempotencyRepository(
@@ -448,6 +428,30 @@ class ProductionBootstrap:
                     admission=admission,
                     logs=logs,
                     runner=runner,
+                )
+                allocator = DvcWorkspaceAllocator(
+                    allocation_root=Path(workspace_binding.allocation_root),
+                    source_root=self.project_root,
+                    project=project,
+                )
+                executor = IsolatedDvcExecutor(
+                    project=project,
+                    binding=workspace_binding,
+                    allocator=allocator,
+                    source_executor=source_executor,
+                    source_planning=identity_resolver,
+                    source_context=planning_context,
+                    source_resolver=resolver,
+                    admission=admission,
+                    inputs=dvc_inputs,
+                    logs=logs,
+                    runner=runner,
+                    isolation_journal=FileIdempotencyRepository(
+                        operations_root, state_directory="dvc-isolation"
+                    ),
+                    execution_journal=FileIdempotencyRepository(
+                        operations_root, state_directory="dvc-workspace-execution"
+                    ),
                 )
                 prepare_artifacts = dvc_store.bind_attempt
                 queries = DvcEvidenceQueries(
@@ -508,11 +512,7 @@ class ProductionBootstrap:
                 cancellation=cancellation or NeverCancelled(),
                 prepare_artifacts=prepare_artifacts,
             )
-            run_service = (
-                RunApplication(run_configuration, runtime)
-                if execution_kind == "local"
-                else UnavailableRunApplication(runtime)
-            )
+            run_service = RunApplication(run_configuration, runtime)
             return ProductionComposition(
                 project=project,
                 study=study,
@@ -649,6 +649,40 @@ class ProductionBootstrap:
                 context,
             )
         return inspect_local_executable(binding, context=context)
+
+    def _dvc_workspace_binding(self, context: OperationContext):
+        project = self._site_project()
+        binding = None if project is None else project.dvc_workspace
+        if binding is None:
+            raise _failure(
+                "capability.unavailable",
+                "DVC execution requires an explicit isolated-workspace Site binding.",
+                context,
+            )
+        allocation = _trusted_external_directory(
+            Path(binding.allocation_root), "allocation", context
+        )
+        remote = _trusted_external_directory(
+            Path(binding.object_remote_root), "object-remote", context
+        )
+        project_root = self.project_root.resolve(strict=True)
+        pairs = (
+            (allocation, remote),
+            (allocation, project_root),
+            (remote, project_root),
+        )
+        if any(_paths_overlap(left, right) for left, right in pairs):
+            raise _failure(
+                "input.path-invalid",
+                "DVC allocation, object-remote, and source Project roots must not overlap.",
+                context,
+            )
+        return binding.model_copy(
+            update={
+                "allocation_root": str(allocation),
+                "object_remote_root": str(remote),
+            }
+        )
 
     def _input_bindings(
         self,
@@ -828,6 +862,37 @@ def _require_safe_existing_prefix(
             )
 
 
+def _trusted_external_directory(
+    path: Path, label: str, context: OperationContext
+) -> Path:
+    if not path.is_absolute():
+        raise _failure(
+            "input.path-invalid",
+            "Trusted DVC workspace bindings must be absolute paths.",
+            context,
+            details={"binding": label},
+        )
+    current = Path(path.anchor)
+    try:
+        for part in path.parts[1:]:
+            current /= part
+            entry = current.lstat()
+            if stat.S_ISLNK(entry.st_mode) or not stat.S_ISDIR(entry.st_mode):
+                raise OSError("unsafe external root")
+        return path.resolve(strict=True)
+    except (OSError, RuntimeError) as error:
+        raise _failure(
+            "input.path-invalid",
+            "A trusted DVC workspace binding is missing, symlinked, or not a directory.",
+            context,
+            details={"binding": label},
+        ) from error
+
+
+def _paths_overlap(left: Path, right: Path) -> bool:
+    return left == right or left in right.parents or right in left.parents
+
+
 def _configuration_failure(
     issue: ConfigurationIssue, context: OperationContext
 ) -> FrameworkFailure:
@@ -867,5 +932,4 @@ __all__ = [
     "BoundedDiagnosticLogFactory",
     "ProductionBootstrap",
     "ProductionComposition",
-    "UnavailableRunApplication",
 ]

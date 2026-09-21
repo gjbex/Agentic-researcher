@@ -1,17 +1,21 @@
-"""Native-DVC acceptance for WP3's declared-binding composition path."""
+"""Native-DVC acceptance for WP4's isolated production composition path."""
 
 from datetime import UTC, datetime
 from pathlib import Path
 
-import pytest
-
 from agentic_researcher.adapters.filesystem import FilesystemConfigurationLoader
+from agentic_researcher.application import ComparisonSelection
 from agentic_researcher.bootstrap import ProductionBootstrap
-from agentic_researcher.domain import RunRequest, raw_octets_digest, specification_ref
-from agentic_researcher.ports import FrameworkFailure, OperationContext
+from agentic_researcher.domain import (
+    RunParameterSelection,
+    RunRequest,
+    raw_octets_digest,
+    specification_ref,
+)
+from agentic_researcher.ports import OperationContext
 
 
-def test_production_dvc_planning_uses_declared_input_binding(
+def test_production_dvc_runs_use_isolated_workspaces_and_durable_owners(
     dvc_repository, tmp_path: Path
 ) -> None:
     fixture = dvc_repository
@@ -63,6 +67,8 @@ def test_production_dvc_planning_uses_declared_input_binding(
     fixture.git("commit", "--quiet", "-m", "Add exact WP3 input binding")
 
     executable = Path(fixture.dvc_executable).resolve(strict=True)
+    allocations = tmp_path / "allocations"
+    allocations.mkdir()
     site = tmp_path / "site.toml"
     site.write_text(
         "\n".join(
@@ -73,6 +79,11 @@ def test_production_dvc_planning_uses_declared_input_binding(
                 "[[projects]]",
                 'project_uid = "00000000-0000-4000-8000-000000000001"',
                 "approval_rules = []",
+                "",
+                "[projects.dvc_workspace]",
+                f'allocation_root = "{allocations}"',
+                f'object_remote_root = "{fixture.remote}"',
+                'remote_name = "fixture"',
                 "",
                 "[[projects.executables]]",
                 'id = "dvc"',
@@ -92,19 +103,24 @@ def test_production_dvc_planning_uses_declared_input_binding(
         study_id="finite-difference-convergence",
         experiment_id="mesh-convergence",
     )
-    request = RunRequest(
-        schema_version=1,
-        id="00000000-0000-4000-8000-000000000841",
-        experiment_spec=specification_ref(
-            loaded.experiment.value,
-            project_uid=loaded.project.value.project_uid,
-        ),
-        idempotency_key="wp3-dvc-plan",
-        actor="researcher:test",
-        parameters=(),
-        seeds=(),
-        created_at=datetime(2026, 9, 21, tzinfo=UTC),
+    experiment_ref = specification_ref(
+        loaded.experiment.value,
+        project_uid=loaded.project.value.project_uid,
     )
+    requests = tuple(
+        RunRequest(
+            schema_version=1,
+            id=f"00000000-0000-4000-8000-00000000084{index}",
+            experiment_spec=experiment_ref,
+            idempotency_key=f"wp4-dvc-run-{index}",
+            actor="researcher:test",
+            parameters=(RunParameterSelection(id="step-size", value=step),),
+            seeds=(),
+            created_at=datetime(2026, 9, 21, 0, index, tzinfo=UTC),
+        )
+        for index, step in enumerate((0.1, 0.05), start=1)
+    )
+    request = requests[0]
     context = OperationContext(correlation_id=request.id, operation="runtime.bootstrap")
     before_generated = {
         path: path.exists()
@@ -126,21 +142,87 @@ def test_production_dvc_planning_uses_declared_input_binding(
             plan_id="00000000-0000-4000-8000-000000000842",
             created_at=datetime(2026, 9, 21, tzinfo=UTC),
         )
+        before = {
+            path: path.read_bytes()
+            for path in (
+                fixture.root / "params.toml",
+                fixture.root / "dvc.lock",
+                fixture.root / "programs/dvc_stage.py",
+            )
+        }
+        first = composition.runs.execute_run(
+            requests[0],
+            project_selection=fixture.root,
+            site_selection=site,
+        )
+        source_readme = fixture.root / "README.md"
+        edited_readme = source_readme.read_bytes() + b"\nConcurrent researcher note.\n"
+        allocator = composition.runs._runtime.executor.allocator
+        original_allocate = allocator.allocate
+
+        def allocate_and_edit_source(run, *, context):
+            workspace = original_allocate(run, context=context)
+            source_readme.write_bytes(edited_readme)
+            return workspace
+
+        allocator.allocate = allocate_and_edit_source
+        second = composition.runs.execute_run(
+            requests[1],
+            project_selection=fixture.root,
+            site_selection=site,
+        )
+        outcomes = (first, second)
+
+        assert all(item.attempt_state == "succeeded" for item in outcomes)
+        assert before == {path: path.read_bytes() for path in before}
+        assert source_readme.read_bytes() == edited_readme
+        assert not any(allocations.rglob("repository"))
+        assert composition.comparison is not None
+        selections = tuple(
+            ComparisonSelection(item.run, item.evidence_manifest, item.attempts[0])
+            for item in outcomes
+        )
+        comparison = composition.comparison.compare_runs(
+            *selections,
+            context=OperationContext(
+                correlation_id="00000000-0000-4000-8000-000000000849",
+                operation="run.compare",
+                idempotency_key="wp4-comparison",
+                reconciliation_operation="run.compare",
+            ),
+        )
+        assert comparison.comparison.kind == "comparison"
+
+    with ProductionBootstrap(
+        project_selection=fixture.root,
+        site_selection=site,
+        context=context,
+    ) as bootstrap:
+        fresh = bootstrap.compose(
+            study_id="finite-difference-convergence",
+            experiment_id="mesh-convergence",
+            record_dirty=True,
+        )
+        assert fresh.comparison is not None
+        assert (
+            fresh.comparison.compare_runs(
+                *selections,
+                context=OperationContext(
+                    correlation_id="00000000-0000-4000-8000-000000000849",
+                    operation="run.compare",
+                    idempotency_key="wp4-comparison",
+                    reconciliation_operation="run.compare",
+                ),
+            )
+            == comparison
+        )
 
     assert prepared.plan.inputs[0].resolved_identity.value == digest
     assert prepared.plan.inputs[0].binding.content.locator.metadata_path.endswith(
         ".dvc"
     )
     assert composition.executable_id == "dvc"
-    assert composition.comparison is not None
-    with pytest.raises(FrameworkFailure) as unavailable:
-        composition.runs.execute_run(
-            request,
-            project_selection=fixture.root,
-            site_selection=site,
-        )
-    assert unavailable.value.code == "capability.unavailable"
-    assert before_generated == {
+    assert before_generated != {
         path: path.exists()
         for path in (fixture.root / ".research", fixture.root / "results")
     }

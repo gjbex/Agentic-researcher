@@ -516,9 +516,10 @@ sandboxing, and broad scientific workloads remain outside this evidence.
 The zero-based [M3 implementation plan](docs/implementation_plans/M3_PLAN.md)
 turns this milestone into dependency-ordered work packages and acceptance
 evidence. It is active: WP1 command decisions and the native workspace spike,
-WP2 typed boundaries and exact-source contracts, and WP3 trusted production
-bootstrap/composition are complete. Isolated DVC workspaces, facade/query
-services, durable delivery, and CLI commands remain to be implemented.
+WP2 typed boundaries and exact-source contracts, WP3 trusted production
+bootstrap/composition, and WP4 isolated DVC execution with exact durable
+transfer are complete. Facade/query services, durable delivery, and CLI
+commands remain to be implemented.
 The accepted [command/service matrix](docs/application-command-contracts.md)
 and [ADR 0011](docs/adr/0011-application-cli-and-local-workspaces.md) govern its
 typed selectors, effects, preview, replay, policy and exit semantics.

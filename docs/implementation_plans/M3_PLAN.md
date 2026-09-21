@@ -2,7 +2,7 @@
 
 - Status: active
 - Prepared: 2026-09-18
-- Updated: 2026-09-21 (WP3 trusted production composition complete)
+- Updated: 2026-09-21 (WP4 safe execution-baseline workflow complete)
 - Roadmap correspondence: [PLAN.md](../../PLAN.md) Milestone 4,
   "application services and CLI"
 - Governing documents: [PLAN.md](../../PLAN.md), [INTENT.md](../../INTENT.md),
@@ -211,7 +211,7 @@ even when inspection succeeds.
 
 ## Dependency-ordered work plan
 
-WP1 through WP3 are complete; work packages 4 through 13 remain planned. For
+WP1 through WP4 are complete; work packages 5 through 13 remain planned. For
 the remaining packages, proposed module names are placement guidance rather
 than existing capabilities; reuse existing modules and ports wherever their
 contracts fit. Do not create empty placeholders to represent future work.
@@ -348,7 +348,7 @@ Exit evidence:
 
 ### Work package 4: implement the safe execution-baseline workflow
 
-- Status: planned
+- Status: complete (2026-09-21)
 - Depends on: work packages 1 through 3
 
 Implement the strategy proved by work package 1 behind typed workspace/backend
@@ -910,13 +910,51 @@ The locked native-DVC case migrates the disposable fixture to an explicit v2
 dataset binding and proves that production composition derives the DVC payload
 and pointer paths, admits the exact executable, resolves the concrete stage,
 and verifies the exact input bytes without creating framework result or scratch
-roots. Result: **1 passed** with DVC 3.67.1. Production DVC execution remains
-fail-closed before application writes until WP4 supplies the accepted isolated
-checkout workflow; WP3 does not expose source-checkout mutation as a supported
-workflow.
+roots. Result: **1 passed** with DVC 3.67.1. At the WP3 checkpoint production
+DVC execution remained fail-closed before application writes; the WP4 record
+below supersedes that temporary boundary.
 
 The full locked base profile passed with **1160 passed and 60 expected native-
 DVC skips**. Ruff lint/format, schema freshness, offline lock freshness, and
 diff checks passed. The optional native-DVC integration above was run; the full
 native-DVC suite, MCP, schedulers, network remotes, hosted compatibility,
 additional scientific workloads, and installed-CLI acceptance were not run.
+
+## WP4 verification record (2026-09-21)
+
+WP4 implements the accepted independent-checkout workflow behind the typed
+`ExecutionWorkspaceAllocatorPort`. A trusted Site binding pins distinct
+allocation and local object-remote roots. Each attempt uses a private
+`git clone --no-hardlinks` detached at the frozen baseline, copy-mode DVC
+materialization, explicit input pull, and the existing exact DVC executor. The
+workflow journals allocation, submission, native transfer, outcome, and narrow
+release boundaries.
+
+Successful execution pushes the explicit stage and input objects to the bound
+remote, verifies every declared output by durable read-back, and transfers the
+exact version-scoped native experiment ref/commit into the Project's Git owner.
+Artifact finalization can therefore register exact revision-bound bytes after
+the disposable checkout is removed. Missing cache bytes fall back only to the
+explicit bound local remote; corrupt cache bytes remain integrity failures.
+
+The production native-DVC acceptance executes two parameterized Runs at 0.1
+and 0.05 through `ProductionBootstrap`, verifies unchanged source parameter,
+lock, and program bytes, injects and preserves an unrelated tracked researcher
+edit after baseline admission, confirms both allocations are removed, compares
+the exact attempts, then opens a fresh composition and reloads the same durable
+comparison after workspace loss. Result: **1 passed in 77.27s** with DVC
+3.67.1.
+
+Focused unit and contract coverage for closed DVC commands, admission,
+planning, execution, artifact finalization, bootstrap, Site bindings, package
+boundaries, independent allocation, symlink refusal, conflicting ownership,
+and exact cleanup passed with **134 passed and 1 expected native skip in
+11.07s**. Existing native execution, workspace-spike, and retention regressions
+passed with **18 passed in 443.21s**.
+
+The full locked base profile passed with **1164 passed and 60 expected
+native-DVC skips in 51.64s**. Ruff lint/format, generated-schema freshness,
+offline lock freshness, and diff checks passed. The focused native suites above
+were run; the full native-DVC suite, MCP, schedulers, network remotes, hosted
+compatibility, additional scientific workloads, and installed-CLI acceptance
+were not run.

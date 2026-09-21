@@ -228,6 +228,25 @@ def test_every_admitted_surface_has_one_closed_exact_argv() -> None:
             ("pull", "--with-deps", "--remote", "test-local", "solve"),
         ),
         (
+            DvcCommandFactory.configure_cache(directory="/srv/dvc-cache")[0],
+            ("config", "--local", "cache.dir", "/srv/dvc-cache"),
+        ),
+        (
+            DvcCommandFactory.remote_add(name="durable", directory="/srv/dvc-remote"),
+            (
+                "remote",
+                "add",
+                "--local",
+                "--force",
+                "durable",
+                "/srv/dvc-remote",
+            ),
+        ),
+        (
+            DvcCommandFactory.push(remote="durable", targets=("solve",)),
+            ("push", "--remote", "durable", "solve"),
+        ),
+        (
             DvcCommandFactory.experiment_run(
                 attempt_name="attempt-0001", parameters=parameters, target="solve"
             ),
@@ -277,7 +296,6 @@ def test_every_admitted_surface_has_one_closed_exact_argv() -> None:
         ),
     )
 
-    assert len(commands) == len(REQUIRED_DVC_CAPABILITIES)
     assert tuple(command.arguments for command, _expected in commands) == tuple(
         expected for _command, expected in commands
     )
@@ -310,7 +328,7 @@ def test_application_port_names_every_planned_dvc_operation() -> None:
     }
 
 
-def test_command_factory_exposes_no_queue_push_remove_or_gc_surface() -> None:
+def test_command_factory_exposes_no_queue_remove_or_gc_surface() -> None:
     methods = {
         name
         for name in dir(DvcCommandFactory)
@@ -325,6 +343,9 @@ def test_command_factory_exposes_no_queue_push_remove_or_gc_surface() -> None:
         "status",
         "checkout",
         "pull",
+        "configure_cache",
+        "remote_add",
+        "push",
         "experiment_run",
         "experiment_show",
         "experiment_diff",

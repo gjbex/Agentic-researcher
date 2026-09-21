@@ -1,7 +1,7 @@
 # Application API and CLI command contracts
 
 - Contract status: accepted by [ADR 0011](adr/0011-application-cli-and-local-workspaces.md)
-- Implementation status: WP3 production composition implemented; no command or facade is installed
+- Implementation status: WP4 isolated DVC execution implemented; no command or facade is installed
 - Date: 2026-09-18
 
 This matrix covers every operation in [roadmap milestone 4](../PLAN.md).

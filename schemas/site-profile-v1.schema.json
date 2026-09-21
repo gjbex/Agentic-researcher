@@ -43,6 +43,42 @@
       "title": "ApprovalRule",
       "type": "object"
     },
+    "DvcWorkspaceBinding": {
+      "additionalProperties": false,
+      "description": "Trusted host roots used only by isolated DVC attempt execution.",
+      "properties": {
+        "allocation_root": {
+          "minLength": 1,
+          "title": "Allocation Root",
+          "type": "string"
+        },
+        "object_remote_root": {
+          "minLength": 1,
+          "title": "Object Remote Root",
+          "type": "string"
+        },
+        "remote_name": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Remote Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "allocation_root",
+        "object_remote_root",
+        "remote_name"
+      ],
+      "title": "DvcWorkspaceBinding",
+      "type": "object"
+    },
     "ExecutableBinding": {
       "additionalProperties": false,
       "description": "Trusted host binding for one portable executable identifier.",
@@ -109,6 +145,17 @@
           },
           "title": "Approval Rules",
           "type": "array"
+        },
+        "dvc_workspace": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DvcWorkspaceBinding"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "executables": {
           "items": {

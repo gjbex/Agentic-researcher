@@ -71,6 +71,7 @@ class ExecutionOutcome:
     child_filesystem_sandbox: Literal["not-sandboxed"]
     environment: tuple[NamedIdentity, ...]
     identities: tuple[NamedIdentity, ...] = ()
+    additional_bindings: tuple[FilesystemBinding, ...] = ()
 
     def execution_context(
         self,
@@ -83,7 +84,7 @@ class ExecutionOutcome:
         return AttemptExecutionContext.model_validate(
             {
                 "resolver": resolver,
-                "bindings": bindings,
+                "bindings": (*bindings, *self.additional_bindings),
                 "capabilities": self.capabilities,
                 "child_filesystem_sandbox": self.child_filesystem_sandbox,
                 "process": self.process,

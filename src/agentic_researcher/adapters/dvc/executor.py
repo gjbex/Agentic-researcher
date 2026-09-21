@@ -95,6 +95,22 @@ def _process_token(pid):
         return None
 
 
+def dvc_attempt_name(idempotency_key: str) -> str:
+    """Return the stable adapter-owned DVC experiment name for one attempt."""
+    return "ar-" + hashlib.sha256(idempotency_key.encode()).hexdigest()[:32]
+
+
+def dvc_experiment_ref(baseline_oid: str, attempt_name: str) -> str:
+    """Return the DVC 3.67 native ref admitted by the workspace capability gate."""
+    if len(baseline_oid) not in {40, 64} or any(
+        character not in "0123456789abcdef" for character in baseline_oid
+    ):
+        raise ValueError("a full lowercase Git baseline is required")
+    if not attempt_name.startswith("ar-"):
+        raise ValueError("an adapter-owned attempt name is required")
+    return f"refs/exps/{baseline_oid[:2]}/{baseline_oid[2:]}/{attempt_name}"
+
+
 class DvcProcessExecutor(DvcRepositoryInspector):
     """Execute a frozen dvc-stage Run, preserving all ambiguous effects.
 
@@ -114,6 +130,7 @@ class DvcProcessExecutor(DvcRepositoryInspector):
         logs: DvcInspectionLogFactory,
         runner: DvcCommandRunner | None = None,
         git: GitInspectionRunner | None = None,
+        isolated_workspace: bool = False,
     ) -> None:
         super().__init__(
             resolver=resolver, admission=admission, logs=logs, runner=runner, git=git
@@ -121,6 +138,7 @@ class DvcProcessExecutor(DvcRepositoryInspector):
         self._planning = planning
         self._planning_context = planning_context
         self._journal = journal
+        self._isolated_workspace = isolated_workspace
 
     def inspect(self) -> tuple[CapabilityEnforcement, ...]:
         return tuple(
@@ -459,7 +477,7 @@ class DvcProcessExecutor(DvcRepositoryInspector):
             )
             for item in execution.parameter_overrides
         )
-        name = "ar-" + hashlib.sha256(context.idempotency_key.encode()).hexdigest()[:32]
+        name = dvc_attempt_name(context.idempotency_key)
         return DvcCommandFactory.experiment_run(
             attempt_name=name, parameters=parameters, target=execution.target
         ), name
@@ -516,7 +534,14 @@ class DvcProcessExecutor(DvcRepositoryInspector):
                     "DVC working directory differs from the frozen Run.",
                     context,
                 )
-            self._planning.verify_run(prepared.run, self._planning_context)
+            if self._isolated_workspace:
+                self._planning.verify_run(
+                    prepared.run,
+                    self._planning_context,
+                    isolated_workspace=True,
+                )
+            else:
+                self._planning.verify_run(prepared.run, self._planning_context)
             before = self._snapshot(prepared.run, context)
             before["environment"] = prepared.environment_identities
             if any(
@@ -977,3 +1002,6 @@ class DvcProcessExecutor(DvcRepositoryInspector):
         )
         self._step(reservation, "dvc.outcome", asdict(outcome), context)
         return outcome
+
+
+__all__ = ["DvcProcessExecutor", "dvc_attempt_name", "dvc_experiment_ref"]

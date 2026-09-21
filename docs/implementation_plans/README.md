@@ -16,7 +16,7 @@ with its capability name when referring to a plan or roadmap milestone.
 | [M0: Domain model](M0_PLAN.md) | Milestone 1, domain model | Complete |
 | [M1: Local walking skeleton](M1_PLAN.md) | Milestone 2, local walking skeleton | Complete |
 | [M2: DVC adapter](M2_PLAN.md) | Milestone 3, DVC adapter | Complete locally; hosted compatibility pending |
-| [M3: Application API and CLI](M3_PLAN.md) | Milestone 4, application services and CLI | Active; WP1-WP3 contracts, exact sources and production composition complete |
+| [M3: Application API and CLI](M3_PLAN.md) | Milestone 4, application services and CLI | Active; WP1-WP4 contracts, exact sources, composition and isolated DVC execution complete |
 
 The status shown here mirrors each plan's top-level status. Individual work
 packages can be complete while their enclosing milestone remains active or

@@ -4,6 +4,8 @@ from agentic_researcher.ports.artifacts import (
     ArtifactCaptureRequest,
     ArtifactRegistrationPort,
     ArtifactStorePort,
+    BoundArtifactCaptureRequest,
+    BoundArtifactStorePort,
 )
 from agentic_researcher.ports.comparisons import (
     NativeComparisonEvidence,
@@ -91,6 +93,10 @@ from agentic_researcher.ports.repositories import (
     SpecificationRepository,
 )
 from agentic_researcher.ports.specifications import SpecificationSnapshotRepository
+from agentic_researcher.ports.workspaces import (
+    ExecutionWorkspace,
+    ExecutionWorkspaceAllocatorPort,
+)
 
 __all__ = [
     "NativeComparisonEvidence",
@@ -100,6 +106,8 @@ __all__ = [
     "ArtifactRegistrationPort",
     "ArtifactCaptureRequest",
     "ArtifactStorePort",
+    "BoundArtifactCaptureRequest",
+    "BoundArtifactStorePort",
     "AnchoredPath",
     "AttemptOrdinalRepository",
     "AttemptOrdinalReservation",
@@ -142,6 +150,8 @@ __all__ = [
     "DvcStatusRequest",
     "DvcStatusResult",
     "ExecutionOutcome",
+    "ExecutionWorkspace",
+    "ExecutionWorkspaceAllocatorPort",
     "ExecutorPort",
     "RecoverableExecutorPort",
     "EntryKind",

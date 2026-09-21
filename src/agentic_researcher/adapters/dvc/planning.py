@@ -242,7 +242,17 @@ class DvcPlanningIdentityResolver:
                         ),
                     )
                 )
-                if item.kind == "study-dataset" and item.reference in datasets:
+                if (
+                    context.study.schema_version == 2
+                    or context.experiment.schema_version == 2
+                ):
+                    # Version-two bindings make the verified raw-octet digest
+                    # authoritative.  Descriptive Study dataset identities are
+                    # retained only for the legacy version-one contract.
+                    resolved = IdentityValue(
+                        kind="sha256", value=identity.identity.value
+                    )
+                elif item.kind == "study-dataset" and item.reference in datasets:
                     expected = datasets[item.reference].identity
                     resolved = IdentityValue(kind="study-dataset", value=expected)
                 elif item.expected_identity.startswith("sha256:"):
@@ -471,7 +481,11 @@ class DvcPlanningIdentityResolver:
             raise self._failure("capability.unsupported", str(error)) from error
 
     def verify_run(
-        self, run: Run, context: PlanningContext
+        self,
+        run: Run,
+        context: PlanningContext,
+        *,
+        isolated_workspace: bool = False,
     ) -> tuple[DvcParameterOverride, ...]:
         """Re-read mutable bindings before submission, without changing the Run."""
         if not isinstance(run.execution, DvcStageExecution):
@@ -554,16 +568,38 @@ class DvcPlanningIdentityResolver:
             snapshot.program,
             *snapshot.dependencies,
         )
-        if (
-            run.code_identity != snapshot.code
-            or run.dependency_identities != frozen_dependencies
-            or run.environment_identities != snapshot.environment
-            or tuple((item.id, item.resolved_identity) for item in run.inputs)
-            != tuple((item.input_id, item.identity) for item in snapshot.inputs)
-        ):
+        expected_dependencies = run.dependency_identities
+        if isolated_workspace:
+            # An isolated clone has allocation-local cache/remote configuration.
+            # It must match every scientific and toolchain identity, but cannot
+            # byte-match the source checkout's operational config.local.
+            frozen_dependencies = tuple(
+                item for item in frozen_dependencies if item.id != "dvc-local-config"
+            )
+            expected_dependencies = tuple(
+                item for item in expected_dependencies if item.id != "dvc-local-config"
+            )
+        changed = tuple(
+            label
+            for label, differs in (
+                ("code", run.code_identity != snapshot.code),
+                ("dependencies", expected_dependencies != frozen_dependencies),
+                ("environment", run.environment_identities != snapshot.environment),
+                (
+                    "inputs",
+                    tuple((item.id, item.resolved_identity) for item in run.inputs)
+                    != tuple(
+                        (item.input_id, item.identity) for item in snapshot.inputs
+                    ),
+                ),
+            )
+            if differs
+        )
+        if changed:
             raise self._failure(
                 "reference.stale",
-                "DVC planning identities changed after freeze; re-plan before submission.",
+                "DVC planning identities changed after freeze "
+                f"({', '.join(changed)}); re-plan before submission.",
             )
         # Dependencies were independently checked during capture. Reuse only the
         # immutable explicit mapping to encode the already validated Run scalars.

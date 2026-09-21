@@ -28,6 +28,7 @@ from agentic_researcher.domain import (
 from agentic_researcher.ports.artifacts import (
     ArtifactCaptureRequest,
     ArtifactStorePort,
+    BoundArtifactCaptureRequest,
 )
 from agentic_researcher.ports.errors import (
     FrameworkFailure,
@@ -383,24 +384,41 @@ class ArtifactFinalizationService:
                 unavailable_output_owners=unavailable_output_owners,
             )
             for item in plan:
-                source = self._resolver.authorize(
-                    item.source,
-                    "hash",
-                    expected_kind="file",
-                    context=context,
-                )
                 store = self._stores[item.owning_backend]
-                artifact = store.capture(
-                    ArtifactCaptureRequest(
-                        source=source,
-                        artifact_id=item.artifact_id,
-                        media_type=item.media_type,
-                        role=item.role,
-                        expected_digest=item.content_digest,
-                        expected_size_bytes=item.size_bytes,
-                    ),
-                    context=context,
-                )
+                try:
+                    source = self._resolver.authorize(
+                        item.source,
+                        "hash",
+                        expected_kind="file",
+                        context=context,
+                    )
+                except FrameworkFailure as error:
+                    capture_bound = getattr(store, "capture_bound", None)
+                    if error.code != "reference.not-found" or capture_bound is None:
+                        raise
+                    artifact = capture_bound(
+                        BoundArtifactCaptureRequest(
+                            logical_path=item.source,
+                            artifact_id=item.artifact_id,
+                            media_type=item.media_type,
+                            role=item.role,
+                            expected_digest=item.content_digest,
+                            expected_size_bytes=item.size_bytes,
+                        ),
+                        context=context,
+                    )
+                else:
+                    artifact = store.capture(
+                        ArtifactCaptureRequest(
+                            source=source,
+                            artifact_id=item.artifact_id,
+                            media_type=item.media_type,
+                            role=item.role,
+                            expected_digest=item.content_digest,
+                            expected_size_bytes=item.size_bytes,
+                        ),
+                        context=context,
+                    )
                 captured_count += 1
                 store.verify(artifact, context=context)
                 reference = self._records.create(artifact, context=context)
@@ -673,9 +691,16 @@ class ArtifactFinalizationService:
             try:
                 identity = self._content_identity(output.path, context)
             except FrameworkFailure as error:
-                if error.code == "reference.not-found" and attempt_state != "succeeded":
-                    continue
-                raise
+                store = self._stores[output.owning_backend]
+                bound_identity = getattr(store, "bound_identity", None)
+                if error.code != "reference.not-found" or bound_identity is None:
+                    if (
+                        error.code == "reference.not-found"
+                        and attempt_state != "succeeded"
+                    ):
+                        continue
+                    raise
+                identity = bound_identity(output.path, context=context)
             candidates.append(
                 (output.id, output.path, "output", output.owning_backend, identity)
             )

@@ -62,6 +62,11 @@ from agentic_researcher.adapters.dvc.runner import (
     DvcProcessLauncher,
     SubprocessDvcLauncher,
 )
+from agentic_researcher.adapters.dvc.workspaces import (
+    DvcWorkspaceAllocator,
+    GitWorkspaceRunner,
+    IsolatedDvcExecutor,
+)
 
 __all__ = [
     "DVC_ADAPTER_VERSION",
@@ -102,6 +107,9 @@ __all__ = [
     "DvcProcessLauncher",
     "DvcVersion",
     "DvcVersionAssessment",
+    "DvcWorkspaceAllocator",
+    "GitWorkspaceRunner",
+    "IsolatedDvcExecutor",
     "REQUIRED_DVC_CAPABILITIES",
     "SubprocessDvcLauncher",
     "assess_dvc_version",

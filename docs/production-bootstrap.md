@@ -1,7 +1,8 @@
 # Production bootstrap and composition
 
-M3 WP3 provides the first production composition root in
-`agentic_researcher.bootstrap`. It is a library API; no CLI is installed yet.
+M3 WP3 provides the production composition root and WP4 adds its safe DVC
+execution workflow in `agentic_researcher.bootstrap`. It is a library API; no
+CLI is installed yet.
 `ProductionBootstrap` discovers and pins one Project, loads one explicitly
 selected Site profile without fallback, validates owner roots, and composes the
 existing application services through public ports.
@@ -16,8 +17,8 @@ executor preparation, and immediately before local launch.
 The composition exposes only backend IDs and capability limitations as its
 public effective-binding projection. Host paths and live handles remain inside
 the composition. Read-only DVC command diagnostics use framework-owned,
-one-MiB bounded in-memory streams so planning does not create diagnostic files
-or contaminate a future JSON transport.
+one-MiB bounded in-memory streams with a bounded stream count, so planning does
+not create diagnostic files or contaminate a future JSON transport.
 
 ## Bound owners and state
 
@@ -49,15 +50,39 @@ input SHA-256 values, the framework version, Python runtime, and effective
 executor capabilities. It rechecks Git state and executable/input identities
 during planning and freeze.
 
-## Current execution boundary
+## Isolated DVC execution
 
-Direct-`argv` Runs can execute through `ProductionComposition.runs`. DVC
-composition admits the exact executable, repository, stage, bindings, stores,
-validator, and comparison service, but `runs.execute_run(...)` fails with
-`capability.unavailable` before any application write. WP4 owns the independent
-execution-checkout workflow required before production DVC mutation is safe.
-This prevents the WP3 API from silently modifying a researcher's source
-checkout.
+Direct-`argv` and DVC Runs execute through `ProductionComposition.runs`. DVC
+execution additionally requires a trusted Site binding with three non-secret
+values:
+
+```toml
+[projects.dvc_workspace]
+allocation_root = "/srv/agentic-researcher/workspaces"
+object_remote_root = "/srv/agentic-researcher/dvc-objects"
+remote_name = "durable"
+```
+
+Both roots must already exist as absolute, distinct, non-overlapping,
+symlink-free directories outside the Project. Each attempt receives a private
+independent `git clone --no-hardlinks` detached at the frozen full commit. The
+adapter binds copy-mode materialization and its admitted cache/remote only in
+that clone, restores explicit `.dvc` inputs, and runs the exact parameterized
+stage there. It never resets or restores the researcher checkout.
+
+On success, the adapter pushes the explicit stage and input objects to the
+bound local remote, reads back every declared output object, and transfers the
+exact native experiment ref/commit into the source Project's Git object owner.
+Only after the outcome and transfer checkpoints are durable does it remove the
+authenticated attempt allocation. Finalization and later comparison read the
+exact revision from the native owner and exact bytes from the admitted cache or
+bound object remote, so workspace removal is not evidence loss.
+
+Allocation, submission, transfer, outcome, and release are idempotently
+journaled. A replay reopens only matching ownership metadata; conflicting,
+partial, symlinked, overlapping, stale-baseline, occupied-ref, or corrupt
+checkpoints fail explicitly. Cleanup is limited to the exact authenticated
+allocation and does not invoke Git reset, experiment deletion, or DVC GC.
 
 The following is the library shape; callers must supply a validated Site file
 and a canonical `RunRequest`:
@@ -86,5 +111,5 @@ with ProductionBootstrap(
     )
 ```
 
-Preview/query facade methods, isolated DVC execution workspaces, durable CLI
-delivery, and the installed command remain later M3 work packages.
+Preview/query facade methods, durable CLI delivery, and the installed command
+remain later M3 work packages.

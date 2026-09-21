@@ -6,6 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 from agentic_researcher.domain import (
+    DvcWorkspaceBinding,
     SiteProfile,
     site_profile_projection,
     site_profile_provenance,
@@ -89,6 +90,28 @@ def test_site_profile_rejects_secret_or_scientific_configuration_fields() -> Non
     scientific["projects"][0]["parameters"] = {"step-size": 0.1}
     with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
         SiteProfile.model_validate(scientific)
+
+
+def test_dvc_workspace_binding_requires_distinct_absolute_roots() -> None:
+    binding = DvcWorkspaceBinding(
+        allocation_root="/srv/agentic-researcher/workspaces",
+        object_remote_root="/srv/agentic-researcher/dvc-objects",
+        remote_name="durable",
+    )
+    assert binding.remote_name == "durable"
+
+    with pytest.raises(ValidationError, match="absolute host paths"):
+        DvcWorkspaceBinding(
+            allocation_root="relative/workspaces",
+            object_remote_root="/srv/dvc-objects",
+            remote_name="durable",
+        )
+    with pytest.raises(ValidationError, match="must differ"):
+        DvcWorkspaceBinding(
+            allocation_root="/srv/shared",
+            object_remote_root="/srv/shared",
+            remote_name="durable",
+        )
 
 
 def test_site_provenance_excludes_other_projects_and_physical_source_location() -> None:

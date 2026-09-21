@@ -23,6 +23,9 @@ DvcCommandOperation: TypeAlias = Literal[
     "status",
     "checkout",
     "pull",
+    "local-config",
+    "remote-add",
+    "push",
     "experiment-run",
     "experiment-show",
     "experiment-diff",
@@ -91,6 +94,27 @@ DVC_CAPABILITY_SPECS = (
         surface="dvc pull --with-deps --remote",
         machine_output="exit-status",
         required_markers=("--with-deps", "--remote"),
+    ),
+    DvcCapabilitySpec(
+        id="local-config",
+        help_argv=("config", "--help"),
+        surface="dvc config --local",
+        machine_output="exit-status",
+        required_markers=("--local",),
+    ),
+    DvcCapabilitySpec(
+        id="remote-add",
+        help_argv=("remote", "add", "--help"),
+        surface="dvc remote add --local --force",
+        machine_output="exit-status",
+        required_markers=("--local", "--force"),
+    ),
+    DvcCapabilitySpec(
+        id="push",
+        help_argv=("push", "--help"),
+        surface="dvc push --remote",
+        machine_output="exit-status",
+        required_markers=("--remote",),
     ),
     DvcCapabilitySpec(
         id="experiment-run",
@@ -313,6 +337,62 @@ class DvcCommandFactory:
             _target(target),
             output="dvc-exit-status-v1",
             capabilities=("pull",),
+            mutating=True,
+        )
+
+    @staticmethod
+    def configure_cache(*, directory: str) -> tuple[DvcCommand, DvcCommand]:
+        directory = _safe_operand(directory, label="cache directory")
+        return (
+            _command(
+                "local-config",
+                "config",
+                "--local",
+                "cache.dir",
+                directory,
+                output="dvc-exit-status-v1",
+                capabilities=("local-config",),
+                mutating=True,
+            ),
+            _command(
+                "local-config",
+                "config",
+                "--local",
+                "cache.type",
+                "copy",
+                output="dvc-exit-status-v1",
+                capabilities=("local-config",),
+                mutating=True,
+            ),
+        )
+
+    @staticmethod
+    def remote_add(*, name: str, directory: str) -> DvcCommand:
+        return _command(
+            "remote-add",
+            "remote",
+            "add",
+            "--local",
+            "--force",
+            _name(name, label="remote"),
+            _safe_operand(directory, label="remote directory"),
+            output="dvc-exit-status-v1",
+            capabilities=("remote-add",),
+            mutating=True,
+        )
+
+    @staticmethod
+    def push(*, remote: str, targets: tuple[str, ...]) -> DvcCommand:
+        if not targets or len(targets) != len(set(targets)):
+            raise ValueError("DVC push requires unique explicit targets")
+        return _command(
+            "push",
+            "push",
+            "--remote",
+            _name(remote, label="remote"),
+            *(_target(target) for target in targets),
+            output="dvc-exit-status-v1",
+            capabilities=("push",),
             mutating=True,
         )
 

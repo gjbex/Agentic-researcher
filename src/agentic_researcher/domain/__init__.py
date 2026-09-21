@@ -172,6 +172,7 @@ from agentic_researcher.domain.requests import (
 )
 from agentic_researcher.domain.selections import EvidenceSelection
 from agentic_researcher.domain.site import (
+    DvcWorkspaceBinding,
     ExecutableBinding,
     ProjectSiteProfile,
     SiteProfile,
@@ -249,6 +250,7 @@ __all__ = [
     "DatasetSpec",
     "DeterminismSpec",
     "DvcStageExecution",
+    "DvcWorkspaceBinding",
     "EffectState",
     "EnforcementLevel",
     "ErrorCategory",

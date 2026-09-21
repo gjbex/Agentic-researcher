@@ -12,7 +12,7 @@ from agentic_researcher.domain import (
     RecordRef,
 )
 from agentic_researcher.ports.errors import OperationContext
-from agentic_researcher.ports.paths import AnchoredPath
+from agentic_researcher.ports.paths import AnchoredPath, FileContentIdentity
 
 
 @dataclass(frozen=True, slots=True)
@@ -20,6 +20,18 @@ class ArtifactCaptureRequest:
     """Exact metadata for capturing one already materialized file."""
 
     source: AnchoredPath
+    artifact_id: str
+    media_type: str
+    role: ArtifactRole
+    expected_digest: QualifiedSHA256
+    expected_size_bytes: int
+
+
+@dataclass(frozen=True, slots=True)
+class BoundArtifactCaptureRequest:
+    """Exact metadata for bytes already held by a revision-bound owner."""
+
+    logical_path: str
     artifact_id: str
     media_type: str
     role: ArtifactRole
@@ -43,6 +55,18 @@ class ArtifactStorePort(Protocol):
     def verify(self, artifact: ArtifactRef, *, context: OperationContext) -> None: ...
 
 
+class BoundArtifactStorePort(ArtifactStorePort, Protocol):
+    """Read and register a path through an already bound immutable revision."""
+
+    def bound_identity(
+        self, logical_path: str, *, context: OperationContext
+    ) -> FileContentIdentity: ...
+
+    def capture_bound(
+        self, request: BoundArtifactCaptureRequest, *, context: OperationContext
+    ) -> ArtifactRef: ...
+
+
 class ArtifactRegistrationPort(Protocol):
     """Register an already materialized, content-addressed artifact record."""
 
@@ -53,6 +77,8 @@ class ArtifactRegistrationPort(Protocol):
 
 __all__ = [
     "ArtifactCaptureRequest",
+    "BoundArtifactCaptureRequest",
+    "BoundArtifactStorePort",
     "ArtifactRegistrationPort",
     "ArtifactStorePort",
 ]
