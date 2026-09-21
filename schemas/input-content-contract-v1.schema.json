@@ -1,0 +1,123 @@
+{
+  "$defs": {
+    "DvcInputLocator": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "dvc",
+          "title": "Kind",
+          "type": "string"
+        },
+        "member_path": {
+          "minLength": 1,
+          "title": "Member Path",
+          "type": "string"
+        },
+        "metadata_path": {
+          "minLength": 1,
+          "title": "Metadata Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "metadata_path",
+        "member_path"
+      ],
+      "title": "DvcInputLocator",
+      "type": "object"
+    },
+    "FileInputLocator": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "file",
+          "title": "Kind",
+          "type": "string"
+        },
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "path"
+      ],
+      "title": "FileInputLocator",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Authored binding without its enclosing Spec's self-referential digest.",
+  "properties": {
+    "backend_id": {
+      "maxLength": 63,
+      "minLength": 1,
+      "not": {
+        "enum": [
+          "current",
+          "latest"
+        ]
+      },
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+      "title": "Backend Id",
+      "type": "string"
+    },
+    "kind": {
+      "const": "regular-file",
+      "title": "Kind",
+      "type": "string"
+    },
+    "locator": {
+      "discriminator": {
+        "mapping": {
+          "dvc": "#/$defs/DvcInputLocator",
+          "file": "#/$defs/FileInputLocator"
+        },
+        "propertyName": "kind"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/FileInputLocator"
+        },
+        {
+          "$ref": "#/$defs/DvcInputLocator"
+        }
+      ],
+      "title": "Locator"
+    },
+    "logical_path": {
+      "minLength": 1,
+      "title": "Logical Path",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "sha256": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Sha256",
+      "type": "string"
+    },
+    "size_bytes": {
+      "minimum": 0,
+      "title": "Size Bytes",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "schema_version",
+    "kind",
+    "logical_path",
+    "backend_id",
+    "sha256",
+    "size_bytes",
+    "locator"
+  ],
+  "title": "InputContentContract",
+  "type": "object"
+}

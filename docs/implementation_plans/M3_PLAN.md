@@ -2,7 +2,7 @@
 
 - Status: active
 - Prepared: 2026-09-18
-- Updated: 2026-09-18 (WP1 contracts and native workspace spike complete)
+- Updated: 2026-09-21 (WP3 trusted production composition complete)
 - Roadmap correspondence: [PLAN.md](../../PLAN.md) Milestone 4,
   "application services and CLI"
 - Governing documents: [PLAN.md](../../PLAN.md), [INTENT.md](../../INTENT.md),
@@ -210,10 +210,10 @@ even when inspection succeeds.
 
 ## Dependency-ordered work plan
 
-WP1 is complete; work packages 2 through 13 remain planned. Proposed module
-names below are placement guidance, not existing capabilities; reuse existing
-modules and ports wherever their contracts fit. Do not create empty placeholders
-to represent future work.
+WP1 through WP3 are complete; work packages 4 through 13 remain planned. For
+the remaining packages, proposed module names are placement guidance rather
+than existing capabilities; reuse existing modules and ports wherever their
+contracts fit. Do not create empty placeholders to represent future work.
 
 ### Work package 1: reconcile the public command and scope contracts
 
@@ -288,7 +288,7 @@ Completion evidence:
 
 ### Work package 2: close typed boundary, input, and exact-source gaps
 
-- Status: planned
+- Status: complete (2026-09-19)
 - Depends on: work package 1
 
 Define minimal public request/result models for discovery, validation, planning,
@@ -321,7 +321,7 @@ Exit evidence:
 
 ### Work package 3: build trusted production bootstrap and composition
 
-- Status: planned
+- Status: complete (2026-09-21)
 - Depends on: work packages 1 and 2
 
 Build a production composition root outside domain/application code. Assemble
@@ -848,3 +848,82 @@ Native integration here is disposable and offline. MCP, scheduler,
 network-remote storage, additional scientific workloads, hosted compatibility,
 and installed-CLI/distribution acceptance were not run for WP1. The profile
 freshness check's PyPI request is not network-remote scientific acceptance.
+
+## WP2 verification record (2026-09-19)
+
+WP2 adds 34 strict public schema roots: all request/result models in the command
+matrix, exact `EvidenceSelection`, regular-file content/binding contracts,
+historical Spec snapshots, and explicit v2 Study/Experiment/RunPlan/Run models.
+The version dispatchers retain v1 models and fixtures without rewriting them.
+The implementation and current limits are documented in
+[application-boundary-models.md](../application-boundary-models.md).
+
+Focused acceptance:
+
+```bash
+uv run --isolated --locked --no-group dvc-test pytest \
+  tests/unit/test_m3_contracts.py \
+  tests/unit/test_m3_exact_sources.py \
+  tests/unit/test_configuration_resolution.py \
+  tests/unit/test_schema_registry.py \
+  tests/unit/test_package_layout.py -q
+```
+
+Result: **306 passed in 4.87s**. This includes strict round trips, unknown and
+unsupported versions, scalar-kind and supplied-field intent, explicit v1/v2
+migration fixtures, actual file hashing/size checks, descriptive-identity
+refusal, exact selection/reproduction graph validation, immutable historical
+reads after checkout deletion, occupied-revision conflicts, concurrent snapshot
+creation, source drift during snapshot publication, v2 record reload and import
+boundaries.
+
+The full locked base profile and a focused locked native-DVC compatibility case
+passed:
+
+```bash
+uv run --isolated --locked --no-group dvc-test pytest -q
+uv run --isolated --locked --group dvc-test pytest \
+  'tests/e2e/test_tiny_study_dvc.py::test_execution_cold_reload_redelivery_and_conflict[mesh-convergence-succeeded-True-False]' -q
+```
+
+Results: **1154 passed, 59 expected native-DVC skips in 60.29s** and **1 native
+DVC case passed in 60.27s**. The final static checks used the same locked base
+profile for Ruff lint/format and schema freshness, plus offline lock and diff
+checks. MCP, scheduler, network-remote, additional scientific-workload,
+installed-CLI and full native-DVC-suite acceptance were not run. At the WP2
+checkpoint, later work packages still owned production composition, workspace
+execution, facade/query services, durable delivery, CLI handlers and operation
+orchestration; the WP3 record below supersedes the production-composition part
+of that statement.
+
+## WP3 verification record (2026-09-21)
+
+WP3 adds the production composition root in `agentic_researcher.bootstrap`, a
+real direct-argv planning identity resolver, declared DVC-input verification,
+Project-UID-scoped durable record/operation owners, and bounded framework-owned
+inspection diagnostics. Project and explicit Site selection are pinned once;
+executable admission is exact and DVC never falls back to ambient `PATH`.
+The implementation and its public library shape are documented in
+[production-bootstrap.md](../production-bootstrap.md).
+
+The production local acceptance constructs a disposable Git Project without
+any `tests/` import, executes the controlled process-failure Experiment through
+the composed application service, and verifies durable Run and historical Spec
+records. It also covers invalid explicit Site selection, Project drift, stale
+executable identity, missing v2 input binding, unsafe/symlinked owners, and
+absence of DVC fallback before effects. Focused result: **6 passed**.
+
+The locked native-DVC case migrates the disposable fixture to an explicit v2
+dataset binding and proves that production composition derives the DVC payload
+and pointer paths, admits the exact executable, resolves the concrete stage,
+and verifies the exact input bytes without creating framework result or scratch
+roots. Result: **1 passed** with DVC 3.67.1. Production DVC execution remains
+fail-closed before application writes until WP4 supplies the accepted isolated
+checkout workflow; WP3 does not expose source-checkout mutation as a supported
+workflow.
+
+The full locked base profile passed with **1160 passed and 60 expected native-
+DVC skips**. Ruff lint/format, schema freshness, offline lock freshness, and
+diff checks passed. The optional native-DVC integration above was run; the full
+native-DVC suite, MCP, schedulers, network remotes, hosted compatibility,
+additional scientific workloads, and installed-CLI acceptance were not run.

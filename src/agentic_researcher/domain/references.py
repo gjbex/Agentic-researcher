@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from agentic_researcher.domain.canonicalization import canonical_digest
 from agentic_researcher.domain.identifiers import (
     CanonicalizationProfile,
+    ExactSchemaVersion,
     HumanSlug,
     PositiveRevision,
     QualifiedSHA256,
@@ -107,7 +108,7 @@ class StudySpecificationRef(_ReferenceModel):
     project_uid: UUIDv4String
     study_id: HumanSlug
     revision: PositiveRevision
-    schema_version: SupportedSchemaVersion
+    schema_version: ExactSchemaVersion
     canonicalization: CanonicalizationProfile
     digest: QualifiedSHA256
 
@@ -120,7 +121,7 @@ class ExperimentSpecificationRef(_ReferenceModel):
     study_id: HumanSlug
     experiment_id: HumanSlug
     revision: PositiveRevision
-    schema_version: SupportedSchemaVersion
+    schema_version: ExactSchemaVersion
     canonicalization: CanonicalizationProfile
     digest: QualifiedSHA256
 
@@ -136,9 +137,15 @@ class RecordRef(_ReferenceModel):
 
     kind: RecordKind
     id: UUIDv4String
-    schema_version: SupportedSchemaVersion
+    schema_version: ExactSchemaVersion
     canonicalization: CanonicalizationProfile
     digest: QualifiedSHA256
+
+    @model_validator(mode="after")
+    def require_implemented_record_version(self) -> RecordRef:
+        if self.schema_version == 2 and self.kind != "run":
+            raise ValueError("schema_version 2 is implemented only for Run records")
+        return self
 
     @classmethod
     def from_record(cls, record: BaseModel) -> RecordRef:

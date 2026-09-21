@@ -1,0 +1,1553 @@
+{
+  "$defs": {
+    "ArgvExecution": {
+      "additionalProperties": false,
+      "description": "Direct execution as an argument vector, never as a shell command.",
+      "properties": {
+        "argv": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Argv",
+          "type": "array"
+        },
+        "environment": {
+          "items": {
+            "$ref": "#/$defs/RuntimeEnvironmentSetting"
+          },
+          "title": "Environment",
+          "type": "array"
+        },
+        "kind": {
+          "const": "argv",
+          "title": "Kind",
+          "type": "string"
+        },
+        "working_directory": {
+          "minLength": 1,
+          "title": "Working Directory",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "argv",
+        "working_directory",
+        "environment"
+      ],
+      "title": "ArgvExecution",
+      "type": "object"
+    },
+    "ArtifactExistsCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "artifact-exists",
+          "title": "Kind",
+          "type": "string"
+        },
+        "output_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Output Id",
+          "type": "string"
+        },
+        "required_for_acceptance": {
+          "title": "Required For Acceptance",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "required_for_acceptance",
+        "kind",
+        "output_id"
+      ],
+      "title": "ArtifactExistsCheck",
+      "type": "object"
+    },
+    "ChecksumMatchesCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "sha256",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "expected_digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Expected Digest",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "checksum-matches",
+          "title": "Kind",
+          "type": "string"
+        },
+        "output_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Output Id",
+          "type": "string"
+        },
+        "required_for_acceptance": {
+          "title": "Required For Acceptance",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "required_for_acceptance",
+        "kind",
+        "output_id",
+        "algorithm",
+        "expected_digest"
+      ],
+      "title": "ChecksumMatchesCheck",
+      "type": "object"
+    },
+    "ChoiceSet": {
+      "additionalProperties": false,
+      "description": "A finite set of allowed parameter values.",
+      "properties": {
+        "kind": {
+          "const": "choices",
+          "title": "Kind",
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Values",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "values"
+      ],
+      "title": "ChoiceSet",
+      "type": "object"
+    },
+    "ConvergenceOrderRangeCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "convergence-order-range",
+          "title": "Kind",
+          "type": "string"
+        },
+        "maximum": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Maximum"
+        },
+        "minimum": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Minimum"
+        },
+        "output_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Output Id",
+          "type": "string"
+        },
+        "required_for_acceptance": {
+          "title": "Required For Acceptance",
+          "type": "boolean"
+        },
+        "selector": {
+          "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,62}$",
+          "title": "Selector",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "required_for_acceptance",
+        "kind",
+        "output_id",
+        "selector",
+        "minimum",
+        "maximum"
+      ],
+      "title": "ConvergenceOrderRangeCheck",
+      "type": "object"
+    },
+    "DeterminismSpec": {
+      "additionalProperties": false,
+      "description": "The intended reproducibility level and all known randomness controls.",
+      "properties": {
+        "expectation": {
+          "minLength": 1,
+          "title": "Expectation",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "deterministic",
+            "seeded",
+            "bounded-variability",
+            "nondeterministic"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "seeds": {
+          "items": {
+            "$ref": "#/$defs/SeedSpec"
+          },
+          "title": "Seeds",
+          "type": "array"
+        },
+        "variability_sources": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Variability Sources",
+          "type": "array"
+        }
+      },
+      "required": [
+        "mode",
+        "seeds",
+        "expectation",
+        "variability_sources"
+      ],
+      "title": "DeterminismSpec",
+      "type": "object"
+    },
+    "DvcInputLocator": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "dvc",
+          "title": "Kind",
+          "type": "string"
+        },
+        "member_path": {
+          "minLength": 1,
+          "title": "Member Path",
+          "type": "string"
+        },
+        "metadata_path": {
+          "minLength": 1,
+          "title": "Metadata Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "metadata_path",
+        "member_path"
+      ],
+      "title": "DvcInputLocator",
+      "type": "object"
+    },
+    "DvcStageExecution": {
+      "additionalProperties": false,
+      "description": "Execution through a named DVC stage without duplicating its command.",
+      "properties": {
+        "environment": {
+          "items": {
+            "$ref": "#/$defs/RuntimeEnvironmentSetting"
+          },
+          "title": "Environment",
+          "type": "array"
+        },
+        "kind": {
+          "const": "dvc-stage",
+          "title": "Kind",
+          "type": "string"
+        },
+        "parameter_overrides": {
+          "items": {
+            "$ref": "#/$defs/ParameterOverride"
+          },
+          "title": "Parameter Overrides",
+          "type": "array"
+        },
+        "target": {
+          "minLength": 1,
+          "title": "Target",
+          "type": "string"
+        },
+        "working_directory": {
+          "minLength": 1,
+          "title": "Working Directory",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "target",
+        "working_directory",
+        "parameter_overrides",
+        "environment"
+      ],
+      "title": "DvcStageExecution",
+      "type": "object"
+    },
+    "ExpectedExitStatusCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "expected_status": {
+          "minimum": 0,
+          "title": "Expected Status",
+          "type": "integer"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "expected-exit-status",
+          "title": "Kind",
+          "type": "string"
+        },
+        "required_for_acceptance": {
+          "title": "Required For Acceptance",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "required_for_acceptance",
+        "kind",
+        "expected_status"
+      ],
+      "title": "ExpectedExitStatusCheck",
+      "type": "object"
+    },
+    "FileInputLocator": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "file",
+          "title": "Kind",
+          "type": "string"
+        },
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "path"
+      ],
+      "title": "FileInputLocator",
+      "type": "object"
+    },
+    "FiniteValuesCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "finite-values",
+          "title": "Kind",
+          "type": "string"
+        },
+        "output_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Output Id",
+          "type": "string"
+        },
+        "required_for_acceptance": {
+          "title": "Required For Acceptance",
+          "type": "boolean"
+        },
+        "selector": {
+          "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,62}$",
+          "title": "Selector",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "required_for_acceptance",
+        "kind",
+        "output_id",
+        "selector"
+      ],
+      "title": "FiniteValuesCheck",
+      "type": "object"
+    },
+    "InputContentContract": {
+      "additionalProperties": false,
+      "description": "Authored binding without its enclosing Spec's self-referential digest.",
+      "properties": {
+        "backend_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Backend Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "regular-file",
+          "title": "Kind",
+          "type": "string"
+        },
+        "locator": {
+          "discriminator": {
+            "mapping": {
+              "dvc": "#/$defs/DvcInputLocator",
+              "file": "#/$defs/FileInputLocator"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/FileInputLocator"
+            },
+            {
+              "$ref": "#/$defs/DvcInputLocator"
+            }
+          ],
+          "title": "Locator"
+        },
+        "logical_path": {
+          "minLength": 1,
+          "title": "Logical Path",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "logical_path",
+        "backend_id",
+        "sha256",
+        "size_bytes",
+        "locator"
+      ],
+      "title": "InputContentContract",
+      "type": "object"
+    },
+    "InputSpecV2": {
+      "additionalProperties": false,
+      "properties": {
+        "binding": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InputContentContract"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "expected_identity": {
+          "minLength": 1,
+          "title": "Expected Identity",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "study-dataset",
+            "path",
+            "uri",
+            "generated"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "reference": {
+          "minLength": 1,
+          "title": "Reference",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "kind",
+        "reference",
+        "expected_identity"
+      ],
+      "title": "InputSpecV2",
+      "type": "object"
+    },
+    "MonotonicSequenceCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "direction": {
+          "enum": [
+            "increasing",
+            "decreasing",
+            "nondecreasing",
+            "nonincreasing"
+          ],
+          "title": "Direction",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "monotonic-sequence",
+          "title": "Kind",
+          "type": "string"
+        },
+        "output_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Output Id",
+          "type": "string"
+        },
+        "required_for_acceptance": {
+          "title": "Required For Acceptance",
+          "type": "boolean"
+        },
+        "selector": {
+          "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,62}$",
+          "title": "Selector",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "required_for_acceptance",
+        "kind",
+        "output_id",
+        "selector",
+        "direction"
+      ],
+      "title": "MonotonicSequenceCheck",
+      "type": "object"
+    },
+    "NumericRange": {
+      "additionalProperties": false,
+      "description": "An inclusive or exclusive numeric parameter range.",
+      "properties": {
+        "inclusive_maximum": {
+          "title": "Inclusive Maximum",
+          "type": "boolean"
+        },
+        "inclusive_minimum": {
+          "title": "Inclusive Minimum",
+          "type": "boolean"
+        },
+        "kind": {
+          "const": "range",
+          "title": "Kind",
+          "type": "string"
+        },
+        "maximum": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Maximum"
+        },
+        "minimum": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Minimum"
+        }
+      },
+      "required": [
+        "kind",
+        "minimum",
+        "maximum",
+        "inclusive_minimum",
+        "inclusive_maximum"
+      ],
+      "title": "NumericRange",
+      "type": "object"
+    },
+    "NumericalComparisonCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "absolute_tolerance": {
+          "minimum": 0.0,
+          "title": "Absolute Tolerance",
+          "type": "number"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "numerical-comparison",
+          "title": "Kind",
+          "type": "string"
+        },
+        "output_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Output Id",
+          "type": "string"
+        },
+        "reference_value": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Reference Value"
+        },
+        "relative_tolerance": {
+          "minimum": 0.0,
+          "title": "Relative Tolerance",
+          "type": "number"
+        },
+        "required_for_acceptance": {
+          "title": "Required For Acceptance",
+          "type": "boolean"
+        },
+        "selector": {
+          "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,62}$",
+          "title": "Selector",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "required_for_acceptance",
+        "kind",
+        "output_id",
+        "selector",
+        "reference_value",
+        "absolute_tolerance",
+        "relative_tolerance"
+      ],
+      "title": "NumericalComparisonCheck",
+      "type": "object"
+    },
+    "OutputSpec": {
+      "additionalProperties": false,
+      "description": "An expected output and the single backend that will own it.",
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "artifact",
+            "metric",
+            "plot"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "observed_variable_ids": {
+          "items": {
+            "maxLength": 63,
+            "minLength": 1,
+            "not": {
+              "enum": [
+                "current",
+                "latest"
+              ]
+            },
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "title": "Observed Variable Ids",
+          "type": "array"
+        },
+        "owning_backend": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Owning Backend",
+          "type": "string"
+        },
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "kind",
+        "path",
+        "owning_backend",
+        "observed_variable_ids"
+      ],
+      "title": "OutputSpec",
+      "type": "object"
+    },
+    "ParameterOverride": {
+      "additionalProperties": false,
+      "description": "Values supplied to a parameterized DVC-stage execution.",
+      "properties": {
+        "key": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Key"
+        },
+        "parameter_file": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parameter File"
+        },
+        "parameter_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Parameter Id",
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Values",
+          "type": "array"
+        }
+      },
+      "required": [
+        "parameter_id",
+        "values"
+      ],
+      "title": "ParameterOverride",
+      "type": "object"
+    },
+    "ParameterSpec": {
+      "additionalProperties": false,
+      "description": "A run parameter, its default value, and its allowed domain.",
+      "properties": {
+        "default": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Default"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "domain": {
+          "discriminator": {
+            "mapping": {
+              "choices": "#/$defs/ChoiceSet",
+              "range": "#/$defs/NumericRange"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/NumericRange"
+            },
+            {
+              "$ref": "#/$defs/ChoiceSet"
+            }
+          ],
+          "title": "Domain"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        },
+        "variable_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Variable Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "variable_id",
+        "default",
+        "domain"
+      ],
+      "title": "ParameterSpec",
+      "type": "object"
+    },
+    "ResourceRequest": {
+      "additionalProperties": false,
+      "description": "Bounded resources requested for each execution attempt.",
+      "properties": {
+        "cpu_cores": {
+          "minimum": 1,
+          "title": "Cpu Cores",
+          "type": "integer"
+        },
+        "gpu_count": {
+          "minimum": 0,
+          "title": "Gpu Count",
+          "type": "integer"
+        },
+        "memory_mb": {
+          "minimum": 1,
+          "title": "Memory Mb",
+          "type": "integer"
+        },
+        "scientifically_relevant": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Scientifically Relevant",
+          "type": "array"
+        },
+        "wall_time_seconds": {
+          "minimum": 1,
+          "title": "Wall Time Seconds",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "cpu_cores",
+        "gpu_count",
+        "memory_mb",
+        "wall_time_seconds",
+        "scientifically_relevant"
+      ],
+      "title": "ResourceRequest",
+      "type": "object"
+    },
+    "RuntimeEnvironmentSetting": {
+      "additionalProperties": false,
+      "description": "An explicitly declared environment setting used during execution.",
+      "properties": {
+        "impact": {
+          "enum": [
+            "correctness",
+            "performance",
+            "operations"
+          ],
+          "title": "Impact",
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "value",
+        "impact"
+      ],
+      "title": "RuntimeEnvironmentSetting",
+      "type": "object"
+    },
+    "ScalarRangeCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "scalar-range",
+          "title": "Kind",
+          "type": "string"
+        },
+        "maximum": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maximum"
+        },
+        "minimum": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Minimum"
+        },
+        "output_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Output Id",
+          "type": "string"
+        },
+        "required_for_acceptance": {
+          "title": "Required For Acceptance",
+          "type": "boolean"
+        },
+        "selector": {
+          "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,62}$",
+          "title": "Selector",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "required_for_acceptance",
+        "kind",
+        "output_id",
+        "selector"
+      ],
+      "title": "ScalarRangeCheck",
+      "type": "object"
+    },
+    "SeedSpec": {
+      "additionalProperties": false,
+      "description": "A named random stream seed.",
+      "properties": {
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "value": {
+          "minimum": 0,
+          "title": "Value",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "value"
+      ],
+      "title": "SeedSpec",
+      "type": "object"
+    },
+    "VariableSpec": {
+      "additionalProperties": false,
+      "description": "A scientific variable and its role in the experiment design.",
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "controlled",
+            "independent",
+            "observed"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "role"
+      ],
+      "title": "VariableSpec",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "claim_ids": {
+      "items": {
+        "maxLength": 63,
+        "minLength": 1,
+        "not": {
+          "enum": [
+            "current",
+            "latest"
+          ]
+        },
+        "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Claim Ids",
+      "type": "array"
+    },
+    "description": {
+      "minLength": 1,
+      "title": "Description",
+      "type": "string"
+    },
+    "determinism": {
+      "$ref": "#/$defs/DeterminismSpec"
+    },
+    "execution": {
+      "discriminator": {
+        "mapping": {
+          "argv": "#/$defs/ArgvExecution",
+          "dvc-stage": "#/$defs/DvcStageExecution"
+        },
+        "propertyName": "kind"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/DvcStageExecution"
+        },
+        {
+          "$ref": "#/$defs/ArgvExecution"
+        }
+      ],
+      "title": "Execution"
+    },
+    "expected_outputs": {
+      "items": {
+        "$ref": "#/$defs/OutputSpec"
+      },
+      "minItems": 1,
+      "title": "Expected Outputs",
+      "type": "array"
+    },
+    "hypothesis": {
+      "minLength": 1,
+      "title": "Hypothesis",
+      "type": "string"
+    },
+    "id": {
+      "maxLength": 63,
+      "minLength": 1,
+      "not": {
+        "enum": [
+          "current",
+          "latest"
+        ]
+      },
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+      "title": "Id",
+      "type": "string"
+    },
+    "inputs": {
+      "items": {
+        "$ref": "#/$defs/InputSpecV2"
+      },
+      "title": "Inputs",
+      "type": "array"
+    },
+    "limitations": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    },
+    "parameters": {
+      "items": {
+        "$ref": "#/$defs/ParameterSpec"
+      },
+      "title": "Parameters",
+      "type": "array"
+    },
+    "resources": {
+      "$ref": "#/$defs/ResourceRequest"
+    },
+    "revision": {
+      "minimum": 1,
+      "title": "Revision",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 2,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "study_id": {
+      "maxLength": 63,
+      "minLength": 1,
+      "not": {
+        "enum": [
+          "current",
+          "latest"
+        ]
+      },
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+      "title": "Study Id",
+      "type": "string"
+    },
+    "validation_checks": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "artifact-exists": "#/$defs/ArtifactExistsCheck",
+            "checksum-matches": "#/$defs/ChecksumMatchesCheck",
+            "convergence-order-range": "#/$defs/ConvergenceOrderRangeCheck",
+            "expected-exit-status": "#/$defs/ExpectedExitStatusCheck",
+            "finite-values": "#/$defs/FiniteValuesCheck",
+            "monotonic-sequence": "#/$defs/MonotonicSequenceCheck",
+            "numerical-comparison": "#/$defs/NumericalComparisonCheck",
+            "scalar-range": "#/$defs/ScalarRangeCheck"
+          },
+          "propertyName": "kind"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/ArtifactExistsCheck"
+          },
+          {
+            "$ref": "#/$defs/ChecksumMatchesCheck"
+          },
+          {
+            "$ref": "#/$defs/ScalarRangeCheck"
+          },
+          {
+            "$ref": "#/$defs/NumericalComparisonCheck"
+          },
+          {
+            "$ref": "#/$defs/FiniteValuesCheck"
+          },
+          {
+            "$ref": "#/$defs/ExpectedExitStatusCheck"
+          },
+          {
+            "$ref": "#/$defs/MonotonicSequenceCheck"
+          },
+          {
+            "$ref": "#/$defs/ConvergenceOrderRangeCheck"
+          }
+        ]
+      },
+      "minItems": 1,
+      "title": "Validation Checks",
+      "type": "array"
+    },
+    "variables": {
+      "items": {
+        "$ref": "#/$defs/VariableSpec"
+      },
+      "minItems": 1,
+      "title": "Variables",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "revision",
+    "study_id",
+    "description",
+    "hypothesis",
+    "claim_ids",
+    "inputs",
+    "variables",
+    "parameters",
+    "determinism",
+    "execution",
+    "resources",
+    "expected_outputs",
+    "validation_checks",
+    "limitations"
+  ],
+  "title": "ExperimentSpecV2",
+  "type": "object"
+}

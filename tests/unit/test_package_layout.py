@@ -41,6 +41,15 @@ def test_architectural_packages_are_importable() -> None:
     assert all(package.__doc__ for package in packages)
 
 
+def test_wp2_public_contracts_and_ports_are_exported() -> None:
+    assert application.RunSubmitIntent.__name__ == "RunSubmitIntent"
+    assert application.StudyReviewDraft.__name__ == "StudyReviewDraft"
+    assert ports.InputVerificationPort.__name__ == "InputVerificationPort"
+    assert ports.SpecificationSnapshotRepository.__name__ == (
+        "SpecificationSnapshotRepository"
+    )
+
+
 def test_domain_imports_remain_backend_independent() -> None:
     violations: list[str] = []
 
@@ -90,4 +99,25 @@ def test_domain_and_application_do_not_execute_dvc_or_subprocesses() -> None:
                             f"{path.relative_to(REPOSITORY_ROOT)}:{node.lineno}"
                         )
 
+    assert violations == []
+
+
+def test_application_and_ports_do_not_import_adapters_or_interfaces() -> None:
+    violations: list[str] = []
+    roots = (APPLICATION_ROOT, REPOSITORY_ROOT / "src" / "agentic_researcher" / "ports")
+    for root in roots:
+        for path in sorted(root.rglob("*.py")):
+            tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    modules = tuple(alias.name for alias in node.names)
+                elif isinstance(node, ast.ImportFrom) and node.module is not None:
+                    modules = (node.module,)
+                else:
+                    continue
+                for module in modules:
+                    if module.startswith(
+                        ("agentic_researcher.adapters", "agentic_researcher.interfaces")
+                    ):
+                        violations.append(f"{path.name}:{node.lineno}: {module}")
     assert violations == []

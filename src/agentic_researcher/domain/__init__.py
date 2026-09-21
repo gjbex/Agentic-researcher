@@ -47,6 +47,10 @@ from agentic_researcher.domain.identifiers import (
     SupportedSchemaVersion,
     UUIDv4String,
 )
+from agentic_researcher.domain.input_bindings import (
+    InputContentContract,
+    PortableInputBinding,
+)
 from agentic_researcher.domain.lifecycles import (
     RunLifecycleEvent,
     RunState,
@@ -166,6 +170,7 @@ from agentic_researcher.domain.requests import (
     RunResourceOverride,
     RunSeedSelection,
 )
+from agentic_researcher.domain.selections import EvidenceSelection
 from agentic_researcher.domain.site import (
     ExecutableBinding,
     ProjectSiteProfile,
@@ -173,6 +178,10 @@ from agentic_researcher.domain.site import (
     SiteResourceLimits,
     site_profile_projection,
     site_profile_provenance,
+)
+from agentic_researcher.domain.specification_snapshots import (
+    SpecificationSnapshot,
+    SpecificationSource,
 )
 from agentic_researcher.domain.synthesis import (
     ClaimConclusion,
@@ -183,8 +192,31 @@ from agentic_researcher.domain.synthesis import (
     validate_study_completion,
     validate_study_synthesis,
 )
+from agentic_researcher.domain.versions import (
+    ExperimentSpecification,
+    ExperimentSpecV2,
+    RunContract,
+    RunPlanV2,
+    RunPreparation,
+    RunV2,
+    StudySpecification,
+    StudySpecV2,
+)
 
 __all__ = [
+    "EvidenceSelection",
+    "InputContentContract",
+    "PortableInputBinding",
+    "SpecificationSnapshot",
+    "SpecificationSource",
+    "ExperimentSpecV2",
+    "ExperimentSpecification",
+    "RunContract",
+    "RunPlanV2",
+    "RunPreparation",
+    "RunV2",
+    "StudySpecV2",
+    "StudySpecification",
     "AdapterSpec",
     "ApprovalAction",
     "ApprovalDecision",

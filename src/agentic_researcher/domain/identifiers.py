@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal, TypeAlias
 
-from pydantic import AfterValidator, Field, StringConstraints
+from pydantic import AfterValidator, BeforeValidator, Field, StringConstraints
 
 _RESERVED_SLUGS = frozenset({"current", "latest"})
 
@@ -44,7 +44,18 @@ PositiveRevision = Annotated[int, Field(strict=True, ge=1)]
 """A positive specification revision."""
 
 SupportedSchemaVersion: TypeAlias = Literal[1]
-"""The schema versions understood by this release."""
+"""The unchanged schema version of the original v1 model family."""
+
+
+def _strict_version(value: object) -> object:
+    if type(value) is not int:
+        raise ValueError("schema_version must be an integer")
+    return value
+
+
+SchemaVersion1 = Annotated[Literal[1], BeforeValidator(_strict_version)]
+SchemaVersion2: TypeAlias = Literal[2]
+ExactSchemaVersion = Annotated[Literal[1, 2], BeforeValidator(_strict_version)]
 
 CanonicalizationProfile: TypeAlias = Literal["ar-jcs-v1"]
 """The canonicalization profiles understood by this release."""

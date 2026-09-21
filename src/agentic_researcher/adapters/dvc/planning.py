@@ -81,9 +81,12 @@ class DvcPlanningInput:
     def __post_init__(self) -> None:
         parameter_path(self.path)
         parameter_path(self.pointer)
-        if not self.pointer.endswith(".dvc"):
+        if (
+            not self.pointer.endswith(".dvc")
+            and PurePosixPath(self.pointer).name != "dvc.lock"
+        ):
             raise ValueError(
-                "a DVC-owned planning input requires .dvc pointer metadata"
+                "a DVC-owned planning input requires explicit pointer or lock metadata"
             )
 
 

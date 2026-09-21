@@ -1,0 +1,360 @@
+{
+  "$defs": {
+    "CurrentExperimentSelector": {
+      "additionalProperties": false,
+      "properties": {
+        "experiment_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Experiment Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "current",
+          "title": "Kind",
+          "type": "string"
+        },
+        "study_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Study Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "study_id",
+        "experiment_id"
+      ],
+      "title": "CurrentExperimentSelector",
+      "type": "object"
+    },
+    "ExactExperimentSelector": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "exact",
+          "title": "Kind",
+          "type": "string"
+        },
+        "reference": {
+          "$ref": "#/$defs/ExperimentSpecificationRef"
+        }
+      },
+      "required": [
+        "kind",
+        "reference"
+      ],
+      "title": "ExactExperimentSelector",
+      "type": "object"
+    },
+    "ExperimentSpecificationRef": {
+      "additionalProperties": false,
+      "description": "Exact reference to one ExperimentSpec revision with full ancestry.",
+      "properties": {
+        "canonicalization": {
+          "const": "ar-jcs-v1",
+          "title": "Canonicalization",
+          "type": "string"
+        },
+        "digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "experiment_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Experiment Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "experiment",
+          "title": "Kind",
+          "type": "string"
+        },
+        "project_uid": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Project Uid",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "schema_version": {
+          "enum": [
+            1,
+            2
+          ],
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "study_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Study Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "project_uid",
+        "study_id",
+        "experiment_id",
+        "revision",
+        "schema_version",
+        "canonicalization",
+        "digest"
+      ],
+      "title": "ExperimentSpecificationRef",
+      "type": "object"
+    },
+    "RunParameterSelection": {
+      "additionalProperties": false,
+      "description": "One explicit value selected for a declared Experiment parameter.",
+      "properties": {
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "id",
+        "value"
+      ],
+      "title": "RunParameterSelection",
+      "type": "object"
+    },
+    "RunResourceOverride": {
+      "additionalProperties": false,
+      "description": "Typed resource requests that remain subject to Project and site ceilings.",
+      "properties": {
+        "cpu_cores": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cpu Cores"
+        },
+        "gpu_count": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gpu Count"
+        },
+        "memory_mb": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Memory Mb"
+        },
+        "scientifically_relevant": {
+          "anyOf": [
+            {
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Scientifically Relevant"
+        },
+        "wall_time_seconds": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Wall Time Seconds"
+        }
+      },
+      "title": "RunResourceOverride",
+      "type": "object"
+    },
+    "RunSeedSelection": {
+      "additionalProperties": false,
+      "description": "One explicit seed selected for a declared Experiment seed.",
+      "properties": {
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "value": {
+          "minimum": 0,
+          "title": "Value",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "value"
+      ],
+      "title": "RunSeedSelection",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "experiment": {
+      "discriminator": {
+        "mapping": {
+          "current": "#/$defs/CurrentExperimentSelector",
+          "exact": "#/$defs/ExactExperimentSelector"
+        },
+        "propertyName": "kind"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/CurrentExperimentSelector"
+        },
+        {
+          "$ref": "#/$defs/ExactExperimentSelector"
+        }
+      ],
+      "title": "Experiment"
+    },
+    "parameters": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/RunParameterSelection"
+      },
+      "title": "Parameters",
+      "type": "array"
+    },
+    "record_dirty": {
+      "default": false,
+      "title": "Record Dirty",
+      "type": "boolean"
+    },
+    "resources": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RunResourceOverride"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "seeds": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/RunSeedSelection"
+      },
+      "title": "Seeds",
+      "type": "array"
+    },
+    "source_traces": {
+      "default": false,
+      "title": "Source Traces",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "schema_version",
+    "experiment"
+  ],
+  "title": "ExperimentPlanRequest",
+  "type": "object"
+}

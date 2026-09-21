@@ -1,0 +1,167 @@
+{
+  "$defs": {
+    "EvidenceSelection": {
+      "additionalProperties": false,
+      "description": "Three exact references; their membership must also be verified on read.",
+      "properties": {
+        "attempt": {
+          "$ref": "#/$defs/RecordRef"
+        },
+        "manifest": {
+          "$ref": "#/$defs/RecordRef"
+        },
+        "run": {
+          "$ref": "#/$defs/RecordRef"
+        },
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_version",
+        "run",
+        "manifest",
+        "attempt"
+      ],
+      "title": "EvidenceSelection",
+      "type": "object"
+    },
+    "RecordRef": {
+      "additionalProperties": false,
+      "description": "Exact reference to one immutable generated record.",
+      "properties": {
+        "canonicalization": {
+          "const": "ar-jcs-v1",
+          "title": "Canonicalization",
+          "type": "string"
+        },
+        "digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "run",
+            "execution-attempt",
+            "artifact-ref",
+            "observation",
+            "validation-result",
+            "comparison",
+            "policy-decision",
+            "study-synthesis",
+            "run-evidence-manifest",
+            "promotion",
+            "archive",
+            "deletion",
+            "hold",
+            "publication",
+            "export-manifest"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "schema_version": {
+          "enum": [
+            1,
+            2
+          ],
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "id",
+        "schema_version",
+        "canonicalization",
+        "digest"
+      ],
+      "title": "RecordRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "actor": {
+      "minLength": 1,
+      "title": "Actor",
+      "type": "string"
+    },
+    "approve_plan": {
+      "anyOf": [
+        {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Approve Plan"
+    },
+    "idempotency_key": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Idempotency Key",
+      "type": "string"
+    },
+    "intended_use": {
+      "minLength": 1,
+      "title": "Intended Use",
+      "type": "string"
+    },
+    "preview": {
+      "default": false,
+      "title": "Preview",
+      "type": "boolean"
+    },
+    "rationale": {
+      "minLength": 1,
+      "title": "Rationale",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "selection": {
+      "$ref": "#/$defs/EvidenceSelection"
+    },
+    "supplied_fields": {
+      "anyOf": [
+        {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Supplied Fields"
+    }
+  },
+  "required": [
+    "schema_version",
+    "actor",
+    "idempotency_key",
+    "selection",
+    "rationale",
+    "intended_use"
+  ],
+  "title": "RunPromoteRequest",
+  "type": "object"
+}

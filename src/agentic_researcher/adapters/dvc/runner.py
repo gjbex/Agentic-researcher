@@ -274,6 +274,10 @@ class DvcCommandRunner:
         )
         environment["DVC_SYSTEM_CONFIG_DIR"] = self._configuration_directory.name
         environment["DVC_GLOBAL_CONFIG_DIR"] = self._configuration_directory.name
+        if "DVC_SITE_CACHE_DIR" not in environment:
+            site_cache = Path(self._configuration_directory.name) / "site-cache"
+            site_cache.mkdir(mode=0o700)
+            environment["DVC_SITE_CACHE_DIR"] = str(site_cache)
         self._validate_environment(environment)
         self._launcher = launcher or SubprocessDvcLauncher()
         self._environment = environment

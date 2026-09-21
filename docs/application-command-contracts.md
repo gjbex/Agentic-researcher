@@ -1,12 +1,12 @@
 # Application API and CLI command contracts
 
 - Contract status: accepted by [ADR 0011](adr/0011-application-cli-and-local-workspaces.md)
-- Implementation status: M3 WP1 decisions only; no command or facade is installed
+- Implementation status: WP3 production composition implemented; no command or facade is installed
 - Date: 2026-09-18
 
 This matrix covers every operation in [roadmap milestone 4](../PLAN.md).
-Request/result names below are the contracts to implement in M3 WP2; they do
-not refer to existing public models. The facade is `ResearchApplication` in
+Request/result names below are implemented in M3 WP2's
+[boundary models](application-boundary-models.md). The future facade is `ResearchApplication` in
 `application/`; methods use the operation names below with dots replaced by
 underscores. Composition supplies services/ports; CLI handlers supply no backend
 policy or scientific resolution. Existing `RunConfigurationService`,

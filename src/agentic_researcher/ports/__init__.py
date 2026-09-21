@@ -65,6 +65,7 @@ from agentic_researcher.ports.executors import (
     StartedCallback,
     SubmittedCallback,
 )
+from agentic_researcher.ports.inputs import InputVerificationPort, VerifiedInput
 from agentic_researcher.ports.paths import (
     AnchoredPath,
     EntryKind,
@@ -89,6 +90,7 @@ from agentic_researcher.ports.repositories import (
     LifecycleJournal,
     SpecificationRepository,
 )
+from agentic_researcher.ports.specifications import SpecificationSnapshotRepository
 
 __all__ = [
     "NativeComparisonEvidence",
@@ -149,6 +151,7 @@ __all__ = [
     "FrameworkFailure",
     "IdempotencyRepository",
     "IdempotencyReservation",
+    "InputVerificationPort",
     "ImmutableRecordRepository",
     "LifecycleJournal",
     "LogicalPathAuthorization",
@@ -163,7 +166,9 @@ __all__ = [
     "ReplacementPolicy",
     "RootKind",
     "SpecificationRepository",
+    "SpecificationSnapshotRepository",
     "StartedCallback",
     "SubmittedCallback",
+    "VerifiedInput",
     "framework_failure",
 ]

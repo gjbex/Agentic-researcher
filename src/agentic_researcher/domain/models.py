@@ -1293,12 +1293,7 @@ class RunPlan(_PlanModel):
         assert resources is not None
         assert code_identity is not None
         frozen_inputs = tuple(
-            FrozenRunInput(
-                id=input_value.id,
-                reference=input_value.reference,
-                expected_identity=input_value.expected_identity,
-                resolved_identity=input_value.resolved_identity,
-            )
+            self._freeze_input(input_value)
             for input_value in self.inputs
             if input_value.resolved_identity is not None
         )
@@ -1308,8 +1303,7 @@ class RunPlan(_PlanModel):
             expectation=experiment.determinism.expectation,
             variability_sources=experiment.determinism.variability_sources,
         )
-        run = Run(
-            schema_version=1,
+        run = self._freeze_contract(
             id=run_id,
             plan_id=self.id,
             project_spec=self.project_spec,
@@ -1331,6 +1325,17 @@ class RunPlan(_PlanModel):
         )
         object.__setattr__(self, "state", "frozen")
         return run
+
+    def _freeze_input(self, input_value: RunInput) -> FrozenRunInput:
+        return FrozenRunInput(
+            id=input_value.id,
+            reference=input_value.reference,
+            expected_identity=input_value.expected_identity,
+            resolved_identity=input_value.resolved_identity,
+        )
+
+    def _freeze_contract(self, **fields: object) -> Run:
+        return Run(schema_version=1, **fields)
 
 
 class Run(_SpecModel):

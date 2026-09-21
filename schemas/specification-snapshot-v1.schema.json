@@ -1,0 +1,3522 @@
+{
+  "$defs": {
+    "AdapterSpec": {
+      "additionalProperties": false,
+      "description": "A named backend adapter and the capabilities it may provide.",
+      "properties": {
+        "capabilities": {
+          "items": {
+            "enum": [
+              "version-control",
+              "artifact-store",
+              "execution",
+              "pipeline",
+              "metrics"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Capabilities",
+          "type": "array"
+        },
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "minLength": 1,
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "enabled",
+        "capabilities"
+      ],
+      "title": "AdapterSpec",
+      "type": "object"
+    },
+    "ApprovalPolicy": {
+      "additionalProperties": false,
+      "description": "A complete policy through explicit rules and a declared fallback.",
+      "properties": {
+        "default_decision": {
+          "enum": [
+            "allow",
+            "require-approval",
+            "deny"
+          ],
+          "title": "Default Decision",
+          "type": "string"
+        },
+        "rules": {
+          "items": {
+            "$ref": "#/$defs/ApprovalRule"
+          },
+          "title": "Rules",
+          "type": "array"
+        }
+      },
+      "required": [
+        "default_decision",
+        "rules"
+      ],
+      "title": "ApprovalPolicy",
+      "type": "object"
+    },
+    "ApprovalRule": {
+      "additionalProperties": false,
+      "description": "A project-specific decision for one class of action.",
+      "properties": {
+        "action": {
+          "enum": [
+            "inspect",
+            "plan",
+            "execute",
+            "network-access",
+            "artifact-promotion",
+            "data-replacement",
+            "destructive-cleanup",
+            "budget-increase",
+            "study-completion",
+            "publication"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "decision": {
+          "enum": [
+            "allow",
+            "require-approval",
+            "deny"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "decision",
+        "reason"
+      ],
+      "title": "ApprovalRule",
+      "type": "object"
+    },
+    "ArgvExecution": {
+      "additionalProperties": false,
+      "description": "Direct execution as an argument vector, never as a shell command.",
+      "properties": {
+        "argv": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Argv",
+          "type": "array"
+        },
+        "environment": {
+          "items": {
+            "$ref": "#/$defs/RuntimeEnvironmentSetting"
+          },
+          "title": "Environment",
+          "type": "array"
+        },
+        "kind": {
+          "const": "argv",
+          "title": "Kind",
+          "type": "string"
+        },
+        "working_directory": {
+          "minLength": 1,
+          "title": "Working Directory",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "argv",
+        "working_directory",
+        "environment"
+      ],
+      "title": "ArgvExecution",
+      "type": "object"
+    },
+    "ArtifactExistsCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "artifact-exists",
+          "title": "Kind",
+          "type": "string"
+        },
+        "output_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Output Id",
+          "type": "string"
+        },
+        "required_for_acceptance": {
+          "title": "Required For Acceptance",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "required_for_acceptance",
+        "kind",
+        "output_id"
+      ],
+      "title": "ArtifactExistsCheck",
+      "type": "object"
+    },
+    "ArtifactStorageRule": {
+      "additionalProperties": false,
+      "description": "The single default owning backend for one artifact role.",
+      "properties": {
+        "owning_backend": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Owning Backend",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "input",
+            "output",
+            "stdout",
+            "stderr",
+            "diagnostic"
+          ],
+          "title": "Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "role",
+        "owning_backend"
+      ],
+      "title": "ArtifactStorageRule",
+      "type": "object"
+    },
+    "ChecksumMatchesCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "sha256",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "expected_digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Expected Digest",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "checksum-matches",
+          "title": "Kind",
+          "type": "string"
+        },
+        "output_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Output Id",
+          "type": "string"
+        },
+        "required_for_acceptance": {
+          "title": "Required For Acceptance",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "required_for_acceptance",
+        "kind",
+        "output_id",
+        "algorithm",
+        "expected_digest"
+      ],
+      "title": "ChecksumMatchesCheck",
+      "type": "object"
+    },
+    "ChoiceSet": {
+      "additionalProperties": false,
+      "description": "A finite set of allowed parameter values.",
+      "properties": {
+        "kind": {
+          "const": "choices",
+          "title": "Kind",
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Values",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "values"
+      ],
+      "title": "ChoiceSet",
+      "type": "object"
+    },
+    "ClaimSpec": {
+      "additionalProperties": false,
+      "description": "A claim whose disposition will be assessed during study synthesis.",
+      "properties": {
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "primary",
+            "secondary",
+            "exploratory"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "statement": {
+          "minLength": 1,
+          "title": "Statement",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "statement",
+        "role"
+      ],
+      "title": "ClaimSpec",
+      "type": "object"
+    },
+    "CompletionCriteria": {
+      "additionalProperties": false,
+      "description": "Conditions required before a synthesis may complete the study.",
+      "properties": {
+        "criteria": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Criteria",
+          "type": "array"
+        },
+        "required_claim_ids": {
+          "items": {
+            "maxLength": 63,
+            "minLength": 1,
+            "not": {
+              "enum": [
+                "current",
+                "latest"
+              ]
+            },
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Required Claim Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "required_claim_ids",
+        "criteria"
+      ],
+      "title": "CompletionCriteria",
+      "type": "object"
+    },
+    "ConvergenceOrderRangeCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "convergence-order-range",
+          "title": "Kind",
+          "type": "string"
+        },
+        "maximum": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Maximum"
+        },
+        "minimum": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Minimum"
+        },
+        "output_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Output Id",
+          "type": "string"
+        },
+        "required_for_acceptance": {
+          "title": "Required For Acceptance",
+          "type": "boolean"
+        },
+        "selector": {
+          "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,62}$",
+          "title": "Selector",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "required_for_acceptance",
+        "kind",
+        "output_id",
+        "selector",
+        "minimum",
+        "maximum"
+      ],
+      "title": "ConvergenceOrderRangeCheck",
+      "type": "object"
+    },
+    "DatasetSpec": {
+      "additionalProperties": false,
+      "description": "A shared dataset named by the study design.",
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "identity": {
+          "minLength": 1,
+          "title": "Identity",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "identity"
+      ],
+      "title": "DatasetSpec",
+      "type": "object"
+    },
+    "DatasetSpecV2": {
+      "additionalProperties": false,
+      "properties": {
+        "binding": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InputContentContract"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "identity": {
+          "minLength": 1,
+          "title": "Identity",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "identity"
+      ],
+      "title": "DatasetSpecV2",
+      "type": "object"
+    },
+    "DeterminismSpec": {
+      "additionalProperties": false,
+      "description": "The intended reproducibility level and all known randomness controls.",
+      "properties": {
+        "expectation": {
+          "minLength": 1,
+          "title": "Expectation",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "deterministic",
+            "seeded",
+            "bounded-variability",
+            "nondeterministic"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "seeds": {
+          "items": {
+            "$ref": "#/$defs/SeedSpec"
+          },
+          "title": "Seeds",
+          "type": "array"
+        },
+        "variability_sources": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Variability Sources",
+          "type": "array"
+        }
+      },
+      "required": [
+        "mode",
+        "seeds",
+        "expectation",
+        "variability_sources"
+      ],
+      "title": "DeterminismSpec",
+      "type": "object"
+    },
+    "DvcInputLocator": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "dvc",
+          "title": "Kind",
+          "type": "string"
+        },
+        "member_path": {
+          "minLength": 1,
+          "title": "Member Path",
+          "type": "string"
+        },
+        "metadata_path": {
+          "minLength": 1,
+          "title": "Metadata Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "metadata_path",
+        "member_path"
+      ],
+      "title": "DvcInputLocator",
+      "type": "object"
+    },
+    "DvcStageExecution": {
+      "additionalProperties": false,
+      "description": "Execution through a named DVC stage without duplicating its command.",
+      "properties": {
+        "environment": {
+          "items": {
+            "$ref": "#/$defs/RuntimeEnvironmentSetting"
+          },
+          "title": "Environment",
+          "type": "array"
+        },
+        "kind": {
+          "const": "dvc-stage",
+          "title": "Kind",
+          "type": "string"
+        },
+        "parameter_overrides": {
+          "items": {
+            "$ref": "#/$defs/ParameterOverride"
+          },
+          "title": "Parameter Overrides",
+          "type": "array"
+        },
+        "target": {
+          "minLength": 1,
+          "title": "Target",
+          "type": "string"
+        },
+        "working_directory": {
+          "minLength": 1,
+          "title": "Working Directory",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "target",
+        "working_directory",
+        "parameter_overrides",
+        "environment"
+      ],
+      "title": "DvcStageExecution",
+      "type": "object"
+    },
+    "EvidenceRequirement": {
+      "additionalProperties": false,
+      "description": "Evidence and decision rules required to assess one claim.",
+      "properties": {
+        "claim_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Claim Id",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "experiment_ids": {
+          "items": {
+            "maxLength": 63,
+            "minLength": 1,
+            "not": {
+              "enum": [
+                "current",
+                "latest"
+              ]
+            },
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "title": "Experiment Ids",
+          "type": "array"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "limitations": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Limitations",
+          "type": "array"
+        },
+        "reference_ids": {
+          "items": {
+            "maxLength": 63,
+            "minLength": 1,
+            "not": {
+              "enum": [
+                "current",
+                "latest"
+              ]
+            },
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "title": "Reference Ids",
+          "type": "array"
+        },
+        "rejects_when": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Rejects When",
+          "type": "array"
+        },
+        "supports_when": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Supports When",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "claim_id",
+        "description",
+        "experiment_ids",
+        "reference_ids",
+        "supports_when",
+        "rejects_when",
+        "limitations"
+      ],
+      "title": "EvidenceRequirement",
+      "type": "object"
+    },
+    "ExecutorPolicy": {
+      "additionalProperties": false,
+      "description": "One executor that project policy may enable or explicitly disable.",
+      "properties": {
+        "adapter_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Adapter Id",
+          "type": "string"
+        },
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "local",
+            "dvc",
+            "scheduler",
+            "workflow"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "required_capabilities": {
+          "items": {
+            "enum": [
+              "framework-path-confinement",
+              "process-filesystem-sandbox",
+              "wall-timeout",
+              "cancellation",
+              "cpu-limit",
+              "memory-limit",
+              "gpu-limit",
+              "atomic-output-registration"
+            ],
+            "type": "string"
+          },
+          "title": "Required Capabilities",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "adapter_id",
+        "enabled",
+        "required_capabilities"
+      ],
+      "title": "ExecutorPolicy",
+      "type": "object"
+    },
+    "ExpectedExitStatusCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "expected_status": {
+          "minimum": 0,
+          "title": "Expected Status",
+          "type": "integer"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "expected-exit-status",
+          "title": "Kind",
+          "type": "string"
+        },
+        "required_for_acceptance": {
+          "title": "Required For Acceptance",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "required_for_acceptance",
+        "kind",
+        "expected_status"
+      ],
+      "title": "ExpectedExitStatusCheck",
+      "type": "object"
+    },
+    "ExperimentSpec": {
+      "additionalProperties": false,
+      "description": "An immutable revision of one designed scientific experiment.",
+      "properties": {
+        "claim_ids": {
+          "items": {
+            "maxLength": 63,
+            "minLength": 1,
+            "not": {
+              "enum": [
+                "current",
+                "latest"
+              ]
+            },
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Claim Ids",
+          "type": "array"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "determinism": {
+          "$ref": "#/$defs/DeterminismSpec"
+        },
+        "execution": {
+          "discriminator": {
+            "mapping": {
+              "argv": "#/$defs/ArgvExecution",
+              "dvc-stage": "#/$defs/DvcStageExecution"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/DvcStageExecution"
+            },
+            {
+              "$ref": "#/$defs/ArgvExecution"
+            }
+          ],
+          "title": "Execution"
+        },
+        "expected_outputs": {
+          "items": {
+            "$ref": "#/$defs/OutputSpec"
+          },
+          "minItems": 1,
+          "title": "Expected Outputs",
+          "type": "array"
+        },
+        "hypothesis": {
+          "minLength": 1,
+          "title": "Hypothesis",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "inputs": {
+          "items": {
+            "$ref": "#/$defs/InputSpec"
+          },
+          "title": "Inputs",
+          "type": "array"
+        },
+        "limitations": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Limitations",
+          "type": "array"
+        },
+        "parameters": {
+          "items": {
+            "$ref": "#/$defs/ParameterSpec"
+          },
+          "title": "Parameters",
+          "type": "array"
+        },
+        "resources": {
+          "$ref": "#/$defs/ResourceRequest"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "study_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Study Id",
+          "type": "string"
+        },
+        "validation_checks": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "artifact-exists": "#/$defs/ArtifactExistsCheck",
+                "checksum-matches": "#/$defs/ChecksumMatchesCheck",
+                "convergence-order-range": "#/$defs/ConvergenceOrderRangeCheck",
+                "expected-exit-status": "#/$defs/ExpectedExitStatusCheck",
+                "finite-values": "#/$defs/FiniteValuesCheck",
+                "monotonic-sequence": "#/$defs/MonotonicSequenceCheck",
+                "numerical-comparison": "#/$defs/NumericalComparisonCheck",
+                "scalar-range": "#/$defs/ScalarRangeCheck"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/ArtifactExistsCheck"
+              },
+              {
+                "$ref": "#/$defs/ChecksumMatchesCheck"
+              },
+              {
+                "$ref": "#/$defs/ScalarRangeCheck"
+              },
+              {
+                "$ref": "#/$defs/NumericalComparisonCheck"
+              },
+              {
+                "$ref": "#/$defs/FiniteValuesCheck"
+              },
+              {
+                "$ref": "#/$defs/ExpectedExitStatusCheck"
+              },
+              {
+                "$ref": "#/$defs/MonotonicSequenceCheck"
+              },
+              {
+                "$ref": "#/$defs/ConvergenceOrderRangeCheck"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Validation Checks",
+          "type": "array"
+        },
+        "variables": {
+          "items": {
+            "$ref": "#/$defs/VariableSpec"
+          },
+          "minItems": 1,
+          "title": "Variables",
+          "type": "array"
+        }
+      },
+      "required": [
+        "schema_version",
+        "id",
+        "revision",
+        "study_id",
+        "description",
+        "hypothesis",
+        "claim_ids",
+        "inputs",
+        "variables",
+        "parameters",
+        "determinism",
+        "execution",
+        "resources",
+        "expected_outputs",
+        "validation_checks",
+        "limitations"
+      ],
+      "title": "ExperimentSpec",
+      "type": "object"
+    },
+    "ExperimentSpecV2": {
+      "additionalProperties": false,
+      "properties": {
+        "claim_ids": {
+          "items": {
+            "maxLength": 63,
+            "minLength": 1,
+            "not": {
+              "enum": [
+                "current",
+                "latest"
+              ]
+            },
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Claim Ids",
+          "type": "array"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "determinism": {
+          "$ref": "#/$defs/DeterminismSpec"
+        },
+        "execution": {
+          "discriminator": {
+            "mapping": {
+              "argv": "#/$defs/ArgvExecution",
+              "dvc-stage": "#/$defs/DvcStageExecution"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/DvcStageExecution"
+            },
+            {
+              "$ref": "#/$defs/ArgvExecution"
+            }
+          ],
+          "title": "Execution"
+        },
+        "expected_outputs": {
+          "items": {
+            "$ref": "#/$defs/OutputSpec"
+          },
+          "minItems": 1,
+          "title": "Expected Outputs",
+          "type": "array"
+        },
+        "hypothesis": {
+          "minLength": 1,
+          "title": "Hypothesis",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "inputs": {
+          "items": {
+            "$ref": "#/$defs/InputSpecV2"
+          },
+          "title": "Inputs",
+          "type": "array"
+        },
+        "limitations": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Limitations",
+          "type": "array"
+        },
+        "parameters": {
+          "items": {
+            "$ref": "#/$defs/ParameterSpec"
+          },
+          "title": "Parameters",
+          "type": "array"
+        },
+        "resources": {
+          "$ref": "#/$defs/ResourceRequest"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 2,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "study_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Study Id",
+          "type": "string"
+        },
+        "validation_checks": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "artifact-exists": "#/$defs/ArtifactExistsCheck",
+                "checksum-matches": "#/$defs/ChecksumMatchesCheck",
+                "convergence-order-range": "#/$defs/ConvergenceOrderRangeCheck",
+                "expected-exit-status": "#/$defs/ExpectedExitStatusCheck",
+                "finite-values": "#/$defs/FiniteValuesCheck",
+                "monotonic-sequence": "#/$defs/MonotonicSequenceCheck",
+                "numerical-comparison": "#/$defs/NumericalComparisonCheck",
+                "scalar-range": "#/$defs/ScalarRangeCheck"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/ArtifactExistsCheck"
+              },
+              {
+                "$ref": "#/$defs/ChecksumMatchesCheck"
+              },
+              {
+                "$ref": "#/$defs/ScalarRangeCheck"
+              },
+              {
+                "$ref": "#/$defs/NumericalComparisonCheck"
+              },
+              {
+                "$ref": "#/$defs/FiniteValuesCheck"
+              },
+              {
+                "$ref": "#/$defs/ExpectedExitStatusCheck"
+              },
+              {
+                "$ref": "#/$defs/MonotonicSequenceCheck"
+              },
+              {
+                "$ref": "#/$defs/ConvergenceOrderRangeCheck"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Validation Checks",
+          "type": "array"
+        },
+        "variables": {
+          "items": {
+            "$ref": "#/$defs/VariableSpec"
+          },
+          "minItems": 1,
+          "title": "Variables",
+          "type": "array"
+        }
+      },
+      "required": [
+        "schema_version",
+        "id",
+        "revision",
+        "study_id",
+        "description",
+        "hypothesis",
+        "claim_ids",
+        "inputs",
+        "variables",
+        "parameters",
+        "determinism",
+        "execution",
+        "resources",
+        "expected_outputs",
+        "validation_checks",
+        "limitations"
+      ],
+      "title": "ExperimentSpecV2",
+      "type": "object"
+    },
+    "ExperimentSpecificationRef": {
+      "additionalProperties": false,
+      "description": "Exact reference to one ExperimentSpec revision with full ancestry.",
+      "properties": {
+        "canonicalization": {
+          "const": "ar-jcs-v1",
+          "title": "Canonicalization",
+          "type": "string"
+        },
+        "digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "experiment_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Experiment Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "experiment",
+          "title": "Kind",
+          "type": "string"
+        },
+        "project_uid": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Project Uid",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "schema_version": {
+          "enum": [
+            1,
+            2
+          ],
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "study_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Study Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "project_uid",
+        "study_id",
+        "experiment_id",
+        "revision",
+        "schema_version",
+        "canonicalization",
+        "digest"
+      ],
+      "title": "ExperimentSpecificationRef",
+      "type": "object"
+    },
+    "FileInputLocator": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "file",
+          "title": "Kind",
+          "type": "string"
+        },
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "path"
+      ],
+      "title": "FileInputLocator",
+      "type": "object"
+    },
+    "FiniteValuesCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "finite-values",
+          "title": "Kind",
+          "type": "string"
+        },
+        "output_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Output Id",
+          "type": "string"
+        },
+        "required_for_acceptance": {
+          "title": "Required For Acceptance",
+          "type": "boolean"
+        },
+        "selector": {
+          "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,62}$",
+          "title": "Selector",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "required_for_acceptance",
+        "kind",
+        "output_id",
+        "selector"
+      ],
+      "title": "FiniteValuesCheck",
+      "type": "object"
+    },
+    "InputContentContract": {
+      "additionalProperties": false,
+      "description": "Authored binding without its enclosing Spec's self-referential digest.",
+      "properties": {
+        "backend_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Backend Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "regular-file",
+          "title": "Kind",
+          "type": "string"
+        },
+        "locator": {
+          "discriminator": {
+            "mapping": {
+              "dvc": "#/$defs/DvcInputLocator",
+              "file": "#/$defs/FileInputLocator"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/FileInputLocator"
+            },
+            {
+              "$ref": "#/$defs/DvcInputLocator"
+            }
+          ],
+          "title": "Locator"
+        },
+        "logical_path": {
+          "minLength": 1,
+          "title": "Logical Path",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "logical_path",
+        "backend_id",
+        "sha256",
+        "size_bytes",
+        "locator"
+      ],
+      "title": "InputContentContract",
+      "type": "object"
+    },
+    "InputSpec": {
+      "additionalProperties": false,
+      "description": "An input and the identity expected when a run is frozen.",
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "expected_identity": {
+          "minLength": 1,
+          "title": "Expected Identity",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "study-dataset",
+            "path",
+            "uri",
+            "generated"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "reference": {
+          "minLength": 1,
+          "title": "Reference",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "kind",
+        "reference",
+        "expected_identity"
+      ],
+      "title": "InputSpec",
+      "type": "object"
+    },
+    "InputSpecV2": {
+      "additionalProperties": false,
+      "properties": {
+        "binding": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InputContentContract"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "expected_identity": {
+          "minLength": 1,
+          "title": "Expected Identity",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "study-dataset",
+            "path",
+            "uri",
+            "generated"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "reference": {
+          "minLength": 1,
+          "title": "Reference",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "kind",
+        "reference",
+        "expected_identity"
+      ],
+      "title": "InputSpecV2",
+      "type": "object"
+    },
+    "MonotonicSequenceCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "direction": {
+          "enum": [
+            "increasing",
+            "decreasing",
+            "nondecreasing",
+            "nonincreasing"
+          ],
+          "title": "Direction",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "monotonic-sequence",
+          "title": "Kind",
+          "type": "string"
+        },
+        "output_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Output Id",
+          "type": "string"
+        },
+        "required_for_acceptance": {
+          "title": "Required For Acceptance",
+          "type": "boolean"
+        },
+        "selector": {
+          "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,62}$",
+          "title": "Selector",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "required_for_acceptance",
+        "kind",
+        "output_id",
+        "selector",
+        "direction"
+      ],
+      "title": "MonotonicSequenceCheck",
+      "type": "object"
+    },
+    "NumericRange": {
+      "additionalProperties": false,
+      "description": "An inclusive or exclusive numeric parameter range.",
+      "properties": {
+        "inclusive_maximum": {
+          "title": "Inclusive Maximum",
+          "type": "boolean"
+        },
+        "inclusive_minimum": {
+          "title": "Inclusive Minimum",
+          "type": "boolean"
+        },
+        "kind": {
+          "const": "range",
+          "title": "Kind",
+          "type": "string"
+        },
+        "maximum": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Maximum"
+        },
+        "minimum": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Minimum"
+        }
+      },
+      "required": [
+        "kind",
+        "minimum",
+        "maximum",
+        "inclusive_minimum",
+        "inclusive_maximum"
+      ],
+      "title": "NumericRange",
+      "type": "object"
+    },
+    "NumericalComparisonCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "absolute_tolerance": {
+          "minimum": 0.0,
+          "title": "Absolute Tolerance",
+          "type": "number"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "numerical-comparison",
+          "title": "Kind",
+          "type": "string"
+        },
+        "output_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Output Id",
+          "type": "string"
+        },
+        "reference_value": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Reference Value"
+        },
+        "relative_tolerance": {
+          "minimum": 0.0,
+          "title": "Relative Tolerance",
+          "type": "number"
+        },
+        "required_for_acceptance": {
+          "title": "Required For Acceptance",
+          "type": "boolean"
+        },
+        "selector": {
+          "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,62}$",
+          "title": "Selector",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "required_for_acceptance",
+        "kind",
+        "output_id",
+        "selector",
+        "reference_value",
+        "absolute_tolerance",
+        "relative_tolerance"
+      ],
+      "title": "NumericalComparisonCheck",
+      "type": "object"
+    },
+    "OutputSpec": {
+      "additionalProperties": false,
+      "description": "An expected output and the single backend that will own it.",
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "artifact",
+            "metric",
+            "plot"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "observed_variable_ids": {
+          "items": {
+            "maxLength": 63,
+            "minLength": 1,
+            "not": {
+              "enum": [
+                "current",
+                "latest"
+              ]
+            },
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "title": "Observed Variable Ids",
+          "type": "array"
+        },
+        "owning_backend": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Owning Backend",
+          "type": "string"
+        },
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "kind",
+        "path",
+        "owning_backend",
+        "observed_variable_ids"
+      ],
+      "title": "OutputSpec",
+      "type": "object"
+    },
+    "ParameterOverride": {
+      "additionalProperties": false,
+      "description": "Values supplied to a parameterized DVC-stage execution.",
+      "properties": {
+        "key": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Key"
+        },
+        "parameter_file": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parameter File"
+        },
+        "parameter_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Parameter Id",
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Values",
+          "type": "array"
+        }
+      },
+      "required": [
+        "parameter_id",
+        "values"
+      ],
+      "title": "ParameterOverride",
+      "type": "object"
+    },
+    "ParameterSpec": {
+      "additionalProperties": false,
+      "description": "A run parameter, its default value, and its allowed domain.",
+      "properties": {
+        "default": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Default"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "domain": {
+          "discriminator": {
+            "mapping": {
+              "choices": "#/$defs/ChoiceSet",
+              "range": "#/$defs/NumericRange"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/NumericRange"
+            },
+            {
+              "$ref": "#/$defs/ChoiceSet"
+            }
+          ],
+          "title": "Domain"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        },
+        "variable_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Variable Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "variable_id",
+        "default",
+        "domain"
+      ],
+      "title": "ParameterSpec",
+      "type": "object"
+    },
+    "PlannedExperiment": {
+      "additionalProperties": false,
+      "description": "An experiment identity and its relationship to other planned work.",
+      "properties": {
+        "depends_on": {
+          "items": {
+            "maxLength": 63,
+            "minLength": 1,
+            "not": {
+              "enum": [
+                "current",
+                "latest"
+              ]
+            },
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "title": "Depends On",
+          "type": "array"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "revision",
+        "description",
+        "depends_on"
+      ],
+      "title": "PlannedExperiment",
+      "type": "object"
+    },
+    "ProjectPaths": {
+      "additionalProperties": false,
+      "description": "Portable, repository-relative boundaries for project file access.",
+      "properties": {
+        "generated_state_root": {
+          "minLength": 1,
+          "title": "Generated State Root",
+          "type": "string"
+        },
+        "readable_roots": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Readable Roots",
+          "type": "array"
+        },
+        "repository_root": {
+          "minLength": 1,
+          "title": "Repository Root",
+          "type": "string"
+        },
+        "results_root": {
+          "minLength": 1,
+          "title": "Results Root",
+          "type": "string"
+        },
+        "writable_roots": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Writable Roots",
+          "type": "array"
+        }
+      },
+      "required": [
+        "repository_root",
+        "readable_roots",
+        "writable_roots",
+        "generated_state_root",
+        "results_root"
+      ],
+      "title": "ProjectPaths",
+      "type": "object"
+    },
+    "ProjectResourcePolicy": {
+      "additionalProperties": false,
+      "description": "Inherited execution defaults bounded by hard project limits.",
+      "properties": {
+        "defaults": {
+          "$ref": "#/$defs/ResourceRequest"
+        },
+        "limits": {
+          "$ref": "#/$defs/ResourceLimits"
+        }
+      },
+      "required": [
+        "defaults",
+        "limits"
+      ],
+      "title": "ProjectResourcePolicy",
+      "type": "object"
+    },
+    "ProjectSpec": {
+      "additionalProperties": false,
+      "description": "An immutable revision of a project's operational boundaries and policy.",
+      "properties": {
+        "adapters": {
+          "items": {
+            "$ref": "#/$defs/AdapterSpec"
+          },
+          "minItems": 1,
+          "title": "Adapters",
+          "type": "array"
+        },
+        "allow_dirty_dvc_execution": {
+          "default": false,
+          "title": "Allow Dirty Dvc Execution",
+          "type": "boolean"
+        },
+        "approvals": {
+          "$ref": "#/$defs/ApprovalPolicy"
+        },
+        "default_executor_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Default Executor Id",
+          "type": "string"
+        },
+        "executors": {
+          "items": {
+            "$ref": "#/$defs/ExecutorPolicy"
+          },
+          "minItems": 1,
+          "title": "Executors",
+          "type": "array"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "owners": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Owners",
+          "type": "array"
+        },
+        "paths": {
+          "$ref": "#/$defs/ProjectPaths"
+        },
+        "project_uid": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Project Uid",
+          "type": "string"
+        },
+        "resources": {
+          "$ref": "#/$defs/ProjectResourcePolicy"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "storage": {
+          "$ref": "#/$defs/StoragePolicy"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "id",
+        "project_uid",
+        "revision",
+        "title",
+        "owners",
+        "paths",
+        "adapters",
+        "executors",
+        "default_executor_id",
+        "storage",
+        "resources",
+        "approvals"
+      ],
+      "title": "ProjectSpec",
+      "type": "object"
+    },
+    "ProjectSpecificationRef": {
+      "additionalProperties": false,
+      "description": "Exact reference to one ProjectSpec revision and canonical content.",
+      "properties": {
+        "canonicalization": {
+          "const": "ar-jcs-v1",
+          "title": "Canonicalization",
+          "type": "string"
+        },
+        "digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "kind": {
+          "const": "project",
+          "title": "Kind",
+          "type": "string"
+        },
+        "project_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Project Id",
+          "type": "string"
+        },
+        "project_uid": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Project Uid",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "project_uid",
+        "project_id",
+        "revision",
+        "schema_version",
+        "canonicalization",
+        "digest"
+      ],
+      "title": "ProjectSpecificationRef",
+      "type": "object"
+    },
+    "ResourceLimits": {
+      "additionalProperties": false,
+      "description": "Hard per-attempt and project-wide resource ceilings.",
+      "properties": {
+        "automatic_retries": {
+          "minimum": 0,
+          "title": "Automatic Retries",
+          "type": "integer"
+        },
+        "concurrent_attempts": {
+          "minimum": 1,
+          "title": "Concurrent Attempts",
+          "type": "integer"
+        },
+        "cpu_cores": {
+          "minimum": 1,
+          "title": "Cpu Cores",
+          "type": "integer"
+        },
+        "gpu_count": {
+          "minimum": 0,
+          "title": "Gpu Count",
+          "type": "integer"
+        },
+        "memory_mb": {
+          "minimum": 1,
+          "title": "Memory Mb",
+          "type": "integer"
+        },
+        "storage_mb": {
+          "minimum": 1,
+          "title": "Storage Mb",
+          "type": "integer"
+        },
+        "wall_time_seconds": {
+          "minimum": 1,
+          "title": "Wall Time Seconds",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "cpu_cores",
+        "gpu_count",
+        "memory_mb",
+        "wall_time_seconds",
+        "storage_mb",
+        "concurrent_attempts",
+        "automatic_retries"
+      ],
+      "title": "ResourceLimits",
+      "type": "object"
+    },
+    "ResourceRequest": {
+      "additionalProperties": false,
+      "description": "Bounded resources requested for each execution attempt.",
+      "properties": {
+        "cpu_cores": {
+          "minimum": 1,
+          "title": "Cpu Cores",
+          "type": "integer"
+        },
+        "gpu_count": {
+          "minimum": 0,
+          "title": "Gpu Count",
+          "type": "integer"
+        },
+        "memory_mb": {
+          "minimum": 1,
+          "title": "Memory Mb",
+          "type": "integer"
+        },
+        "scientifically_relevant": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Scientifically Relevant",
+          "type": "array"
+        },
+        "wall_time_seconds": {
+          "minimum": 1,
+          "title": "Wall Time Seconds",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "cpu_cores",
+        "gpu_count",
+        "memory_mb",
+        "wall_time_seconds",
+        "scientifically_relevant"
+      ],
+      "title": "ResourceRequest",
+      "type": "object"
+    },
+    "RuntimeEnvironmentSetting": {
+      "additionalProperties": false,
+      "description": "An explicitly declared environment setting used during execution.",
+      "properties": {
+        "impact": {
+          "enum": [
+            "correctness",
+            "performance",
+            "operations"
+          ],
+          "title": "Impact",
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "value",
+        "impact"
+      ],
+      "title": "RuntimeEnvironmentSetting",
+      "type": "object"
+    },
+    "ScalarRangeCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "scalar-range",
+          "title": "Kind",
+          "type": "string"
+        },
+        "maximum": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maximum"
+        },
+        "minimum": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Minimum"
+        },
+        "output_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Output Id",
+          "type": "string"
+        },
+        "required_for_acceptance": {
+          "title": "Required For Acceptance",
+          "type": "boolean"
+        },
+        "selector": {
+          "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,62}$",
+          "title": "Selector",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "required_for_acceptance",
+        "kind",
+        "output_id",
+        "selector"
+      ],
+      "title": "ScalarRangeCheck",
+      "type": "object"
+    },
+    "SeedSpec": {
+      "additionalProperties": false,
+      "description": "A named random stream seed.",
+      "properties": {
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "value": {
+          "minimum": 0,
+          "title": "Value",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "value"
+      ],
+      "title": "SeedSpec",
+      "type": "object"
+    },
+    "SpecificationSource": {
+      "additionalProperties": false,
+      "properties": {
+        "git_revision": {
+          "anyOf": [
+            {
+              "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Git Revision"
+        },
+        "logical_path": {
+          "minLength": 1,
+          "title": "Logical Path",
+          "type": "string"
+        },
+        "source_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Source Digest",
+          "type": "string"
+        }
+      },
+      "required": [
+        "logical_path",
+        "source_digest"
+      ],
+      "title": "SpecificationSource",
+      "type": "object"
+    },
+    "StoppingCriteria": {
+      "additionalProperties": false,
+      "description": "Conditions under which further planned evidence collection may stop.",
+      "properties": {
+        "criteria": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Criteria",
+          "type": "array"
+        }
+      },
+      "required": [
+        "criteria"
+      ],
+      "title": "StoppingCriteria",
+      "type": "object"
+    },
+    "StorageBackendSpec": {
+      "additionalProperties": false,
+      "description": "A named artifact location served by one configured adapter.",
+      "properties": {
+        "adapter_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Adapter Id",
+          "type": "string"
+        },
+        "durability": {
+          "enum": [
+            "transient",
+            "durable"
+          ],
+          "title": "Durability",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "uri": {
+          "minLength": 1,
+          "title": "Uri",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "adapter_id",
+        "uri",
+        "durability"
+      ],
+      "title": "StorageBackendSpec",
+      "type": "object"
+    },
+    "StoragePolicy": {
+      "additionalProperties": false,
+      "description": "Configured artifact stores and unambiguous default role ownership.",
+      "properties": {
+        "backends": {
+          "items": {
+            "$ref": "#/$defs/StorageBackendSpec"
+          },
+          "minItems": 1,
+          "title": "Backends",
+          "type": "array"
+        },
+        "generated_records_backend": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Generated Records Backend",
+          "type": "string"
+        },
+        "rules": {
+          "items": {
+            "$ref": "#/$defs/ArtifactStorageRule"
+          },
+          "minItems": 1,
+          "title": "Rules",
+          "type": "array"
+        }
+      },
+      "required": [
+        "generated_records_backend",
+        "backends",
+        "rules"
+      ],
+      "title": "StoragePolicy",
+      "type": "object"
+    },
+    "StudyLink": {
+      "additionalProperties": false,
+      "description": "A stable link to context outside this StudySpec revision.",
+      "properties": {
+        "citation": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Citation"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "relationship": {
+          "enum": [
+            "prior-study",
+            "protocol",
+            "registration",
+            "publication",
+            "other"
+          ],
+          "title": "Relationship",
+          "type": "string"
+        },
+        "target": {
+          "minLength": 1,
+          "title": "Target",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "relationship",
+        "target"
+      ],
+      "title": "StudyLink",
+      "type": "object"
+    },
+    "StudySpec": {
+      "additionalProperties": false,
+      "description": "An immutable revision of a coherent scientific study design.\n\nLifecycle status deliberately does not belong here. Study state is projected\nfrom lifecycle events, while completed evidence keeps referencing this exact\nspecification revision.",
+      "properties": {
+        "assumptions": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Assumptions",
+          "type": "array"
+        },
+        "claims": {
+          "items": {
+            "$ref": "#/$defs/ClaimSpec"
+          },
+          "minItems": 1,
+          "title": "Claims",
+          "type": "array"
+        },
+        "completion": {
+          "$ref": "#/$defs/CompletionCriteria"
+        },
+        "constraints": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Constraints",
+          "type": "array"
+        },
+        "datasets": {
+          "items": {
+            "$ref": "#/$defs/DatasetSpec"
+          },
+          "title": "Datasets",
+          "type": "array"
+        },
+        "evidence_requirements": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRequirement"
+          },
+          "minItems": 1,
+          "title": "Evidence Requirements",
+          "type": "array"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "links": {
+          "items": {
+            "$ref": "#/$defs/StudyLink"
+          },
+          "title": "Links",
+          "type": "array"
+        },
+        "out_of_scope": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Out Of Scope",
+          "type": "array"
+        },
+        "owners": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Owners",
+          "type": "array"
+        },
+        "planned_experiments": {
+          "items": {
+            "$ref": "#/$defs/PlannedExperiment"
+          },
+          "minItems": 1,
+          "title": "Planned Experiments",
+          "type": "array"
+        },
+        "project_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Project Id",
+          "type": "string"
+        },
+        "publication_criteria": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Publication Criteria",
+          "type": "array"
+        },
+        "research_questions": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Research Questions",
+          "type": "array"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "scope": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Scope",
+          "type": "array"
+        },
+        "stopping": {
+          "$ref": "#/$defs/StoppingCriteria"
+        },
+        "synthesis": {
+          "$ref": "#/$defs/SynthesisPlan"
+        },
+        "terminology": {
+          "items": {
+            "$ref": "#/$defs/TermDefinition"
+          },
+          "title": "Terminology",
+          "type": "array"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "id",
+        "revision",
+        "project_id",
+        "title",
+        "owners",
+        "research_questions",
+        "claims",
+        "scope",
+        "out_of_scope",
+        "datasets",
+        "terminology",
+        "assumptions",
+        "constraints",
+        "planned_experiments",
+        "evidence_requirements",
+        "synthesis",
+        "stopping",
+        "completion",
+        "publication_criteria",
+        "links"
+      ],
+      "title": "StudySpec",
+      "type": "object"
+    },
+    "StudySpecV2": {
+      "additionalProperties": false,
+      "properties": {
+        "assumptions": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Assumptions",
+          "type": "array"
+        },
+        "claims": {
+          "items": {
+            "$ref": "#/$defs/ClaimSpec"
+          },
+          "minItems": 1,
+          "title": "Claims",
+          "type": "array"
+        },
+        "completion": {
+          "$ref": "#/$defs/CompletionCriteria"
+        },
+        "constraints": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Constraints",
+          "type": "array"
+        },
+        "datasets": {
+          "items": {
+            "$ref": "#/$defs/DatasetSpecV2"
+          },
+          "title": "Datasets",
+          "type": "array"
+        },
+        "evidence_requirements": {
+          "items": {
+            "$ref": "#/$defs/EvidenceRequirement"
+          },
+          "minItems": 1,
+          "title": "Evidence Requirements",
+          "type": "array"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "links": {
+          "items": {
+            "$ref": "#/$defs/StudyLink"
+          },
+          "title": "Links",
+          "type": "array"
+        },
+        "out_of_scope": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Out Of Scope",
+          "type": "array"
+        },
+        "owners": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Owners",
+          "type": "array"
+        },
+        "planned_experiments": {
+          "items": {
+            "$ref": "#/$defs/PlannedExperiment"
+          },
+          "minItems": 1,
+          "title": "Planned Experiments",
+          "type": "array"
+        },
+        "project_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Project Id",
+          "type": "string"
+        },
+        "publication_criteria": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Publication Criteria",
+          "type": "array"
+        },
+        "research_questions": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Research Questions",
+          "type": "array"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 2,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "scope": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Scope",
+          "type": "array"
+        },
+        "stopping": {
+          "$ref": "#/$defs/StoppingCriteria"
+        },
+        "synthesis": {
+          "$ref": "#/$defs/SynthesisPlan"
+        },
+        "terminology": {
+          "items": {
+            "$ref": "#/$defs/TermDefinition"
+          },
+          "title": "Terminology",
+          "type": "array"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "id",
+        "revision",
+        "project_id",
+        "title",
+        "owners",
+        "research_questions",
+        "claims",
+        "scope",
+        "out_of_scope",
+        "datasets",
+        "terminology",
+        "assumptions",
+        "constraints",
+        "planned_experiments",
+        "evidence_requirements",
+        "synthesis",
+        "stopping",
+        "completion",
+        "publication_criteria",
+        "links"
+      ],
+      "title": "StudySpecV2",
+      "type": "object"
+    },
+    "StudySpecificationRef": {
+      "additionalProperties": false,
+      "description": "Exact reference to one StudySpec revision with full Project ancestry.",
+      "properties": {
+        "canonicalization": {
+          "const": "ar-jcs-v1",
+          "title": "Canonicalization",
+          "type": "string"
+        },
+        "digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "kind": {
+          "const": "study",
+          "title": "Kind",
+          "type": "string"
+        },
+        "project_uid": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Project Uid",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "schema_version": {
+          "enum": [
+            1,
+            2
+          ],
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "study_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Study Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "project_uid",
+        "study_id",
+        "revision",
+        "schema_version",
+        "canonicalization",
+        "digest"
+      ],
+      "title": "StudySpecificationRef",
+      "type": "object"
+    },
+    "SynthesisPlan": {
+      "additionalProperties": false,
+      "description": "The comparison and synthesis methods chosen before results are known.",
+      "properties": {
+        "comparison_methods": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Comparison Methods",
+          "type": "array"
+        },
+        "conflict_handling": {
+          "minLength": 1,
+          "title": "Conflict Handling",
+          "type": "string"
+        },
+        "experiment_ids": {
+          "items": {
+            "maxLength": 63,
+            "minLength": 1,
+            "not": {
+              "enum": [
+                "current",
+                "latest"
+              ]
+            },
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Experiment Ids",
+          "type": "array"
+        },
+        "limitations": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Limitations",
+          "type": "array"
+        },
+        "synthesis_method": {
+          "minLength": 1,
+          "title": "Synthesis Method",
+          "type": "string"
+        }
+      },
+      "required": [
+        "experiment_ids",
+        "comparison_methods",
+        "synthesis_method",
+        "conflict_handling",
+        "limitations"
+      ],
+      "title": "SynthesisPlan",
+      "type": "object"
+    },
+    "TermDefinition": {
+      "additionalProperties": false,
+      "description": "A study-specific term and its agreed meaning.",
+      "properties": {
+        "definition": {
+          "minLength": 1,
+          "title": "Definition",
+          "type": "string"
+        },
+        "term": {
+          "minLength": 1,
+          "title": "Term",
+          "type": "string"
+        }
+      },
+      "required": [
+        "term",
+        "definition"
+      ],
+      "title": "TermDefinition",
+      "type": "object"
+    },
+    "VariableSpec": {
+      "additionalProperties": false,
+      "description": "A scientific variable and its role in the experiment design.",
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "controlled",
+            "independent",
+            "observed"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "role"
+      ],
+      "title": "VariableSpec",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Not a new configuration owner or an independently citable domain record.",
+  "properties": {
+    "reference": {
+      "discriminator": {
+        "mapping": {
+          "experiment": "#/$defs/ExperimentSpecificationRef",
+          "project": "#/$defs/ProjectSpecificationRef",
+          "study": "#/$defs/StudySpecificationRef"
+        },
+        "propertyName": "kind"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ProjectSpecificationRef"
+        },
+        {
+          "$ref": "#/$defs/StudySpecificationRef"
+        },
+        {
+          "$ref": "#/$defs/ExperimentSpecificationRef"
+        }
+      ],
+      "title": "Reference"
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "source": {
+      "$ref": "#/$defs/SpecificationSource"
+    },
+    "value": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ProjectSpec"
+        },
+        {
+          "discriminator": {
+            "mapping": {
+              "1": "#/$defs/StudySpec",
+              "2": "#/$defs/StudySpecV2"
+            },
+            "propertyName": "schema_version"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/StudySpec"
+            },
+            {
+              "$ref": "#/$defs/StudySpecV2"
+            }
+          ]
+        },
+        {
+          "discriminator": {
+            "mapping": {
+              "1": "#/$defs/ExperimentSpec",
+              "2": "#/$defs/ExperimentSpecV2"
+            },
+            "propertyName": "schema_version"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ExperimentSpec"
+            },
+            {
+              "$ref": "#/$defs/ExperimentSpecV2"
+            }
+          ]
+        }
+      ],
+      "title": "Value"
+    }
+  },
+  "required": [
+    "schema_version",
+    "reference",
+    "value",
+    "source"
+  ],
+  "title": "SpecificationSnapshot",
+  "type": "object"
+}

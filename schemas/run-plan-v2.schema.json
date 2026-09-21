@@ -1,0 +1,1357 @@
+{
+  "$defs": {
+    "ArgvExecution": {
+      "additionalProperties": false,
+      "description": "Direct execution as an argument vector, never as a shell command.",
+      "properties": {
+        "argv": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Argv",
+          "type": "array"
+        },
+        "environment": {
+          "items": {
+            "$ref": "#/$defs/RuntimeEnvironmentSetting"
+          },
+          "title": "Environment",
+          "type": "array"
+        },
+        "kind": {
+          "const": "argv",
+          "title": "Kind",
+          "type": "string"
+        },
+        "working_directory": {
+          "minLength": 1,
+          "title": "Working Directory",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "argv",
+        "working_directory",
+        "environment"
+      ],
+      "title": "ArgvExecution",
+      "type": "object"
+    },
+    "CapabilityCheck": {
+      "additionalProperties": false,
+      "description": "A recorded availability check performed while validating a plan.",
+      "properties": {
+        "available": {
+          "title": "Available",
+          "type": "boolean"
+        },
+        "detail": {
+          "minLength": 1,
+          "title": "Detail",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "available",
+        "detail"
+      ],
+      "title": "CapabilityCheck",
+      "type": "object"
+    },
+    "CodeIdentity": {
+      "additionalProperties": false,
+      "description": "The exact source revision and any recorded dirty-tree content.",
+      "properties": {
+        "dirty": {
+          "title": "Dirty",
+          "type": "boolean"
+        },
+        "dirty_tree_digest": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dirty Tree Digest"
+        },
+        "repository": {
+          "minLength": 1,
+          "title": "Repository",
+          "type": "string"
+        },
+        "revision": {
+          "minLength": 1,
+          "title": "Revision",
+          "type": "string"
+        }
+      },
+      "required": [
+        "repository",
+        "revision",
+        "dirty"
+      ],
+      "title": "CodeIdentity",
+      "type": "object"
+    },
+    "DvcInputLocator": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "dvc",
+          "title": "Kind",
+          "type": "string"
+        },
+        "member_path": {
+          "minLength": 1,
+          "title": "Member Path",
+          "type": "string"
+        },
+        "metadata_path": {
+          "minLength": 1,
+          "title": "Metadata Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "metadata_path",
+        "member_path"
+      ],
+      "title": "DvcInputLocator",
+      "type": "object"
+    },
+    "DvcStageExecution": {
+      "additionalProperties": false,
+      "description": "Execution through a named DVC stage without duplicating its command.",
+      "properties": {
+        "environment": {
+          "items": {
+            "$ref": "#/$defs/RuntimeEnvironmentSetting"
+          },
+          "title": "Environment",
+          "type": "array"
+        },
+        "kind": {
+          "const": "dvc-stage",
+          "title": "Kind",
+          "type": "string"
+        },
+        "parameter_overrides": {
+          "items": {
+            "$ref": "#/$defs/ParameterOverride"
+          },
+          "title": "Parameter Overrides",
+          "type": "array"
+        },
+        "target": {
+          "minLength": 1,
+          "title": "Target",
+          "type": "string"
+        },
+        "working_directory": {
+          "minLength": 1,
+          "title": "Working Directory",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "target",
+        "working_directory",
+        "parameter_overrides",
+        "environment"
+      ],
+      "title": "DvcStageExecution",
+      "type": "object"
+    },
+    "EvidenceSelection": {
+      "additionalProperties": false,
+      "description": "Three exact references; their membership must also be verified on read.",
+      "properties": {
+        "attempt": {
+          "$ref": "#/$defs/RecordRef"
+        },
+        "manifest": {
+          "$ref": "#/$defs/RecordRef"
+        },
+        "run": {
+          "$ref": "#/$defs/RecordRef"
+        },
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_version",
+        "run",
+        "manifest",
+        "attempt"
+      ],
+      "title": "EvidenceSelection",
+      "type": "object"
+    },
+    "ExperimentSpecificationRef": {
+      "additionalProperties": false,
+      "description": "Exact reference to one ExperimentSpec revision with full ancestry.",
+      "properties": {
+        "canonicalization": {
+          "const": "ar-jcs-v1",
+          "title": "Canonicalization",
+          "type": "string"
+        },
+        "digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "experiment_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Experiment Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "experiment",
+          "title": "Kind",
+          "type": "string"
+        },
+        "project_uid": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Project Uid",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "schema_version": {
+          "enum": [
+            1,
+            2
+          ],
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "study_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Study Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "project_uid",
+        "study_id",
+        "experiment_id",
+        "revision",
+        "schema_version",
+        "canonicalization",
+        "digest"
+      ],
+      "title": "ExperimentSpecificationRef",
+      "type": "object"
+    },
+    "FileInputLocator": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "file",
+          "title": "Kind",
+          "type": "string"
+        },
+        "path": {
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "path"
+      ],
+      "title": "FileInputLocator",
+      "type": "object"
+    },
+    "IdentityValue": {
+      "additionalProperties": false,
+      "description": "A resolved identity in the namespace declared by ``kind``.",
+      "properties": {
+        "kind": {
+          "minLength": 1,
+          "title": "Kind",
+          "type": "string"
+        },
+        "value": {
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "value"
+      ],
+      "title": "IdentityValue",
+      "type": "object"
+    },
+    "InputContentContract": {
+      "additionalProperties": false,
+      "description": "Authored binding without its enclosing Spec's self-referential digest.",
+      "properties": {
+        "backend_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Backend Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "regular-file",
+          "title": "Kind",
+          "type": "string"
+        },
+        "locator": {
+          "discriminator": {
+            "mapping": {
+              "dvc": "#/$defs/DvcInputLocator",
+              "file": "#/$defs/FileInputLocator"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/FileInputLocator"
+            },
+            {
+              "$ref": "#/$defs/DvcInputLocator"
+            }
+          ],
+          "title": "Locator"
+        },
+        "logical_path": {
+          "minLength": 1,
+          "title": "Logical Path",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "logical_path",
+        "backend_id",
+        "sha256",
+        "size_bytes",
+        "locator"
+      ],
+      "title": "InputContentContract",
+      "type": "object"
+    },
+    "NamedIdentity": {
+      "additionalProperties": false,
+      "description": "A named dependency, toolchain, environment, or hardware identity.",
+      "properties": {
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "identity": {
+          "$ref": "#/$defs/IdentityValue"
+        }
+      },
+      "required": [
+        "id",
+        "identity"
+      ],
+      "title": "NamedIdentity",
+      "type": "object"
+    },
+    "ParameterAssignment": {
+      "additionalProperties": false,
+      "description": "One concrete value selected for an experiment parameter.",
+      "properties": {
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "id",
+        "value"
+      ],
+      "title": "ParameterAssignment",
+      "type": "object"
+    },
+    "ParameterOverride": {
+      "additionalProperties": false,
+      "description": "Values supplied to a parameterized DVC-stage execution.",
+      "properties": {
+        "key": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Key"
+        },
+        "parameter_file": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parameter File"
+        },
+        "parameter_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Parameter Id",
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Values",
+          "type": "array"
+        }
+      },
+      "required": [
+        "parameter_id",
+        "values"
+      ],
+      "title": "ParameterOverride",
+      "type": "object"
+    },
+    "PortableInputBinding": {
+      "additionalProperties": false,
+      "description": "Resolved binding to an exact input or dataset declaration.",
+      "properties": {
+        "content": {
+          "$ref": "#/$defs/InputContentContract"
+        },
+        "member": {
+          "$ref": "#/$defs/SpecificationMemberRef"
+        },
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_version",
+        "member",
+        "content"
+      ],
+      "title": "PortableInputBinding",
+      "type": "object"
+    },
+    "ProjectSpecificationRef": {
+      "additionalProperties": false,
+      "description": "Exact reference to one ProjectSpec revision and canonical content.",
+      "properties": {
+        "canonicalization": {
+          "const": "ar-jcs-v1",
+          "title": "Canonicalization",
+          "type": "string"
+        },
+        "digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "kind": {
+          "const": "project",
+          "title": "Kind",
+          "type": "string"
+        },
+        "project_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Project Id",
+          "type": "string"
+        },
+        "project_uid": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Project Uid",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "project_uid",
+        "project_id",
+        "revision",
+        "schema_version",
+        "canonicalization",
+        "digest"
+      ],
+      "title": "ProjectSpecificationRef",
+      "type": "object"
+    },
+    "RecordRef": {
+      "additionalProperties": false,
+      "description": "Exact reference to one immutable generated record.",
+      "properties": {
+        "canonicalization": {
+          "const": "ar-jcs-v1",
+          "title": "Canonicalization",
+          "type": "string"
+        },
+        "digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "run",
+            "execution-attempt",
+            "artifact-ref",
+            "observation",
+            "validation-result",
+            "comparison",
+            "policy-decision",
+            "study-synthesis",
+            "run-evidence-manifest",
+            "promotion",
+            "archive",
+            "deletion",
+            "hold",
+            "publication",
+            "export-manifest"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "schema_version": {
+          "enum": [
+            1,
+            2
+          ],
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "id",
+        "schema_version",
+        "canonicalization",
+        "digest"
+      ],
+      "title": "RecordRef",
+      "type": "object"
+    },
+    "ResourceRequest": {
+      "additionalProperties": false,
+      "description": "Bounded resources requested for each execution attempt.",
+      "properties": {
+        "cpu_cores": {
+          "minimum": 1,
+          "title": "Cpu Cores",
+          "type": "integer"
+        },
+        "gpu_count": {
+          "minimum": 0,
+          "title": "Gpu Count",
+          "type": "integer"
+        },
+        "memory_mb": {
+          "minimum": 1,
+          "title": "Memory Mb",
+          "type": "integer"
+        },
+        "scientifically_relevant": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Scientifically Relevant",
+          "type": "array"
+        },
+        "wall_time_seconds": {
+          "minimum": 1,
+          "title": "Wall Time Seconds",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "cpu_cores",
+        "gpu_count",
+        "memory_mb",
+        "wall_time_seconds",
+        "scientifically_relevant"
+      ],
+      "title": "ResourceRequest",
+      "type": "object"
+    },
+    "RunInputV2": {
+      "additionalProperties": false,
+      "properties": {
+        "binding": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PortableInputBinding"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "expected_identity": {
+          "minLength": 1,
+          "title": "Expected Identity",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "reference": {
+          "minLength": 1,
+          "title": "Reference",
+          "type": "string"
+        },
+        "resolved_identity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IdentityValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "reference",
+        "expected_identity"
+      ],
+      "title": "RunInputV2",
+      "type": "object"
+    },
+    "RuntimeEnvironmentSetting": {
+      "additionalProperties": false,
+      "description": "An explicitly declared environment setting used during execution.",
+      "properties": {
+        "impact": {
+          "enum": [
+            "correctness",
+            "performance",
+            "operations"
+          ],
+          "title": "Impact",
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "value",
+        "impact"
+      ],
+      "title": "RuntimeEnvironmentSetting",
+      "type": "object"
+    },
+    "SeedAssignment": {
+      "additionalProperties": false,
+      "description": "One resolved random seed used by a run.",
+      "properties": {
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "value": {
+          "minimum": 0,
+          "title": "Value",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "value"
+      ],
+      "title": "SeedAssignment",
+      "type": "object"
+    },
+    "SiteProfileProvenance": {
+      "additionalProperties": false,
+      "description": "Redacted identity of the selected trusted site profile.",
+      "properties": {
+        "canonicalization": {
+          "const": "ar-jcs-v1",
+          "title": "Canonicalization",
+          "type": "string"
+        },
+        "digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "profile_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Profile Id",
+          "type": "string"
+        },
+        "projection": {
+          "const": "site-provenance-v1",
+          "title": "Projection",
+          "type": "string"
+        }
+      },
+      "required": [
+        "profile_id",
+        "projection",
+        "canonicalization",
+        "digest"
+      ],
+      "title": "SiteProfileProvenance",
+      "type": "object"
+    },
+    "SpecificationMemberRef": {
+      "additionalProperties": false,
+      "description": "Exact reference to one named member of an exact owning record.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "adapter",
+            "executor",
+            "storage-backend",
+            "claim",
+            "dataset",
+            "planned-experiment",
+            "evidence-requirement",
+            "study-link",
+            "input",
+            "variable",
+            "parameter",
+            "seed",
+            "output",
+            "validation-check",
+            "dependency-identity",
+            "environment-identity"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "member_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Member Id",
+          "type": "string"
+        },
+        "owner": {
+          "discriminator": {
+            "mapping": {
+              "archive": "#/$defs/RecordRef",
+              "artifact-ref": "#/$defs/RecordRef",
+              "comparison": "#/$defs/RecordRef",
+              "deletion": "#/$defs/RecordRef",
+              "execution-attempt": "#/$defs/RecordRef",
+              "experiment": "#/$defs/ExperimentSpecificationRef",
+              "export-manifest": "#/$defs/RecordRef",
+              "hold": "#/$defs/RecordRef",
+              "observation": "#/$defs/RecordRef",
+              "policy-decision": "#/$defs/RecordRef",
+              "project": "#/$defs/ProjectSpecificationRef",
+              "promotion": "#/$defs/RecordRef",
+              "publication": "#/$defs/RecordRef",
+              "run": "#/$defs/RecordRef",
+              "run-evidence-manifest": "#/$defs/RecordRef",
+              "study": "#/$defs/StudySpecificationRef",
+              "study-synthesis": "#/$defs/RecordRef",
+              "validation-result": "#/$defs/RecordRef"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ProjectSpecificationRef"
+            },
+            {
+              "$ref": "#/$defs/StudySpecificationRef"
+            },
+            {
+              "$ref": "#/$defs/ExperimentSpecificationRef"
+            },
+            {
+              "$ref": "#/$defs/RecordRef"
+            }
+          ],
+          "title": "Owner"
+        }
+      },
+      "required": [
+        "owner",
+        "kind",
+        "member_id"
+      ],
+      "title": "SpecificationMemberRef",
+      "type": "object"
+    },
+    "StudySpecificationRef": {
+      "additionalProperties": false,
+      "description": "Exact reference to one StudySpec revision with full Project ancestry.",
+      "properties": {
+        "canonicalization": {
+          "const": "ar-jcs-v1",
+          "title": "Canonicalization",
+          "type": "string"
+        },
+        "digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "kind": {
+          "const": "study",
+          "title": "Kind",
+          "type": "string"
+        },
+        "project_uid": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Project Uid",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "schema_version": {
+          "enum": [
+            1,
+            2
+          ],
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "study_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Study Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "project_uid",
+        "study_id",
+        "revision",
+        "schema_version",
+        "canonicalization",
+        "digest"
+      ],
+      "title": "StudySpecificationRef",
+      "type": "object"
+    },
+    "ValueOrigin": {
+      "additionalProperties": false,
+      "description": "Exact provenance for one value entering a frozen Run contract.",
+      "properties": {
+        "category": {
+          "enum": [
+            "parameter",
+            "input",
+            "seed",
+            "execution",
+            "resource",
+            "environment"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detail"
+        },
+        "explicit": {
+          "title": "Explicit",
+          "type": "boolean"
+        },
+        "field_path": {
+          "minLength": 1,
+          "title": "Field Path",
+          "type": "string"
+        },
+        "framework_version": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Framework Version"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "request_id": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Request Id"
+        },
+        "request_idempotency_key": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Request Idempotency Key"
+        },
+        "source": {
+          "enum": [
+            "built-in-default",
+            "project-default",
+            "study-default",
+            "experiment",
+            "run-override"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "source_reference": {
+          "anyOf": [
+            {
+              "discriminator": {
+                "mapping": {
+                  "experiment": "#/$defs/ExperimentSpecificationRef",
+                  "project": "#/$defs/ProjectSpecificationRef",
+                  "study": "#/$defs/StudySpecificationRef"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/ProjectSpecificationRef"
+                },
+                {
+                  "$ref": "#/$defs/StudySpecificationRef"
+                },
+                {
+                  "$ref": "#/$defs/ExperimentSpecificationRef"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Reference"
+        }
+      },
+      "required": [
+        "category",
+        "name",
+        "source",
+        "field_path",
+        "explicit"
+      ],
+      "title": "ValueOrigin",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "capabilities": {
+      "items": {
+        "$ref": "#/$defs/CapabilityCheck"
+      },
+      "title": "Capabilities",
+      "type": "array"
+    },
+    "code_identity": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CodeIdentity"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "dependency_identities": {
+      "items": {
+        "$ref": "#/$defs/NamedIdentity"
+      },
+      "title": "Dependency Identities",
+      "type": "array"
+    },
+    "environment_identities": {
+      "items": {
+        "$ref": "#/$defs/NamedIdentity"
+      },
+      "title": "Environment Identities",
+      "type": "array"
+    },
+    "execution": {
+      "anyOf": [
+        {
+          "discriminator": {
+            "mapping": {
+              "argv": "#/$defs/ArgvExecution",
+              "dvc-stage": "#/$defs/DvcStageExecution"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/DvcStageExecution"
+            },
+            {
+              "$ref": "#/$defs/ArgvExecution"
+            }
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Execution"
+    },
+    "experiment_spec": {
+      "$ref": "#/$defs/ExperimentSpecificationRef"
+    },
+    "id": {
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "inputs": {
+      "items": {
+        "$ref": "#/$defs/RunInputV2"
+      },
+      "title": "Inputs",
+      "type": "array"
+    },
+    "parameters": {
+      "items": {
+        "$ref": "#/$defs/ParameterAssignment"
+      },
+      "title": "Parameters",
+      "type": "array"
+    },
+    "project_spec": {
+      "$ref": "#/$defs/ProjectSpecificationRef"
+    },
+    "reproduction_source": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EvidenceSelection"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "resources": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ResourceRequest"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "schema_version": {
+      "const": 2,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "seeds": {
+      "items": {
+        "$ref": "#/$defs/SeedAssignment"
+      },
+      "title": "Seeds",
+      "type": "array"
+    },
+    "site_profile": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SiteProfileProvenance"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "state": {
+      "enum": [
+        "draft",
+        "validated",
+        "frozen"
+      ],
+      "title": "State",
+      "type": "string"
+    },
+    "study_spec": {
+      "$ref": "#/$defs/StudySpecificationRef"
+    },
+    "value_origins": {
+      "items": {
+        "$ref": "#/$defs/ValueOrigin"
+      },
+      "title": "Value Origins",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "state",
+    "project_spec",
+    "study_spec",
+    "experiment_spec",
+    "parameters",
+    "inputs",
+    "seeds",
+    "value_origins",
+    "capabilities",
+    "dependency_identities",
+    "environment_identities",
+    "site_profile",
+    "created_at"
+  ],
+  "title": "RunPlanV2",
+  "type": "object"
+}

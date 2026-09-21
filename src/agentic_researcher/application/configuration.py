@@ -9,6 +9,7 @@ from typing import Generic, Literal, Protocol, TypeVar, runtime_checkable
 
 from pydantic import BaseModel, ValidationError
 
+from agentic_researcher.application.input_bindings import verify_declared_inputs
 from agentic_researcher.domain import (
     ArgvExecution,
     CapabilityCheck,
@@ -40,11 +41,19 @@ from agentic_researcher.domain import (
     validate_experiment_policy,
     validate_study_membership,
 )
+from agentic_researcher.domain.specification_snapshots import SpecificationSnapshot
+from agentic_researcher.domain.versions import (
+    RunInputV2,
+    RunPlanV2,
+    resolved_input_binding,
+)
 from agentic_researcher.ports.errors import (
     FrameworkFailure,
     OperationContext,
     framework_failure,
 )
+from agentic_researcher.ports.inputs import InputVerificationPort
+from agentic_researcher.ports.specifications import SpecificationSnapshotRepository
 
 ModelT = TypeVar("ModelT", bound=BaseModel)
 
@@ -105,6 +114,8 @@ class ConfigurationLoader(Protocol):
     """Read-only boundary implemented by the local filesystem adapter."""
 
     def discover_project(self, selection: str | Path | None) -> ProjectAnchor: ...
+
+    def load_project(self, anchor: ProjectAnchor) -> LoadedDocument[ProjectSpec]: ...
 
     def load_portable(
         self,
@@ -207,23 +218,76 @@ class PreparedRunPlan:
     loader: ConfigurationLoader = field(repr=False)
     identity_resolver: PlanningIdentityResolver = field(repr=False)
     correlation_id: str = field(repr=False)
+    snapshots: SpecificationSnapshotRepository | None = field(default=None, repr=False)
+    input_verifier: InputVerificationPort | None = field(default=None, repr=False)
 
     def freeze(self, *, run_id: str, frozen_at: datetime) -> Run:
         """Revalidate all mutable identities and freeze one immutable Run."""
-        try:
-            self.loader.verify_portable(self.configuration)
-            self.loader.verify_site(self.site_configuration)
-            current_identities = self.identity_resolver.capture(self.context)
-        except ConfigurationIssue as issue:
-            raise _framework_failure(issue, self.correlation_id) from issue
+        self._verify_current_sources()
 
-        if current_identities != self.identities:
-            issue = ConfigurationIssue(
-                "conflict.concurrent-change",
-                "Planning identities changed before the Run could be frozen.",
-                details={"phase": "freeze"},
+        operation = OperationContext(
+            operation="run.freeze",
+            correlation_id=self.correlation_id,
+            idempotency_key=f"freeze:{run_id}",
+            reconciliation_operation="run.freeze",
+        )
+        if self.plan.schema_version == 2 and self.plan.inputs:
+            if self.input_verifier is None:
+                raise framework_failure(
+                    "capability.unsupported",
+                    "Freeze requires a configured input verifier.",
+                    context=operation,
+                    retry="after-change",
+                    effect="none",
+                )
+            verify_declared_inputs(
+                self.context.project,
+                self.context.study,
+                self.context.experiment,
+                self.input_verifier,
+                context=operation,
             )
-            raise _framework_failure(issue, self.correlation_id)
+        if self.snapshots is not None:
+            for document in (
+                self.configuration.project,
+                self.configuration.study,
+                self.configuration.experiment,
+            ):
+                reference = specification_ref(
+                    document.value, project_uid=self.context.project.project_uid
+                )
+                snapshot = SpecificationSnapshot(
+                    schema_version=1,
+                    reference=reference,
+                    value=document.value,
+                    source={
+                        "logical_path": document.location,
+                        "source_digest": document.source_digest,
+                    },
+                )
+                self.snapshots.create(snapshot, context=operation)
+            # Publication can take time. Recheck the selected sources at the
+            # closing boundary, rather than treating snapshot I/O as a lock on
+            # researcher files or input payloads.
+            try:
+                self._verify_current_sources()
+                if self.plan.schema_version == 2 and self.plan.inputs:
+                    verify_declared_inputs(
+                        self.context.project,
+                        self.context.study,
+                        self.context.experiment,
+                        self.input_verifier,
+                        context=operation,
+                    )
+            except FrameworkFailure as failure:
+                raise framework_failure(
+                    failure.code,
+                    str(failure),
+                    context=operation,
+                    retry=failure.error.error.retry,
+                    effect="unknown",
+                    details={"phase": "after-spec-snapshots"},
+                ) from failure
 
         try:
             return self.plan.freeze(
@@ -240,6 +304,21 @@ class PreparedRunPlan:
             )
             raise _framework_failure(issue, self.correlation_id) from error
 
+    def _verify_current_sources(self) -> None:
+        try:
+            self.loader.verify_portable(self.configuration)
+            self.loader.verify_site(self.site_configuration)
+            current_identities = self.identity_resolver.capture(self.context)
+        except ConfigurationIssue as issue:
+            raise _framework_failure(issue, self.correlation_id) from issue
+        if current_identities != self.identities:
+            issue = ConfigurationIssue(
+                "conflict.concurrent-change",
+                "Planning identities changed before the Run could be frozen.",
+                details={"phase": "freeze"},
+            )
+            raise _framework_failure(issue, self.correlation_id)
+
 
 class RunConfigurationService:
     """Load exact declarations and resolve a typed request into a RunPlan."""
@@ -248,9 +327,14 @@ class RunConfigurationService:
         self,
         loader: ConfigurationLoader,
         identity_resolver: PlanningIdentityResolver,
+        *,
+        snapshots: SpecificationSnapshotRepository | None = None,
+        input_verifier: InputVerificationPort | None = None,
     ) -> None:
         self._loader = loader
         self._identity_resolver = identity_resolver
+        self._snapshots = snapshots
+        self._input_verifier = input_verifier
 
     def prepare(
         self,
@@ -322,6 +406,8 @@ class RunConfigurationService:
             loader=self._loader,
             identity_resolver=self._identity_resolver,
             correlation_id=request.id,
+            snapshots=self._snapshots,
+            input_verifier=self._input_verifier,
         )
 
     @staticmethod
@@ -388,18 +474,53 @@ class RunConfigurationService:
         resolved_inputs = {item.input_id: item.identity for item in identities.inputs}
         declared_inputs = {item.id: item for item in experiment.inputs}
         _require_exact("resolved input identities", resolved_inputs, declared_inputs)
+        version = (
+            2 if study.schema_version == 2 or experiment.schema_version == 2 else 1
+        )
+        bindings = {
+            item.id: resolved_input_binding(
+                item.id, study, experiment, study_ref, experiment_ref
+            )
+            for item in experiment.inputs
+        }
+        if version == 2 and experiment.inputs:
+            if self._input_verifier is None:
+                raise ConfigurationIssue(
+                    "capability.unsupported",
+                    "Planning requires a configured content verifier.",
+                )
+            verified = verify_declared_inputs(
+                project,
+                study,
+                experiment,
+                self._input_verifier,
+                context=OperationContext(
+                    operation="run.plan", correlation_id=request.id
+                ),
+            )
+            resolved_inputs = {
+                item.id: IdentityValue(kind="sha256", value=result.identity.digest)
+                for item, result in zip(experiment.inputs, verified, strict=True)
+            }
+        input_type = RunInputV2 if version == 2 else RunInput
         inputs = tuple(
-            RunInput(
+            input_type(
                 id=input_spec.id,
                 reference=input_spec.reference,
                 expected_identity=input_spec.expected_identity,
                 resolved_identity=resolved_inputs[input_spec.id],
+                **({"binding": bindings[input_spec.id]} if version == 2 else {}),
             )
             for input_spec in experiment.inputs
         )
         for input_spec, input_value in zip(experiment.inputs, inputs, strict=True):
             assert input_value.resolved_identity is not None
-            if input_value.resolved_identity.value != input_spec.expected_identity:
+            expected_identity = (
+                bindings[input_spec.id].content.sha256
+                if version == 2
+                else input_spec.expected_identity
+            )
+            if input_value.resolved_identity.value != expected_identity:
                 raise ConfigurationIssue(
                     "integrity.digest-mismatch",
                     f"Resolved identity for input {input_spec.id!r} does not match "
@@ -453,8 +574,9 @@ class RunConfigurationService:
                 project_uid=project.project_uid,
             )
         )
-        return RunPlan(
-            schema_version=1,
+        plan_type = RunPlanV2 if version == 2 else RunPlan
+        return plan_type(
+            schema_version=version,
             id=plan_id,
             state="draft",
             project_spec=project_ref,
@@ -697,31 +819,7 @@ def _validate_executor_capabilities(
     required_kind = (
         "dvc" if isinstance(experiment.execution, DvcStageExecution) else "local"
     )
-    candidates = tuple(
-        executor
-        for executor in project.executors
-        if executor.enabled and executor.kind == required_kind
-    )
-    if not candidates:
-        raise ConfigurationIssue(
-            "policy.denied",
-            f"The Project does not enable a {required_kind} executor.",
-            details={"executor_kind": required_kind},
-        )
-    default = next(
-        (item for item in candidates if item.id == project.default_executor_id),
-        None,
-    )
-    if default is not None:
-        selected = default
-    elif len(candidates) == 1:
-        selected = candidates[0]
-    else:
-        raise ConfigurationIssue(
-            "reference.ambiguous",
-            f"More than one enabled {required_kind} executor could satisfy the Run.",
-            details={"executor_kind": required_kind},
-        )
+    selected = select_executor_policy(project, required_kind)
 
     by_id = {report.id: report for report in reports}
     generic = "dvc" if required_kind == "dvc" else "local-executor"
@@ -733,6 +831,34 @@ def _validate_executor_capabilities(
                 f"Required planning capability {capability!r} is unavailable.",
                 details={"capability": capability, "executor_id": selected.id},
             )
+
+
+def select_executor_policy(project: ProjectSpec, kind: str):
+    """Select the one Project executor used by planning and composition."""
+    candidates = tuple(
+        executor
+        for executor in project.executors
+        if executor.enabled and executor.kind == kind
+    )
+    if not candidates:
+        raise ConfigurationIssue(
+            "policy.denied",
+            f"The Project does not enable a {kind} executor.",
+            details={"executor_kind": kind},
+        )
+    default = next(
+        (item for item in candidates if item.id == project.default_executor_id),
+        None,
+    )
+    if default is not None:
+        return default
+    if len(candidates) == 1:
+        return candidates[0]
+    raise ConfigurationIssue(
+        "reference.ambiguous",
+        f"More than one enabled {kind} executor could satisfy the Run.",
+        details={"executor_kind": kind},
+    )
 
 
 def _site_project(
@@ -895,4 +1021,5 @@ __all__ = [
     "ResolutionTrace",
     "RunConfigurationService",
     "SiteConfiguration",
+    "select_executor_policy",
 ]

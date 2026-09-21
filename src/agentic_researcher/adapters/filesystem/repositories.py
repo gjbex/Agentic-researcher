@@ -22,12 +22,14 @@ from agentic_researcher.domain import (
     ProjectSpec,
     QualifiedSHA256,
     RecordRef,
+    Run,
     SpecificationRef,
     StudySpec,
     canonical_bytes,
     record_ref,
     specification_ref,
 )
+from agentic_researcher.domain.versions import ExperimentSpecV2, RunV2, StudySpecV2
 from agentic_researcher.ports.errors import (
     FrameworkFailure,
     OperationContext,
@@ -139,7 +141,11 @@ class FileRecordRepository(Generic[RecordT]):
         reference = record_ref(record)
         path = self._record_path(reference)
         lock = self._lock_root / f"record-{reference.kind}-{reference.id}.lock"
-        payload = canonical_bytes(record)
+        payload = (
+            record.model_dump_json().encode()
+            if isinstance(record, RunV2)
+            else canonical_bytes(record)
+        )
         published = False
         try:
             with self._lock_files.lock(Path(lock.name), context=context):
@@ -227,7 +233,10 @@ class FileRecordRepository(Generic[RecordT]):
                 details={"errno": error.errno or 0},
             ) from error
         try:
-            record = model_type.model_validate(_strict_json(payload))
+            data = _strict_json(payload)
+            if model_type is Run and reference.schema_version == 2:
+                model_type = RunV2
+            record = model_type.model_validate(data)
             actual = record_ref(record)
         except (ValidationError, ValueError, TypeError) as error:
             raise _corrupt(
@@ -325,6 +334,10 @@ class FileSpecificationRepository:
             )
             model_type = ExperimentSpec
         try:
+            if reference.schema_version == 2:
+                model_type = (
+                    StudySpecV2 if reference.kind == "study" else ExperimentSpecV2
+                )
             value = model_type.model_validate(
                 tomllib.loads(
                     self._files.read_bytes(

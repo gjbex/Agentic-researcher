@@ -31,8 +31,12 @@ The application API/CLI milestone is active. Its first work package supplies
 accepted [command contracts](docs/application-command-contracts.md),
 [ADR 0011](docs/adr/0011-application-cli-and-local-workspaces.md), and a
 [native workspace capability spike](docs/dvc-workspace-spike.md). Production
-composition, new boundary models, and the installed `agentic-researcher` commands
-are later work packages; this contract package does not install a CLI.
+composition is now implemented as a [trusted library bootstrap](docs/production-bootstrap.md).
+WP2 implements [typed boundary models, portable file bindings,
+historical Spec snapshots and reproduction linkage](docs/application-boundary-models.md),
+with explicit v2 contracts and v1 compatibility fixtures. Isolated DVC
+execution and the installed `agentic-researcher` commands remain later work
+packages; no CLI is installed.
 
 ## Design documents
 
@@ -93,6 +97,8 @@ that matrix is not evidence that those hosted jobs have passed.
 - `src/agentic_researcher/ports/` defines capability interfaces.
 - `src/agentic_researcher/adapters/` integrates filesystems, DVC, and execution
   backends.
+- `src/agentic_researcher/bootstrap.py` binds trusted production roots, owners,
+  executables, and application services.
 - `src/agentic_researcher/interfaces/` contains thin CLI and MCP surfaces.
 - `src/agentic_researcher/validation/` evaluates declared evidence checks.
 - `src/agentic_researcher/policy/` enforces approval and resource policy.
@@ -104,9 +110,12 @@ that matrix is not evidence that those hosted jobs have passed.
 
 Generated runtime state belongs under `.research/` and generated root-level
 results under `results/`; both are ignored. In the local tiny study,
-`.research/` owns recoverable journals and attempt work areas while
-`results/records` and `results/artifacts` hold durable immutable records and
-content-addressed files. DVC owns the DVC fixture's tracked input and stage
+the original library acceptance path keeps recoverable journals and attempt
+work areas in `.research/`. Production composition instead keeps authoritative
+operation/lifecycle state under the Project-UID-scoped durable results owner;
+attempt work areas remain in `.research/`. `results/records` and
+`results/artifacts` hold durable immutable records and content-addressed files.
+DVC owns the DVC fixture's tracked input and stage
 outputs; its artifact adapter now registers exact-revision references without
 duplicating those payloads in the filesystem artifact store. Offline tests make
 that ownership boundary executable in disposable Git/DVC repositories.

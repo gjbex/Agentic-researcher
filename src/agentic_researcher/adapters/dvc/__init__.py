@@ -28,6 +28,7 @@ from agentic_researcher.adapters.dvc.commands import (
 )
 from agentic_researcher.adapters.dvc.comparison import DvcEvidenceQueries
 from agentic_researcher.adapters.dvc.executor import DvcProcessExecutor
+from agentic_researcher.adapters.dvc.inputs import DvcInputVerifier
 from agentic_researcher.adapters.dvc.materialization import DvcInputMaterializer
 from agentic_researcher.adapters.dvc.output import (
     DvcJsonArray,
@@ -74,6 +75,7 @@ __all__ = [
     "DvcRetentionRoots",
     "retention_request_digest",
     "DvcInputMaterializer",
+    "DvcInputVerifier",
     "DvcCapabilitySpec",
     "DvcCapabilityReport",
     "DvcBoundaryErrorCode",

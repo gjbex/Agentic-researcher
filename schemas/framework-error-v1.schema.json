@@ -43,7 +43,10 @@
           "type": "integer"
         },
         "schema_version": {
-          "const": 1,
+          "enum": [
+            1,
+            2
+          ],
           "title": "Schema Version",
           "type": "integer"
         },
@@ -428,7 +431,10 @@
           "type": "string"
         },
         "schema_version": {
-          "const": 1,
+          "enum": [
+            1,
+            2
+          ],
           "title": "Schema Version",
           "type": "integer"
         }
@@ -473,7 +479,10 @@
           "type": "integer"
         },
         "schema_version": {
-          "const": 1,
+          "enum": [
+            1,
+            2
+          ],
           "title": "Schema Version",
           "type": "integer"
         },

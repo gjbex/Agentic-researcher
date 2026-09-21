@@ -37,6 +37,7 @@ from agentic_researcher.domain import (
 )
 from agentic_researcher.schema_registry import (
     PUBLIC_M1_SCHEMAS,
+    PUBLIC_M2_SCHEMAS,
     PUBLIC_SCHEMAS,
     PublicSchema,
 )
@@ -179,13 +180,14 @@ def public_values() -> dict[str, object]:
 def test_registry_contains_every_public_root_once_in_filename_order() -> None:
     filenames = tuple(registration.filename for registration in PUBLIC_SCHEMAS)
 
-    assert filenames == tuple(sorted(EXPECTED_PUBLIC_ROOTS))
+    assert filenames == tuple(sorted(filenames))
+    assert set(EXPECTED_PUBLIC_ROOTS) <= set(filenames)
     assert len(filenames) == len(set(filenames))
     assert all(
-        re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*-v1\.schema\.json", filename)
+        re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*-v[12]\.schema\.json", filename)
         for filename in filenames
     )
-    for registration in PUBLIC_SCHEMAS:
+    for registration in PUBLIC_M2_SCHEMAS:
         assert registration.root_type is EXPECTED_PUBLIC_ROOTS[registration.filename]
 
 
@@ -218,14 +220,16 @@ def test_registry_covers_every_public_top_level_domain_contract() -> None:
         )
     }
 
-    assert set(EXPECTED_PUBLIC_ROOTS.values()) == public_models | {
+    assert public_models | {
         RecordRef,
         SpecificationMemberRef,
         SpecificationRef,
-    }
+    } <= {item.root_type for item in PUBLIC_SCHEMAS}
 
 
-@pytest.mark.parametrize("registration", PUBLIC_SCHEMAS, ids=lambda item: item.filename)
+@pytest.mark.parametrize(
+    "registration", PUBLIC_M2_SCHEMAS, ids=lambda item: item.filename
+)
 def test_every_public_root_round_trips_deterministically(
     registration: PublicSchema,
     public_values: dict[str, object],
@@ -238,7 +242,9 @@ def test_every_public_root_round_trips_deterministically(
     assert restored == public_values[registration.filename]
 
 
-@pytest.mark.parametrize("registration", PUBLIC_SCHEMAS, ids=lambda item: item.filename)
+@pytest.mark.parametrize(
+    "registration", PUBLIC_M2_SCHEMAS, ids=lambda item: item.filename
+)
 def test_every_public_root_rejects_unknown_fields(
     registration: PublicSchema,
     public_values: dict[str, object],
@@ -252,7 +258,9 @@ def test_every_public_root_rejects_unknown_fields(
         adapter.validate_python(data)
 
 
-@pytest.mark.parametrize("registration", PUBLIC_SCHEMAS, ids=lambda item: item.filename)
+@pytest.mark.parametrize(
+    "registration", PUBLIC_M2_SCHEMAS, ids=lambda item: item.filename
+)
 def test_every_public_root_rejects_unsupported_schema_versions(
     registration: PublicSchema,
     public_values: dict[str, object],
@@ -263,9 +271,9 @@ def test_every_public_root_rejects_unsupported_schema_versions(
     if registration.root_type is SpecificationMemberRef:
         owner = data["owner"]
         assert isinstance(owner, dict)
-        owner["schema_version"] = 2
+        owner["schema_version"] = 99
     else:
-        data["schema_version"] = 2
+        data["schema_version"] = 99
 
     with pytest.raises(ValidationError):
         adapter.validate_python(data)

@@ -29,6 +29,7 @@ from agentic_researcher.domain import (
     canonical_digest,
     raw_octets_digest,
 )
+from agentic_researcher.domain.versions import ExperimentSpecV2, StudySpecV2
 
 ModelT = TypeVar("ModelT", bound=BaseModel)
 _SLUG_ADAPTER = TypeAdapter(HumanSlug)
@@ -74,13 +75,7 @@ class FilesystemConfigurationLoader:
         study_slug = self._slug(study_id, "study")
         experiment_slug = self._slug(experiment_id, "experiment")
 
-        project = self._load_model(root, Path("project.toml"), ProjectSpec)
-        if project.value.paths.repository_root != ".":
-            raise ConfigurationIssue(
-                "input.path-invalid",
-                "A discovered root-level project.toml must declare repository_root '.'.",
-                details={"path": project.location},
-            )
+        project = self.load_project(anchor)
 
         study_path = Path("research", "studies", study_slug, "study.toml")
         study = self._load_model(root, study_path, StudySpec)
@@ -124,6 +119,18 @@ class FilesystemConfigurationLoader:
             study=study,
             experiment=experiment,
         )
+
+    def load_project(self, anchor: ProjectAnchor) -> LoadedDocument[ProjectSpec]:
+        """Load only the root Project marker for trusted bootstrap."""
+        root = self._root_from_anchor(anchor)
+        project = self._load_model(root, Path("project.toml"), ProjectSpec)
+        if project.value.paths.repository_root != ".":
+            raise ConfigurationIssue(
+                "input.path-invalid",
+                "A discovered root-level project.toml must declare repository_root '.'.",
+                details={"path": project.location},
+            )
+        return project
 
     def load_site(self, selection: str | Path | None) -> SiteConfiguration | None:
         if selection is None:
@@ -241,7 +248,10 @@ class FilesystemConfigurationLoader:
                 details={"path": location},
             ) from error
 
-        self._validate_root_version(parsed, location)
+        versions = (1, 2) if model_type in {StudySpec, ExperimentSpec} else (1,)
+        self._validate_root_version(parsed, location, versions)
+        if parsed["schema_version"] == 2:
+            model_type = StudySpecV2 if model_type is StudySpec else ExperimentSpecV2
         try:
             value = model_type.model_validate(parsed)
         except ValidationError as error:
@@ -377,7 +387,9 @@ class FilesystemConfigurationLoader:
             )
 
     @staticmethod
-    def _validate_root_version(parsed: dict[str, object], location: str) -> None:
+    def _validate_root_version(
+        parsed: dict[str, object], location: str, versions: tuple[int, ...] = (1,)
+    ) -> None:
         if "schema_version" not in parsed:
             raise ConfigurationIssue(
                 "input.invalid",
@@ -391,7 +403,7 @@ class FilesystemConfigurationLoader:
                 "Root schema_version must be an integer.",
                 details={"path": location},
             )
-        if version != 1:
+        if version not in versions:
             raise ConfigurationIssue(
                 "capability.unsupported",
                 f"Unsupported schema_version {version} in {location}.",
