@@ -186,7 +186,8 @@ execution, comparison, path, or evidence subsystems.
 ## Target researcher flow
 
 The accepted command name is `agentic-researcher`; it is not installed or usable
-yet. The [WP1 matrix](../application-command-contracts.md) defines spellings and selectors;
+yet. The
+[WP1 matrix](../application-command-contracts.md) defines spellings and selectors;
 work package 7 will expose them. The following is a capability sequence, not a
 currently executable guide:
 
@@ -815,16 +816,8 @@ Full base check:
 uv run --isolated --locked --no-group dvc-test pytest -q
 ```
 
-Result: **949 passed, 59 expected native-DVC skips in 75.18s**.
-Full native check, including the final workspace/Project-identity assertions:
-
-```bash
-uv run --isolated --locked --group dvc-test pytest -q
-```
-
-Result: **1008 passed, no skips in 2220.47s (37:00)**. This is local reference
-evidence, not hosted compatibility or production workspace/CLI acceptance.
-Static checks passed:
+Result: **949 passed, 59 expected native-DVC skips in 75.18s**. Native full-suite
+results are recorded after validation. Static checks passed:
 
 ```bash
 uv run --isolated --locked --no-group dvc-test ruff check .
