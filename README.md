@@ -25,18 +25,44 @@ graph-valid `RunEvidenceManifest`. The tiny study proves passing, scientific
 failure, process failure, timeout, cancellation, recovery, and idempotent
 redelivery through the library path. The narrow offline DVC adapter also passes
 clean-Git-clone library acceptance, including exact evidence reload, comparison,
-and protected local retention. There is still no public CLI or MCP server.
+and protected local retention. The installed CLI now exposes the read-only
+inspection, validation, and planning slice; there is still no MCP server.
 
-The application API/CLI milestone is active. Its first work package supplies
-accepted [command contracts](docs/application-command-contracts.md),
+The application API/CLI milestone is active. Its first seven work packages
+supply accepted [command contracts](docs/application-command-contracts.md),
 [ADR 0011](docs/adr/0011-application-cli-and-local-workspaces.md), and a
 [native workspace capability spike](docs/dvc-workspace-spike.md). Production
 composition is now implemented as a [trusted library bootstrap](docs/production-bootstrap.md).
 WP2 implements [typed boundary models, portable file bindings,
 historical Spec snapshots and reproduction linkage](docs/application-boundary-models.md),
-with explicit v2 contracts and v1 compatibility fixtures. Isolated DVC
-execution and the installed `agentic-researcher` commands remain later work
-packages; no CLI is installed.
+with explicit v2 contracts and v1 compatibility fixtures. The
+`agentic-researcher` entry point implements the complete command grammar and
+currently wires `project inspect`, Study inspection/validation/planning, and
+Experiment validation/planning. Execution and the remaining command behavior
+are deliberately capability errors until their later work packages land.
+
+## Command-line interface
+
+Install the package, then inspect command discovery from any directory:
+
+```bash
+agentic-researcher --help
+```
+
+Read-only commands accept a Project selection and can emit either concise human
+output or one public JSON document:
+
+```bash
+agentic-researcher --project /path/to/project project inspect
+agentic-researcher --project /path/to/project --json \
+  experiment plan --study my-study --experiment my-experiment --source-traces
+```
+
+Global options precede the noun and verb. Run, comparison, reproduction,
+promotion, and synthesis spellings appear in help so scripts can adopt the
+stable grammar, but return `capability.unavailable` until their implementation
+packages are complete. DVC is not a base dependency and is not required for
+help or backend-independent inspection and validation.
 
 ## Design documents
 
@@ -76,7 +102,8 @@ successor evidence manifests. Scientific sequences remain artifact-owned and
 are evaluated by the shared validator. An exact caller-authorized execution
 manifest can now be protected by a create-once local DVC retention branch and
 an immutable, independently reverified receipt. This is not promotion
-orchestration or remote durability; there is no public CLI or MCP transport.
+orchestration or remote durability; those capabilities are not yet wired to the
+public CLI, and there is no MCP transport.
 
 Run the complete clean-clone workflow without mutating the source fixture:
 

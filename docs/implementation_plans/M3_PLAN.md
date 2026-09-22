@@ -2,7 +2,7 @@
 
 - Status: active
 - Prepared: 2026-09-18
-- Updated: 2026-09-21 (WP4 safe execution-baseline workflow complete)
+- Updated: 2026-09-22 (WP7 installed CLI boundary complete)
 - Roadmap correspondence: [PLAN.md](../../PLAN.md) Milestone 4,
   "application services and CLI"
 - Governing documents: [PLAN.md](../../PLAN.md), [INTENT.md](../../INTENT.md),
@@ -185,11 +185,12 @@ execution, comparison, path, or evidence subsystems.
 
 ## Target researcher flow
 
-The accepted command name is `agentic-researcher`; it is not installed or usable
-yet. The
+The accepted command name is `agentic-researcher`. WP7 installs its complete
+grammar and the read-only slice through Experiment planning. The
 [WP1 matrix](../application-command-contracts.md) defines spellings and selectors;
-work package 7 will expose them. The following is a capability sequence, not a
-currently executable guide:
+later work packages progressively wire the remaining operations. The following
+is the complete target capability sequence, not a claim that every step is
+currently executable:
 
 ```text
 project inspect
@@ -211,7 +212,7 @@ even when inspection succeeds.
 
 ## Dependency-ordered work plan
 
-WP1 through WP4 are complete; work packages 5 through 13 remain planned. For
+WP1 through WP7 are complete; work packages 8 through 13 remain planned. For
 the remaining packages, proposed module names are placement guidance rather
 than existing capabilities; reuse existing modules and ports wherever their
 contracts fit. Do not create empty placeholders to represent future work.
@@ -436,7 +437,7 @@ Exit evidence:
 
 ### Work package 7: add the installed CLI boundary and renderers
 
-- Status: planned
+- Status: complete (2026-09-22)
 - Depends on: work packages 1 through 6
 
 Add the approved console script in package metadata and implement a thin parser
@@ -722,10 +723,10 @@ uv run --isolated --locked --group dvc-test pytest
 ```
 
 Tests must isolate DVC/XDG state and provide writable DVC site-cache locations.
-The CLI build/install acceptance additionally needs a clean temporary environment
-outside the checkout, no implicit editable import, and recorded wheel/source-
-archive installation commands. Add those exact commands once the entry point
-exists; this planning artifact does not claim a distribution was tested.
+The CLI build/install acceptance additionally uses clean temporary environments
+outside the checkout, with no implicit editable import. Each implemented work
+package records its observed wheel/source-archive installation evidence below;
+the final WP13 acceptance repeats it for the completed researcher workflow.
 
 ### Compatibility and evidence recording
 
@@ -742,17 +743,17 @@ skipped in the base profile are not native compatibility evidence.
 ## Milestone acceptance checklist
 
 - [x] Roadmap/ADR command contracts and the supported slices are reconciled.
-- [ ] Production composition uses real identities and public ports, not fixtures.
-- [ ] Portable input bindings and historical exact Specs are available/verified.
-- [ ] Successive parameterized DVC Runs use the proved safe baseline workflow.
-- [ ] Installed help and base/local commands work without DVC.
-- [ ] All roadmap commands dispatch through public application services.
-- [ ] Strict TOML and equivalent CLI overrides satisfy the reconciled frozen-plan
+- [x] Production composition uses real identities and public ports, not fixtures.
+- [x] Portable input bindings and historical exact Specs are available/verified.
+- [x] Successive parameterized DVC Runs use the proved safe baseline workflow.
+- [x] Installed help and base/local commands work without DVC.
+- [x] All roadmap commands dispatch through public application services.
+- [x] Strict TOML and equivalent CLI overrides satisfy the reconciled frozen-plan
   parity contract without falsifying value origins.
-- [ ] Unknown keys and invalid combinations fail before execution effects.
+- [x] Unknown keys and invalid combinations fail before execution effects.
 - [ ] Meaningful mutating commands expose tested preview/resolved-plan behavior.
-- [ ] Same-key cold-process replay preserves the canonical original request.
-- [ ] Status/query results distinguish current projections from exact snapshots.
+- [x] Same-key cold-process replay preserves the canonical original request.
+- [x] Status/query results distinguish current projections from exact snapshots.
 - [ ] Comparison uses verified exact attempts/manifests and payload identities.
 - [ ] Reproduction creates a new linked Run, never mutates the source Run.
 - [ ] Local promotion enforces policy/approval and protects its complete closure.
@@ -999,3 +1000,57 @@ generated-schema freshness after generation, offline lock freshness, and diff
 checks passed. MCP, schedulers, network remotes, hosted compatibility,
 additional scientific workloads, and installed-CLI/distribution acceptance were
 not run; the installed command remains WP7.
+
+## WP7 verification record (2026-09-22)
+
+WP7 installs `agentic-researcher` through package metadata and adds the
+standard-library parser, thin facade dispatcher, human/JSON renderers, and one
+outer exception boundary. The grammar covers all twelve accepted operations.
+Production dispatch is deliberately limited to the read-only WP7 slice through
+Experiment planning; WP8-WP12 operations return a typed
+`capability.unavailable` error rather than reaching an adapter or implying a
+later capability.
+
+The parser preserves omitted fields and Boolean/integer/float/string TOML scalar
+kinds, requires quoted string literals, and rejects duplicates, arrays, tables,
+non-finite values, and invalid option combinations before dispatch. Strict JSON
+reference inputs are confined to the invocation directory. Human results and
+errors use stdout and stderr respectively; JSON success and error paths emit one
+public stdout document. Source-trace rendering preserves the selected origins
+reported by the shared planner.
+
+Focused acceptance:
+
+```bash
+env UV_CACHE_DIR=/tmp/agentic-researcher-m3wp7-uv-cache \
+  uv run --locked pytest \
+  tests/unit/test_m3_cli.py \
+  tests/integration/test_m3_cli_subprocess.py \
+  tests/unit/test_m3_bootstrap.py \
+  tests/unit/test_package_layout.py \
+  tests/unit/test_project_metadata.py -q
+```
+
+Result: **34 passed in 7.34s**. This covers every command grammar, current and
+exact selectors, scalar typing/presence, public-facade dispatch, adapter-import
+boundaries, production planning/source traces, parser and capability errors,
+stream placement, exit classification, and one-document JSON output.
+
+`uv 0.12.10` built both `agentic_researcher-0.1.0-py3-none-any.whl` and
+`agentic_researcher-0.1.0.tar.gz` into a temporary artifact directory. Each was
+installed into a separate fresh virtual environment. From `/tmp`, both installed
+commands returned `agentic-researcher --help` successfully and exposed all four
+command nouns. The wheel environment completed JSON `project inspect`, and the
+source-archive environment completed JSON `experiment validate`, against the
+tiny-study fixture from `/tmp`. Both environments independently reported
+`importlib.util.find_spec("dvc") is None`. The wheel install populated the
+task-specific package cache; the source-archive install then succeeded offline
+from that cache. Neither installation used an editable checkout.
+
+The full locked profile passed with **1253 passed in 788.35s** under CPython
+3.11.16 and DVC 3.67.1. Ruff lint and format, generated-schema freshness, lock
+freshness, and diff checks passed. MCP, schedulers, network remotes, hosted
+Python/DVC compatibility, and additional scientific workloads were not run.
+WP8-WP12 production operations and the complete installed tiny-study workflow
+remain explicitly deferred; WP13 will repeat distribution acceptance across the
+fully wired command set.

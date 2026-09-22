@@ -74,3 +74,12 @@ def test_dvc_reference_profile_is_exact_and_not_a_base_dependency() -> None:
     compatibility = tool["agentic-researcher"]["compatibility"]
     assert compatibility["dvc"] == ">=3.67.1,<3.68"
     assert compatibility["dvc-reference"] == "3.67.1"
+
+
+def test_installed_command_matches_the_accepted_nonconflicting_name() -> None:
+    metadata = _load_pyproject()
+    project = metadata["project"]
+    assert isinstance(project, dict)
+    assert project["scripts"] == {
+        "agentic-researcher": "agentic_researcher.interfaces.cli:main"
+    }

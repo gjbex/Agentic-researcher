@@ -1,0 +1,173 @@
+"""Installed CLI entry point with one consistent exception boundary."""
+
+from __future__ import annotations
+
+import sys
+import uuid
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import AbstractContextManager, contextmanager
+from typing import TextIO
+
+from pydantic import BaseModel
+
+from agentic_researcher.bootstrap import ProductionBootstrap
+from agentic_researcher.domain import FrameworkError
+from agentic_researcher.interfaces.cli.handlers import CommandApplication, dispatch
+from agentic_researcher.interfaces.cli.parser import (
+    CliInvocation,
+    CliUsageError,
+    parse_cli,
+)
+from agentic_researcher.interfaces.cli.rendering import (
+    exit_status,
+    render_human,
+    render_json,
+)
+from agentic_researcher.ports import (
+    FrameworkFailure,
+    OperationContext,
+    framework_failure,
+)
+
+ApplicationFactory = Callable[
+    [CliInvocation, OperationContext], AbstractContextManager[CommandApplication]
+]
+_WP7_PRODUCTION_OPERATIONS = frozenset(
+    {
+        "project.inspect",
+        "study.validate",
+        "study.plan",
+        "study.get",
+        "experiment.validate",
+        "experiment.plan",
+    }
+)
+
+
+def main(
+    arguments: Sequence[str] | None = None,
+    *,
+    application_factory: ApplicationFactory | None = None,
+    stdout: TextIO | None = None,
+    stderr: TextIO | None = None,
+) -> int:
+    """Parse, dispatch, render, and classify exactly one synchronous command."""
+    args = tuple(sys.argv[1:] if arguments is None else arguments)
+    output = stdout or sys.stdout
+    errors = stderr or sys.stderr
+    correlation_id = str(uuid.uuid4())
+    operation = _infer_operation(args)
+    json_output = "--json" in args
+    context = OperationContext(correlation_id=correlation_id, operation=operation)
+    try:
+        invocation = parse_cli(args)
+        context = OperationContext(
+            correlation_id=correlation_id, operation=invocation.operation
+        )
+        factory = application_factory or _production_application
+        with factory(invocation, context) as application:
+            result = dispatch(application, invocation, context=context)
+    except CliUsageError as error:
+        result = _input_error(str(error), context)
+    except FrameworkFailure as error:
+        result = error.error
+    except Exception:
+        result = framework_failure(
+            "internal.unexpected",
+            "An unexpected internal failure prevented command completion.",
+            context=context,
+            retry="unknown",
+            effect="none",
+        ).error
+    _emit(result, json_output=json_output, stdout=output, stderr=errors)
+    return exit_status(result)
+
+
+@contextmanager
+def _production_application(
+    invocation: CliInvocation, context: OperationContext
+) -> Iterator[CommandApplication]:
+    if invocation.operation not in _WP7_PRODUCTION_OPERATIONS:
+        raise framework_failure(
+            "capability.unavailable",
+            f"Operation {invocation.operation!r} is reserved for a later work package.",
+            context=context,
+            retry="after-change",
+            effect="none",
+        )
+    with ProductionBootstrap(
+        project_selection=invocation.project,
+        site_selection=invocation.site_config,
+        context=context,
+    ) as bootstrap:
+        if invocation.operation == "experiment.plan":
+            request = invocation.request
+            selector = request.experiment
+            if selector.kind == "current":
+                study_id = selector.study_id
+                experiment_id = selector.experiment_id
+            else:
+                study_id = selector.reference.study_id
+                experiment_id = selector.reference.experiment_id
+            composition = bootstrap.compose(
+                study_id=study_id,
+                experiment_id=experiment_id,
+                record_dirty=request.record_dirty,
+                context=context,
+            )
+            yield composition.application
+        else:
+            yield bootstrap.application()
+
+
+def _emit(
+    result: BaseModel,
+    *,
+    json_output: bool,
+    stdout: TextIO,
+    stderr: TextIO,
+) -> None:
+    if json_output:
+        stdout.write(render_json(result) + "\n")
+        return
+    destination = stderr if isinstance(result, FrameworkError) else stdout
+    destination.write(render_human(result) + "\n")
+
+
+def _input_error(message: str, context: OperationContext) -> FrameworkError:
+    return framework_failure(
+        "input.invalid",
+        message or "The command invocation is invalid.",
+        context=context,
+        retry="never",
+        effect="none",
+    ).error
+
+
+def _infer_operation(arguments: Sequence[str]) -> str:
+    pairs = {
+        ("project", "inspect"),
+        ("study", "validate"),
+        ("study", "plan"),
+        ("study", "get"),
+        ("study", "synthesize"),
+        ("experiment", "validate"),
+        ("experiment", "plan"),
+        ("run", "submit"),
+        ("run", "status"),
+        ("run", "compare"),
+        ("run", "reproduce"),
+        ("run", "promote"),
+    }
+    for index, value in enumerate(arguments[:-1]):
+        pair = (value, arguments[index + 1])
+        if pair in pairs:
+            return ".".join(pair)
+    return "cli.parse"
+
+
+if __name__ == "__main__":  # pragma: no cover - exercised through subprocesses
+    raise SystemExit(main())
+
+
+__all__ = ["ApplicationFactory", "main"]

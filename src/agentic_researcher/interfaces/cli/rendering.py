@@ -1,0 +1,128 @@
+"""Stable human and JSON rendering plus CLI exit classification."""
+
+from __future__ import annotations
+
+from pydantic import BaseModel
+
+from agentic_researcher.application import (
+    ProjectInspection,
+    RunPlanPreview,
+    RunStatusView,
+    RunSubmissionResult,
+    SpecificationValidationReport,
+    StudyEvidenceView,
+    StudyPlanPreview,
+)
+from agentic_researcher.domain import FrameworkError
+
+_ERROR_EXITS = {
+    "input": 2,
+    "reference": 3,
+    "conflict": 4,
+    "state": 4,
+    "policy": 5,
+    "capability": 6,
+    "integrity": 7,
+    "storage": 8,
+    "execution": 9,
+    "internal": 70,
+}
+
+
+def render_json(value: BaseModel) -> str:
+    """Render exactly one compact public JSON document."""
+    return value.model_dump_json()
+
+
+def render_human(value: BaseModel) -> str:
+    """Render concise summaries while retaining exact identifiers."""
+    if isinstance(value, ProjectInspection):
+        lines = [
+            f"Project {value.project.project_id} revision {value.project.revision}",
+            f"Project UID: {value.project.project_uid}",
+            f"Studies: {len(value.studies)}",
+        ]
+        lines.extend(
+            f"- {item.study_id} (revision {item.revision})" for item in value.studies
+        )
+        lines.extend(_finding_lines(value.readiness))
+        return "\n".join(lines)
+    if isinstance(value, SpecificationValidationReport):
+        lines = ["Valid" if value.valid else "Invalid"]
+        if value.specification is not None:
+            lines.append(f"Specification: {value.specification.digest}")
+        lines.extend(_finding_lines(value.findings))
+        return "\n".join(lines)
+    if isinstance(value, StudyPlanPreview):
+        lines = [
+            f"Study plan: {value.study.study_id}",
+            "Dependency order: " + ", ".join(value.dependency_order),
+            f"Claim requirements: {len(value.claim_requirements)}",
+        ]
+        lines.extend(_finding_lines(value.findings))
+        return "\n".join(lines)
+    if isinstance(value, StudyEvidenceView):
+        lines = [
+            f"Study evidence: {value.study.study_id}",
+            f"Selections: {len(value.evidence)}",
+            f"Runs: {len(value.projected_runs)}",
+        ]
+        lines.extend(_finding_lines(value.missing))
+        return "\n".join(lines)
+    if isinstance(value, RunPlanPreview):
+        lines = [
+            f"Experiment plan: {value.study.study_id}/{value.experiment.experiment_id}",
+            f"Parameters: {len(value.parameters)}",
+            f"Inputs: {len(value.inputs)}",
+            f"Proposed effects: {', '.join(item.kind for item in value.proposed_effects)}",
+        ]
+        if value.source_traces:
+            lines.append("Source traces:")
+            lines.extend(
+                f"- {item.category}.{item.name}: {item.selected_source}"
+                for item in value.source_traces
+            )
+        lines.extend(_finding_lines(value.readiness))
+        return "\n".join(lines)
+    if isinstance(value, RunStatusView):
+        return "\n".join(
+            (
+                f"Run: {value.run.id}",
+                f"State: {value.projected_state.state}",
+                f"Finalized attempts: {len(value.finalized_attempts)}",
+                f"Evidence manifests: {len(value.manifests)}",
+            )
+        )
+    if isinstance(value, RunSubmissionResult):
+        return "\n".join(
+            (
+                f"Run: {value.selection.run.id}",
+                f"Outcome: {value.outcome}",
+                f"State: {value.run_state}",
+                f"Attempt: {value.selection.attempt.id}",
+                f"Manifest: {value.selection.manifest.id}",
+            )
+        )
+    if isinstance(value, FrameworkError):
+        return f"{value.error.code}: {value.error.message}"
+    return value.__class__.__name__
+
+
+def exit_status(value: BaseModel) -> int:
+    if isinstance(value, FrameworkError):
+        return _ERROR_EXITS[value.error.category]
+    if isinstance(value, SpecificationValidationReport) and not value.valid:
+        return 2
+    if isinstance(value, RunSubmissionResult):
+        if value.outcome == "invocation-unsuccessful":
+            return 9
+        if value.outcome == "checks-unsatisfied":
+            return 10
+    return 0
+
+
+def _finding_lines(findings) -> list[str]:
+    return [f"- [{item.status}] {item.code}: {item.message}" for item in findings]
+
+
+__all__ = ["exit_status", "render_human", "render_json"]

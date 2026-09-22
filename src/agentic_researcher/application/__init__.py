@@ -76,6 +76,7 @@ from agentic_researcher.application.evidence_selection import (
     validate_evidence_selection,
     validate_reproduction_source,
 )
+from agentic_researcher.application.facade import ResearchApplication
 from agentic_researcher.application.input_bindings import verify_declared_inputs
 from agentic_researcher.application.paths import (
     ProjectPathAuthorizer,
@@ -131,6 +132,7 @@ __all__ = [
     "ResolvedInputIdentity",
     "ResolutionTrace",
     "ReproductionPreview",
+    "ResearchApplication",
     "PromotionPreview",
     "RunCompareRequest",
     "RunComparisonResult",

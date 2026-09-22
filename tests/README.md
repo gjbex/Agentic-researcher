@@ -29,6 +29,15 @@ change, and pre-execution source drift. `unit/test_m3_discovery.py` covers
 read-only previews, visible approval requirements, declared future effects, and
 equal resolved scientific values with truthful configuration/override origins.
 
+M3 WP7 adds `unit/test_m3_cli.py`, CLI boundary checks in
+`unit/test_package_layout.py` and `unit/test_project_metadata.py`, production
+facade coverage in `unit/test_m3_bootstrap.py`, and independent installed-command
+coverage in `integration/test_m3_cli_subprocess.py`. These tests cover the full
+accepted grammar, confined exact-reference inputs, strict TOML scalar overrides,
+public-facade dispatch, source-trace rendering, stream/exit classification, and
+single-document JSON results and parser errors. Clean wheel and source-archive
+installation without DVC is recorded in the M3 WP7 verification record.
+
 Run the local tiny-study acceptance slice with:
 
 ```bash

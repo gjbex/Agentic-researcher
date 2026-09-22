@@ -1,8 +1,8 @@
 # Production bootstrap and composition
 
 M3 WP3 provides the production composition root, WP4 adds its safe DVC
-execution workflow, and WP6 exposes preview and durable semantic submission in
-`agentic_researcher.bootstrap`. It is a library API; no CLI is installed yet.
+execution workflow, WP6 exposes preview and durable semantic submission, and
+WP7 adds the installed read-only CLI slice in `agentic_researcher.bootstrap`.
 `ProductionBootstrap` discovers and pins one Project, loads one explicitly
 selected Site profile without fallback, validates owner roots, and composes the
 existing application services through public ports.
@@ -157,4 +157,11 @@ with ProductionBootstrap(
     )
 ```
 
-The installed command and its thin handlers remain later M3 work packages.
+`ProductionBootstrap.application()` supplies the backend-independent public
+facade used by the installed command. The CLI currently wires `project inspect`,
+`study validate`, `study plan`, `study get`, `experiment validate`, and
+`experiment plan`; the latter composes the exact selected Experiment before
+dispatch. The parser exposes the stable grammar for all twelve accepted
+operations, while commands assigned to WP8 through WP12 fail with the typed
+`capability.unavailable` boundary error until their production services are
+wired. CLI handlers depend on the facade, not adapters or bootstrap internals.

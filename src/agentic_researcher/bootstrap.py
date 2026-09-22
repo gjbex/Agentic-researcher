@@ -30,6 +30,7 @@ from agentic_researcher.adapters.filesystem import (
     AnchoredPathResolver,
     FileAttemptOrdinalRepository,
     FileDeliveryRepository,
+    FileEvidenceQueryRepository,
     FileFinalizationJournal,
     FileIdempotencyRepository,
     FileInputVerifier,
@@ -49,12 +50,15 @@ from agentic_researcher.application import (
     ArtifactFinalizationService,
     AttemptWorkspaceManager,
     ConfigurationQueryService,
+    EvidenceQueryService,
     ExperimentPlanningService,
+    ResearchApplication,
     RunApplication,
     RunComparisonApplication,
     RunConfigurationService,
     RunRuntime,
     RunSubmissionService,
+    StudyQueryService,
 )
 from agentic_researcher.application.configuration import (
     ConfigurationIssue,
@@ -303,6 +307,7 @@ class ProductionComposition:
     executable_id: str
     runs: RunApplication
     submission: RunSubmissionService
+    application: ResearchApplication
     comparison: RunComparisonApplication | None
     capabilities: tuple[CapabilityLimit, ...]
     owners: tuple[OwnerSummary, ...]
@@ -577,6 +582,12 @@ class ProductionBootstrap:
                 ),
                 record_dirty=record_dirty,
             )
+            application = self._application(
+                configuration=configuration_queries,
+                experiments=planning,
+                submissions=submission,
+                artifact_stores=stores,
+            )
             return ProductionComposition(
                 project=project,
                 study=study,
@@ -586,12 +597,51 @@ class ProductionBootstrap:
                 executable_id=executable.id,
                 runs=run_service,
                 submission=submission,
+                application=application,
                 comparison=comparison,
                 capabilities=capabilities,
                 owners=owners,
             )
         except ConfigurationIssue as issue:
             raise _configuration_failure(issue, operation) from issue
+
+    def application(self) -> ResearchApplication:
+        """Compose backend-independent query commands without an executor."""
+        self._require_open(self._context)
+        return self._application()
+
+    def _application(
+        self,
+        *,
+        configuration: ConfigurationQueryService | None = None,
+        experiments: ExperimentPlanningService | None = None,
+        submissions: RunSubmissionService | None = None,
+        artifact_stores=None,
+    ) -> ResearchApplication:
+        snapshots = FileSpecificationSnapshotRepository(
+            self._records_root(), project_uid=self.project.project_uid
+        )
+        configuration = configuration or ConfigurationQueryService(
+            self._bound_loader,
+            project_selection=self.project_root,
+            exact_specifications=snapshots,
+        )
+        query_repository = FileEvidenceQueryRepository(
+            self._records_root(), self._operations_root()
+        )
+        evidence = EvidenceQueryService(
+            query_repository,
+            query_repository,
+            project_uid=self.project.project_uid,
+            artifact_stores=artifact_stores,
+        )
+        return ResearchApplication(
+            configuration=configuration,
+            studies=StudyQueryService(configuration, evidence),
+            experiments=experiments,
+            submissions=submissions,
+            evidence=evidence,
+        )
 
     def _require_open(self, context: OperationContext) -> AnchoredPathResolver:
         if self._closed or self._resolver is None:
@@ -655,12 +705,7 @@ class ProductionBootstrap:
         self, context: OperationContext
     ) -> tuple[FileRecordRepository, Path]:
         records_root = self._records_root()
-        operations_root = (
-            self.project_root
-            / self.project.paths.results_root
-            / "operations"
-            / self.project.project_uid
-        )
+        operations_root = self._operations_root()
         _require_safe_existing_prefix(
             self.project_root, str(records_root.relative_to(self.project_root)), context
         )
@@ -670,6 +715,14 @@ class ProductionBootstrap:
             context,
         )
         return FileRecordRepository(records_root, operations_root), operations_root
+
+    def _operations_root(self) -> Path:
+        return (
+            self.project_root
+            / self.project.paths.results_root
+            / "operations"
+            / self.project.project_uid
+        )
 
     def _site_project(self):
         profile = (

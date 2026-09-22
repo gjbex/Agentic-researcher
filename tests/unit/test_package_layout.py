@@ -20,6 +20,7 @@ from agentic_researcher import validation as validation_package
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 DOMAIN_ROOT = REPOSITORY_ROOT / "src" / "agentic_researcher" / "domain"
 APPLICATION_ROOT = REPOSITORY_ROOT / "src" / "agentic_researcher" / "application"
+CLI_ROOT = REPOSITORY_ROOT / "src" / "agentic_researcher" / "interfaces" / "cli"
 ALLOWED_DOMAIN_DEPENDENCIES = frozenset({"pydantic", "rfc8785"})
 
 
@@ -120,4 +121,24 @@ def test_application_and_ports_do_not_import_adapters_or_interfaces() -> None:
                         ("agentic_researcher.adapters", "agentic_researcher.interfaces")
                     ):
                         violations.append(f"{path.name}:{node.lineno}: {module}")
+    assert violations == []
+
+
+def test_cli_parser_handlers_and_renderers_do_not_import_adapters() -> None:
+    violations: list[str] = []
+
+    for name in ("parser.py", "handlers.py", "rendering.py"):
+        path = CLI_ROOT / name
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                modules = tuple(alias.name for alias in node.names)
+            elif isinstance(node, ast.ImportFrom) and node.module is not None:
+                modules = (node.module,)
+            else:
+                continue
+            for module in modules:
+                if module.startswith("agentic_researcher.adapters"):
+                    violations.append(f"{name}:{node.lineno}: {module}")
+
     assert violations == []

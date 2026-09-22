@@ -22,6 +22,9 @@ dependencies = [
     "rfc8785>=0.1.4,<0.2",
 ]
 
+[project.scripts]
+agentic-researcher = "agentic_researcher.interfaces.cli:main"
+
 [dependency-groups]
 dev = [
   "pytest>=8,<10",

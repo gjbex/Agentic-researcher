@@ -1,0 +1,413 @@
+"""Standard-library parser for the bounded researcher command surface."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import tomllib
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TypeVar
+
+from pydantic import BaseModel, TypeAdapter, ValidationError
+
+from agentic_researcher.application import (
+    EvidenceExclusion,
+    ExperimentPlanRequest,
+    ExperimentValidateRequest,
+    ProjectInspectRequest,
+    RunCompareRequest,
+    RunPromoteRequest,
+    RunReproduceRequest,
+    RunStatusRequest,
+    RunSubmitIntent,
+    StudyGetRequest,
+    StudyPlanRequest,
+    StudySynthesizeRequest,
+    StudyValidateRequest,
+)
+from agentic_researcher.domain import (
+    EvidenceSelection,
+    ExperimentSpecificationRef,
+    RecordRef,
+    StudySpecificationRef,
+)
+
+RequestT = TypeVar("RequestT", bound=BaseModel)
+
+
+class CliUsageError(ValueError):
+    """A malformed invocation that must become one typed input error."""
+
+
+class _ArgumentParser(argparse.ArgumentParser):
+    def error(self, message: str) -> None:
+        raise CliUsageError(message)
+
+
+@dataclass(frozen=True, slots=True)
+class CliInvocation:
+    operation: str
+    request: BaseModel
+    project: Path | None
+    site_config: Path | None
+    json_output: bool
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = _ArgumentParser(
+        prog="agentic-researcher",
+        description="Inspect, plan, and execute reproducible computational studies.",
+        allow_abbrev=False,
+    )
+    parser.add_argument(
+        "--project", type=Path, help="directory containing project.toml"
+    )
+    parser.add_argument(
+        "--site-config", type=Path, help="explicit trusted Site TOML file"
+    )
+    parser.add_argument(
+        "--json", action="store_true", help="emit one machine-readable JSON document"
+    )
+    nouns = parser.add_subparsers(dest="noun", required=True)
+
+    project = nouns.add_parser("project", help="Project discovery commands")
+    project_verbs = project.add_subparsers(dest="verb", required=True)
+    project_verbs.add_parser("inspect", help="inspect Project membership and readiness")
+
+    study = nouns.add_parser("study", help="Study commands")
+    study_verbs = study.add_subparsers(dest="verb", required=True)
+    study_validate = study_verbs.add_parser("validate", help="validate one Study")
+    _add_study_selector(study_validate)
+    study_plan = study_verbs.add_parser("plan", help="preview a Study evidence plan")
+    _add_study_selector(study_plan)
+    study_plan.add_argument("--source-traces", action="store_true")
+    study_get = study_verbs.add_parser("get", help="retrieve Study evidence inventory")
+    _add_study_selector(study_get)
+    study_get.add_argument("--evidence", action="append", default=[], metavar="FILE")
+    synthesize = study_verbs.add_parser(
+        "synthesize", help="assemble a read-only Study review draft"
+    )
+    synthesize.add_argument("--study-ref", required=True, metavar="FILE")
+    synthesize.add_argument("--evidence", action="append", default=[], metavar="FILE")
+    synthesize.add_argument("--exclude", action="append", default=[], metavar="FILE")
+
+    experiment = nouns.add_parser("experiment", help="Experiment commands")
+    experiment_verbs = experiment.add_subparsers(dest="verb", required=True)
+    experiment_validate = experiment_verbs.add_parser(
+        "validate", help="validate one Experiment"
+    )
+    _add_experiment_selector(experiment_validate)
+    experiment_plan = experiment_verbs.add_parser(
+        "plan", help="resolve a read-only Run plan"
+    )
+    _add_experiment_selector(experiment_plan)
+    _add_scientific_overrides(experiment_plan)
+    experiment_plan.add_argument("--record-dirty", action="store_true")
+    experiment_plan.add_argument("--source-traces", action="store_true")
+
+    run = nouns.add_parser("run", help="Run and evidence commands")
+    run_verbs = run.add_subparsers(dest="verb", required=True)
+    submit = run_verbs.add_parser("submit", help="preview or submit one Run")
+    _add_experiment_selector(submit)
+    _add_scientific_overrides(submit)
+    _add_mutation_options(submit)
+    submit.add_argument("--record-dirty", action="store_true")
+    submit.add_argument("--source-traces", action="store_true")
+
+    status = run_verbs.add_parser("status", help="inspect one Run lifecycle")
+    selected_run = status.add_mutually_exclusive_group(required=True)
+    selected_run.add_argument("--run", metavar="UUID")
+    selected_run.add_argument("--run-ref", metavar="FILE")
+    status.add_argument("--manifest-ref", metavar="FILE")
+    status.add_argument("--attempt-ref", metavar="FILE")
+
+    compare = run_verbs.add_parser("compare", help="compare two exact snapshots")
+    compare.add_argument("--left", required=True, metavar="FILE")
+    compare.add_argument("--right", required=True, metavar="FILE")
+    _add_mutation_options(compare)
+
+    reproduce = run_verbs.add_parser(
+        "reproduce", help="preview or execute an exact linked reproduction"
+    )
+    reproduce.add_argument("--source", required=True, metavar="FILE")
+    reproduce.add_argument("--allow-environment-change", action="store_true")
+    _add_mutation_options(reproduce)
+
+    promote = run_verbs.add_parser(
+        "promote", help="preview or promote an exact evidence closure"
+    )
+    promote.add_argument("--selection", required=True, metavar="FILE")
+    promote.add_argument("--rationale", required=True)
+    promote.add_argument("--intended-use", required=True)
+    promote.add_argument("--approve-plan", metavar="SHA256")
+    _add_mutation_options(promote)
+    return parser
+
+
+def parse_cli(arguments: Sequence[str] | None = None) -> CliInvocation:
+    namespace = build_parser().parse_args(arguments)
+    operation = f"{namespace.noun}.{namespace.verb}"
+    try:
+        request = _request(operation, namespace)
+    except (ValidationError, ValueError, OSError, json.JSONDecodeError) as error:
+        if isinstance(error, CliUsageError):
+            raise
+        raise CliUsageError(str(error)) from error
+    return CliInvocation(
+        operation=operation,
+        request=request,
+        project=namespace.project,
+        site_config=namespace.site_config,
+        json_output=namespace.json,
+    )
+
+
+def _request(operation: str, values: argparse.Namespace) -> BaseModel:
+    if operation == "project.inspect":
+        return ProjectInspectRequest(schema_version=1)
+    if operation == "study.validate":
+        return StudyValidateRequest(schema_version=1, study=_study_selector(values))
+    if operation == "study.plan":
+        return StudyPlanRequest(
+            schema_version=1,
+            study=_study_selector(values),
+            source_traces=values.source_traces,
+        )
+    if operation == "study.get":
+        return StudyGetRequest(
+            schema_version=1,
+            study=_study_selector(values),
+            evidence=tuple(
+                _load_json(path, EvidenceSelection) for path in values.evidence
+            ),
+        )
+    if operation == "study.synthesize":
+        return StudySynthesizeRequest(
+            schema_version=1,
+            study=_load_json(values.study_ref, StudySpecificationRef),
+            evidence=tuple(
+                _load_json(path, EvidenceSelection) for path in values.evidence
+            ),
+            excluded=tuple(
+                _load_json(path, EvidenceExclusion) for path in values.exclude
+            ),
+        )
+    if operation == "experiment.validate":
+        return ExperimentValidateRequest(
+            schema_version=1, experiment=_experiment_selector(values)
+        )
+    if operation == "experiment.plan":
+        return ExperimentPlanRequest(
+            schema_version=1,
+            experiment=_experiment_selector(values),
+            **_scientific_overrides(values),
+            record_dirty=values.record_dirty,
+            source_traces=values.source_traces,
+        )
+    if operation == "run.submit":
+        return RunSubmitIntent(
+            schema_version=1,
+            experiment=_experiment_selector(values),
+            **_scientific_overrides(values),
+            actor=values.actor,
+            idempotency_key=values.idempotency_key,
+            preview=values.preview,
+            record_dirty=values.record_dirty,
+            source_traces=values.source_traces,
+        )
+    if operation == "run.status":
+        selector = (
+            {"kind": "current", "run_id": values.run}
+            if values.run is not None
+            else {"kind": "exact", "reference": _load_json(values.run_ref, RecordRef)}
+        )
+        return RunStatusRequest(
+            schema_version=1,
+            run=selector,
+            manifest=_optional_ref(values.manifest_ref),
+            attempt=_optional_ref(values.attempt_ref),
+        )
+    if operation == "run.compare":
+        return RunCompareRequest(
+            schema_version=1,
+            left=_load_json(values.left, EvidenceSelection),
+            right=_load_json(values.right, EvidenceSelection),
+            **_mutation_fields(values),
+        )
+    if operation == "run.reproduce":
+        return RunReproduceRequest(
+            schema_version=1,
+            source=_load_json(values.source, EvidenceSelection),
+            allow_environment_change=values.allow_environment_change,
+            **_mutation_fields(values),
+        )
+    if operation == "run.promote":
+        return RunPromoteRequest(
+            schema_version=1,
+            selection=_load_json(values.selection, EvidenceSelection),
+            rationale=values.rationale,
+            intended_use=values.intended_use,
+            approve_plan=values.approve_plan,
+            **_mutation_fields(values),
+        )
+    raise CliUsageError(f"unsupported command operation {operation!r}")
+
+
+def _add_study_selector(parser: argparse.ArgumentParser) -> None:
+    selection = parser.add_mutually_exclusive_group(required=True)
+    selection.add_argument("--study", metavar="SLUG")
+    selection.add_argument("--study-ref", metavar="FILE")
+
+
+def _add_experiment_selector(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--study", metavar="SLUG")
+    parser.add_argument("--experiment", metavar="SLUG")
+    parser.add_argument("--experiment-ref", metavar="FILE")
+
+
+def _add_scientific_overrides(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--parameter", action="append", default=[], metavar="ID=VALUE")
+    parser.add_argument("--seed", action="append", default=[], metavar="ID=INTEGER")
+    parser.add_argument("--cpu-cores", type=int)
+    parser.add_argument("--gpu-count", type=int)
+    parser.add_argument("--memory-mb", type=int)
+    parser.add_argument("--wall-time-seconds", type=int)
+
+
+def _add_mutation_options(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--actor", required=True)
+    parser.add_argument("--idempotency-key", required=True)
+    parser.add_argument("--preview", action="store_true")
+
+
+def _study_selector(values: argparse.Namespace) -> dict[str, object]:
+    if values.study is not None:
+        return {"kind": "current", "study_id": values.study}
+    return {
+        "kind": "exact",
+        "reference": _load_json(values.study_ref, StudySpecificationRef),
+    }
+
+
+def _experiment_selector(values: argparse.Namespace) -> dict[str, object]:
+    if values.experiment_ref is not None:
+        if values.experiment is not None:
+            raise CliUsageError(
+                "--experiment and --experiment-ref are mutually exclusive"
+            )
+        reference = _load_json(values.experiment_ref, ExperimentSpecificationRef)
+        if values.study is not None and values.study != reference.study_id:
+            raise CliUsageError("--study does not match --experiment-ref ancestry")
+        return {"kind": "exact", "reference": reference}
+    if values.study is None or values.experiment is None:
+        raise CliUsageError(
+            "current Experiment selection requires both --study and --experiment"
+        )
+    return {
+        "kind": "current",
+        "study_id": values.study,
+        "experiment_id": values.experiment,
+    }
+
+
+def _scientific_overrides(values: argparse.Namespace) -> dict[str, object]:
+    parameters = _named_scalars(values.parameter, seed=False)
+    seeds = _named_scalars(values.seed, seed=True)
+    resource_names = (
+        "cpu_cores",
+        "gpu_count",
+        "memory_mb",
+        "wall_time_seconds",
+    )
+    supplied_resources = {
+        name: getattr(values, name)
+        for name in resource_names
+        if getattr(values, name) is not None
+    }
+    result: dict[str, object] = {"parameters": parameters, "seeds": seeds}
+    if supplied_resources:
+        result["resources"] = supplied_resources
+    return result
+
+
+def _named_scalars(
+    values: Sequence[str], *, seed: bool
+) -> tuple[dict[str, object], ...]:
+    result: list[dict[str, object]] = []
+    seen: set[str] = set()
+    for assignment in values:
+        name, separator, literal = assignment.partition("=")
+        if not separator or not name or not literal:
+            raise CliUsageError("scientific overrides require ID=TOML-scalar")
+        if name in seen:
+            raise CliUsageError(f"duplicate scientific override {name!r}")
+        seen.add(name)
+        value = _toml_scalar(literal)
+        if seed and type(value) is not int:
+            raise CliUsageError(f"seed {name!r} requires a TOML integer")
+        result.append({"id": name, "value": value})
+    return tuple(result)
+
+
+def _toml_scalar(literal: str) -> bool | int | float | str:
+    try:
+        document = tomllib.loads(f"value = {literal}\n")
+    except tomllib.TOMLDecodeError as error:
+        raise CliUsageError(f"invalid TOML scalar {literal!r}: {error}") from error
+    value = document["value"]
+    if type(value) not in {bool, int, float, str}:
+        raise CliUsageError(
+            "override values must be TOML Boolean, integer, float, or string scalars"
+        )
+    if isinstance(value, float) and not math.isfinite(value):
+        raise CliUsageError("override floats must be finite")
+    return value
+
+
+def _mutation_fields(values: argparse.Namespace) -> dict[str, object]:
+    return {
+        "actor": values.actor,
+        "idempotency_key": values.idempotency_key,
+        "preview": values.preview,
+    }
+
+
+def _optional_ref(path: str | None) -> RecordRef | None:
+    return None if path is None else _load_json(path, RecordRef)
+
+
+def _load_json(path_text: str, model_type: type[RequestT]) -> RequestT:
+    path = Path(path_text)
+    if path.is_absolute() or ".." in path.parts:
+        raise CliUsageError("reference inputs must be confined relative paths")
+    root = Path.cwd().resolve(strict=True)
+    path = (root / path).resolve(strict=True)
+    if not path.is_relative_to(root) or not path.is_file():
+        raise CliUsageError(
+            "reference input is outside the invocation directory or not a file"
+        )
+    value = json.loads(
+        path.read_text(encoding="utf-8"),
+        object_pairs_hook=_unique_object,
+        parse_constant=lambda value: _raise_json_constant(value),
+    )
+    return TypeAdapter(model_type).validate_python(value)
+
+
+def _unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    value: dict[str, object] = {}
+    for name, member in pairs:
+        if name in value:
+            raise CliUsageError(f"duplicate JSON member {name!r}")
+        value[name] = member
+    return value
+
+
+def _raise_json_constant(value: str) -> object:
+    raise CliUsageError(f"non-finite JSON value {value!r} is unsupported")
+
+
+__all__ = ["CliInvocation", "CliUsageError", "build_parser", "parse_cli"]

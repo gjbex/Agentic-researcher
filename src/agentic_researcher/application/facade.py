@@ -1,0 +1,157 @@
+"""Public command-oriented facade over application services."""
+
+from __future__ import annotations
+
+from typing import Protocol
+
+from pydantic import BaseModel
+
+from agentic_researcher.application.contracts import (
+    ExperimentPlanRequest,
+    ExperimentValidateRequest,
+    ProjectInspectRequest,
+    RunCompareRequest,
+    RunPromoteRequest,
+    RunReproduceRequest,
+    RunStatusRequest,
+    RunSubmitIntent,
+    StudyGetRequest,
+    StudyPlanRequest,
+    StudySynthesizeRequest,
+    StudyValidateRequest,
+)
+from agentic_researcher.ports.errors import OperationContext, framework_failure
+
+
+class ConfigurationCommands(Protocol):
+    def inspect(self, request, *, context: OperationContext): ...
+
+    def validate_study(self, request, *, context: OperationContext): ...
+
+    def plan_study(self, request, *, context: OperationContext): ...
+
+    def validate_experiment(self, request, *, context: OperationContext): ...
+
+
+class StudyCommands(Protocol):
+    def get(self, request, *, context: OperationContext): ...
+
+
+class ExperimentCommands(Protocol):
+    def plan(self, request, *, context: OperationContext): ...
+
+
+class SubmissionCommands(Protocol):
+    def preview(self, request, *, context: OperationContext): ...
+
+    def submit(self, request, *, context: OperationContext): ...
+
+
+class EvidenceCommands(Protocol):
+    def run_status(self, request, *, context: OperationContext): ...
+
+
+class ResearchApplication:
+    """Delegate stable operation methods without exposing adapters to interfaces."""
+
+    def __init__(
+        self,
+        *,
+        configuration: ConfigurationCommands,
+        studies: StudyCommands | None = None,
+        experiments: ExperimentCommands | None = None,
+        submissions: SubmissionCommands | None = None,
+        evidence: EvidenceCommands | None = None,
+    ) -> None:
+        self._configuration = configuration
+        self._studies = studies
+        self._experiments = experiments
+        self._submissions = submissions
+        self._evidence = evidence
+
+    def project_inspect(
+        self, request: ProjectInspectRequest, *, context: OperationContext
+    ) -> BaseModel:
+        return self._configuration.inspect(request, context=context)
+
+    def study_validate(
+        self, request: StudyValidateRequest, *, context: OperationContext
+    ) -> BaseModel:
+        return self._configuration.validate_study(request, context=context)
+
+    def study_plan(
+        self, request: StudyPlanRequest, *, context: OperationContext
+    ) -> BaseModel:
+        return self._configuration.plan_study(request, context=context)
+
+    def study_get(
+        self, request: StudyGetRequest, *, context: OperationContext
+    ) -> BaseModel:
+        if self._studies is None:
+            _unavailable(context)
+        return self._studies.get(request, context=context)
+
+    def experiment_validate(
+        self, request: ExperimentValidateRequest, *, context: OperationContext
+    ) -> BaseModel:
+        return self._configuration.validate_experiment(request, context=context)
+
+    def experiment_plan(
+        self, request: ExperimentPlanRequest, *, context: OperationContext
+    ) -> BaseModel:
+        if self._experiments is None:
+            _unavailable(context)
+        return self._experiments.plan(request, context=context)
+
+    def run_submit(
+        self, request: RunSubmitIntent, *, context: OperationContext
+    ) -> BaseModel:
+        if self._submissions is None:
+            _unavailable(context)
+        if request.preview:
+            return self._submissions.preview(request, context=context)
+        return self._submissions.submit(request, context=context)
+
+    def run_status(
+        self, request: RunStatusRequest, *, context: OperationContext
+    ) -> BaseModel:
+        if self._evidence is None:
+            _unavailable(context)
+        return self._evidence.run_status(request, context=context)
+
+    def run_compare(
+        self, request: RunCompareRequest, *, context: OperationContext
+    ) -> BaseModel:
+        del request
+        _unavailable(context)
+
+    def run_reproduce(
+        self, request: RunReproduceRequest, *, context: OperationContext
+    ) -> BaseModel:
+        del request
+        _unavailable(context)
+
+    def run_promote(
+        self, request: RunPromoteRequest, *, context: OperationContext
+    ) -> BaseModel:
+        del request
+        _unavailable(context)
+
+    def study_synthesize(
+        self, request: StudySynthesizeRequest, *, context: OperationContext
+    ) -> BaseModel:
+        del request
+        _unavailable(context)
+
+
+def _unavailable(context: OperationContext) -> None:
+    raise framework_failure(
+        "capability.unavailable",
+        f"Operation {context.operation!r} is not wired in this application composition.",
+        context=context,
+        retry="after-change",
+        effect="none",
+    )
+
+
+__all__ = ["ResearchApplication"]

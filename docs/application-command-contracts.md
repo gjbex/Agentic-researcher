@@ -1,12 +1,14 @@
 # Application API and CLI command contracts
 
 - Contract status: accepted by [ADR 0011](adr/0011-application-cli-and-local-workspaces.md)
-- Implementation status: WP4 isolated DVC execution implemented; no command or facade is installed
-- Date: 2026-09-18
+- Implementation status: WP7 installed facade, parser, handlers, and renderers;
+  production behavior through Experiment planning is wired, with WP8-WP12
+  operations failing explicitly as unavailable
+- Date: 2026-09-22
 
 This matrix covers every operation in [roadmap milestone 4](../PLAN.md).
 Request/result names below are implemented in M3 WP2's
-[boundary models](application-boundary-models.md). The future facade is `ResearchApplication` in
+[boundary models](application-boundary-models.md). The facade is `ResearchApplication` in
 `application/`; methods use the operation names below with dots replaced by
 underscores. Composition supplies services/ports; CLI handlers supply no backend
 policy or scientific resolution. Existing `RunConfigurationService`,
@@ -164,7 +166,8 @@ to roadmap milestone 6. Promotion is only the local execution-only closure slice
 WP2 implements typed boundaries/bindings/history/linkage with explicit schema
 migrations; WP3 assembles trusted production bindings; WP4 implements and tests
 the isolated baseline and exact transfer/recovery proved in the spike. WP5/WP6
-implement queries and delivery/preview; WP7 installs handlers. WP8 through WP12
-implement execution, comparison, reproduction, promotion and draft review.
+implement queries and delivery/preview. WP7 installs the full grammar and
+dispatch facade and wires the read-only production slice. WP8 through WP12 wire
+execution/status, comparison, reproduction, promotion, and draft review.
 WP13 proves installed process/distribution acceptance. This document alone is
 not evidence that any of those later packages is complete.

@@ -12,7 +12,11 @@ from pathlib import Path
 import pytest
 
 from agentic_researcher.adapters.filesystem import FilesystemConfigurationLoader
-from agentic_researcher.application import RunSubmissionResult, RunSubmitIntent
+from agentic_researcher.application import (
+    RunPlanPreview,
+    RunSubmissionResult,
+    RunSubmitIntent,
+)
 from agentic_researcher.bootstrap import ProductionBootstrap
 from agentic_researcher.domain import RunRequest, raw_octets_digest, specification_ref
 from agentic_researcher.ports import FrameworkFailure, OperationContext
@@ -146,6 +150,64 @@ def test_production_composition_executes_without_test_helpers(
     durable = project_root / "results" / "records" / composition.project.project_uid
     assert (durable / "run" / f"{result.run.id}.json").is_file()
     assert len(list((durable / "specifications").rglob("*.json"))) == 3
+
+
+def test_installed_cli_experiment_plan_uses_production_facade(
+    project_root: Path, tmp_path: Path
+) -> None:
+    site = _site(tmp_path)
+    command = Path(sys.executable).with_name("agentic-researcher")
+    common = (
+        str(command),
+        "--project",
+        str(project_root),
+        "--site-config",
+        str(site),
+    )
+    json_result = subprocess.run(
+        (
+            *common,
+            "--json",
+            "experiment",
+            "plan",
+            "--study",
+            STUDY_ID,
+            "--experiment",
+            LOCAL_EXPERIMENT,
+            "--source-traces",
+        ),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    human_result = subprocess.run(
+        (
+            *common,
+            "experiment",
+            "plan",
+            "--study",
+            STUDY_ID,
+            "--experiment",
+            LOCAL_EXPERIMENT,
+            "--source-traces",
+        ),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+
+    plan = RunPlanPreview.model_validate_json(json_result.stdout)
+    assert json_result.returncode == 0
+    assert json_result.stderr == ""
+    assert plan.experiment.experiment_id == LOCAL_EXPERIMENT
+    assert plan.source_traces
+    assert human_result.returncode == 0
+    assert "Source traces:" in human_result.stdout
+    assert human_result.stderr == ""
+    assert not (project_root / ".research").exists()
+    assert not (project_root / "results").exists()
 
 
 def test_submission_replays_original_request_after_scratch_and_source_loss(
