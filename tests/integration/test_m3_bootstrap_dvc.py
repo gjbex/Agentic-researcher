@@ -1,10 +1,16 @@
 """Native-DVC acceptance for WP4's isolated production composition path."""
 
+import subprocess
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
 from agentic_researcher.adapters.filesystem import FilesystemConfigurationLoader
-from agentic_researcher.application import ComparisonSelection
+from agentic_researcher.application import (
+    ComparisonSelection,
+    RunStatusView,
+    RunSubmissionResult,
+)
 from agentic_researcher.bootstrap import ProductionBootstrap
 from agentic_researcher.domain import (
     RunParameterSelection,
@@ -155,6 +161,60 @@ def test_production_dvc_runs_use_isolated_workspaces_and_durable_owners(
             project_selection=fixture.root,
             site_selection=site,
         )
+        command = Path(sys.executable).with_name("agentic-researcher")
+        cli = subprocess.run(
+            (
+                str(command),
+                "--project",
+                str(fixture.root),
+                "--site-config",
+                str(site),
+                "--json",
+                "run",
+                "submit",
+                "--study",
+                "finite-difference-convergence",
+                "--experiment",
+                "mesh-convergence",
+                "--parameter",
+                "step-size=0.025",
+                "--actor",
+                "researcher:test",
+                "--idempotency-key",
+                "wp8-dvc-cli",
+            ),
+            cwd=tmp_path,
+            check=False,
+            text=True,
+            capture_output=True,
+        )
+        assert cli.returncode == 0, cli.stdout
+        cli_submission = RunSubmissionResult.model_validate_json(cli.stdout)
+        cli_status_process = subprocess.run(
+            (
+                str(command),
+                "--project",
+                str(fixture.root),
+                "--site-config",
+                str(site),
+                "--json",
+                "run",
+                "status",
+                "--run",
+                cli_submission.selection.run.id,
+            ),
+            cwd=tmp_path,
+            check=False,
+            text=True,
+            capture_output=True,
+        )
+        cli_status = RunStatusView.model_validate_json(cli_status_process.stdout)
+        assert cli.stderr == ""
+        assert cli_submission.outcome == "satisfied"
+        assert cli_status_process.returncode == 0
+        assert cli_status_process.stderr == ""
+        assert cli_status.projected_state.state == "verified"
+        assert cli_submission.selection.attempt in cli_status.finalized_attempts
         source_readme = fixture.root / "README.md"
         edited_readme = source_readme.read_bytes() + b"\nConcurrent researcher note.\n"
         allocator = composition.runs._runtime.executor.allocator

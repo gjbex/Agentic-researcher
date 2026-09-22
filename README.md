@@ -37,9 +37,10 @@ WP2 implements [typed boundary models, portable file bindings,
 historical Spec snapshots and reproduction linkage](docs/application-boundary-models.md),
 with explicit v2 contracts and v1 compatibility fixtures. The
 `agentic-researcher` entry point implements the complete command grammar and
-currently wires `project inspect`, Study inspection/validation/planning, and
-Experiment validation/planning. Execution and the remaining command behavior
-are deliberately capability errors until their later work packages land.
+currently wires `project inspect`, Study inspection/validation/planning,
+Experiment validation/planning, synchronous Run submission, and Run status.
+Comparison, reproduction, promotion, and synthesis remain explicit capability
+errors until their later work packages land.
 
 ## Command-line interface
 
@@ -56,13 +57,20 @@ output or one public JSON document:
 agentic-researcher --project /path/to/project project inspect
 agentic-researcher --project /path/to/project --json \
   experiment plan --study my-study --experiment my-experiment --source-traces
+agentic-researcher --project /path/to/project --site-config /path/to/site.toml \
+  run submit --study my-study --experiment my-experiment \
+  --actor researcher:me --idempotency-key experiment-001
+agentic-researcher --project /path/to/project run status --run <run-uuid>
 ```
 
-Global options precede the noun and verb. Run, comparison, reproduction,
-promotion, and synthesis spellings appear in help so scripts can adopt the
-stable grammar, but return `capability.unavailable` until their implementation
-packages are complete. DVC is not a base dependency and is not required for
-help or backend-independent inspection and validation.
+Global options precede the noun and verb. Comparison, reproduction, promotion,
+and synthesis spellings appear in help so scripts can adopt the stable grammar.
+Submission is synchronous: it returns only after execution,
+finalization, and verification, and requires a caller-owned idempotency key.
+Comparison, reproduction, promotion, and synthesis return
+`capability.unavailable` until their implementation packages are complete. DVC
+is not a base dependency and is not required for help or backend-independent
+inspection, validation, and status queries.
 
 ## Design documents
 
@@ -102,8 +110,8 @@ successor evidence manifests. Scientific sequences remain artifact-owned and
 are evaluated by the shared validator. An exact caller-authorized execution
 manifest can now be protected by a create-once local DVC retention branch and
 an immutable, independently reverified receipt. This is not promotion
-orchestration or remote durability; those capabilities are not yet wired to the
-public CLI, and there is no MCP transport.
+orchestration or remote durability; the primitive is not yet wired as the public
+promotion command, and there is no MCP transport.
 
 Run the complete clean-clone workflow without mutating the source fixture:
 

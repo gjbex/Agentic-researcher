@@ -2,7 +2,7 @@
 
 - Status: active
 - Prepared: 2026-09-18
-- Updated: 2026-09-22 (WP7 installed CLI boundary complete)
+- Updated: 2026-09-22 (WP8 synchronous submission and status complete)
 - Roadmap correspondence: [PLAN.md](../../PLAN.md) Milestone 4,
   "application services and CLI"
 - Governing documents: [PLAN.md](../../PLAN.md), [INTENT.md](../../INTENT.md),
@@ -185,8 +185,8 @@ execution, comparison, path, or evidence subsystems.
 
 ## Target researcher flow
 
-The accepted command name is `agentic-researcher`. WP7 installs its complete
-grammar and the read-only slice through Experiment planning. The
+The accepted command name is `agentic-researcher`. WP8 installs its complete
+grammar and wires the slice through synchronous submission and status. The
 [WP1 matrix](../application-command-contracts.md) defines spellings and selectors;
 later work packages progressively wire the remaining operations. The following
 is the complete target capability sequence, not a claim that every step is
@@ -212,7 +212,7 @@ even when inspection succeeds.
 
 ## Dependency-ordered work plan
 
-WP1 through WP7 are complete; work packages 8 through 13 remain planned. For
+WP1 through WP8 are complete; work packages 9 through 13 remain planned. For
 the remaining packages, proposed module names are placement guidance rather
 than existing capabilities; reuse existing modules and ports wherever their
 contracts fit. Do not create empty placeholders to represent future work.
@@ -465,7 +465,7 @@ Exit evidence:
 
 ### Work package 8: wire synchronous submission, status, and recovery
 
-- Status: planned
+- Status: complete (2026-09-22)
 - Depends on: work packages 3 through 7
 
 Wire `run submit` and `run status` to production services using the prepared
@@ -1054,3 +1054,59 @@ Python/DVC compatibility, and additional scientific workloads were not run.
 WP8-WP12 production operations and the complete installed tiny-study workflow
 remain explicitly deferred; WP13 will repeat distribution acceptance across the
 fully wired command set.
+
+## WP8 verification record (2026-09-22)
+
+WP8 wires installed `run submit` and `run status` commands through the public
+application facade. Submission composes the selected local or DVC runtime,
+waits for finalization and verification, and returns exact Run, attempt, and
+manifest references. Status stays observational. A first foreground SIGINT is
+translated into the executor's cancellation port so the attempt is finalized;
+a second SIGINT retains immediate host-interruption behavior. Same-key
+cold-process redelivery reuses the durable request and result without creating a
+second attempt.
+
+The installed-process acceptance covers preview with no effects, success,
+scientifically unsatisfied validation, process failure, timeout, cancellation,
+current and exact status selection, cold replay, and required-but-unavailable
+sandbox admission. Existing orchestration tests retain the injected interrupted
+finalization and running-attempt recovery evidence, including no second child.
+The DVC integration test submits and queries status through the installed
+command and the isolated production workspace. During wiring, v2 Experiment
+selection exposed and fixed two application-boundary defects: `RunRequest`
+keeps its own v1 schema contract, and a scientifically unsatisfied but fully
+verified Run preserves its `verified` lifecycle state while returning exit 10.
+
+Focused local acceptance:
+
+```bash
+env UV_CACHE_DIR=/tmp/agentic-researcher-m3wp8-uv-cache \
+  DVC_SITE_CACHE_DIR=/tmp/agentic-researcher-m3wp8-dvc-site \
+  uv run --locked pytest \
+  tests/unit/test_m3_cli.py \
+  tests/unit/test_m3_bootstrap.py \
+  tests/unit/test_m3_delivery.py \
+  tests/unit/test_m3_discovery.py \
+  tests/unit/test_run_orchestration.py \
+  tests/unit/test_local_executor.py \
+  tests/integration/test_m3_cli_subprocess.py -q
+```
+
+Result: **71 passed in 47.34s**. After the final production-operation naming and
+typing cleanup, the directly affected CLI/bootstrap/package-boundary subset
+passed with **36 passed in 19.36s**.
+
+Native-DVC installed-command acceptance:
+
+```bash
+env UV_CACHE_DIR=/tmp/agentic-researcher-m3wp8-uv-cache \
+  DVC_SITE_CACHE_DIR=/tmp/agentic-researcher-m3wp8-dvc-site \
+  uv run --isolated --locked --group dvc-test \
+  pytest tests/integration/test_m3_bootstrap_dvc.py -q
+```
+
+Result: **1 passed in 171.39s**. The final full locked DVC profile passed with
+**1259 passed in 1343.78s (0:22:23)**. Ruff lint and format, generated-schema
+freshness, lock freshness, and diff checks passed. MCP, schedulers, network
+remotes, hosted Python/DVC compatibility, and additional scientific workloads
+were not run. Comparison, reproduction, promotion, and synthesis remain WP9-WP12.

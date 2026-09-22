@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import io
 import json
+import os
+import signal
 from contextlib import nullcontext
 from pathlib import Path
 
@@ -15,6 +17,7 @@ from agentic_researcher.application import (
     SpecificationValidationReport,
 )
 from agentic_researcher.domain import FrameworkError
+from agentic_researcher.interfaces.cli.cancellation import foreground_cancellation
 from agentic_researcher.interfaces.cli.handlers import dispatch
 from agentic_researcher.interfaces.cli.main import main
 from agentic_researcher.interfaces.cli.parser import CliUsageError, parse_cli
@@ -378,3 +381,15 @@ def test_invalid_validation_report_uses_exit_two() -> None:
     assert status == 2
     assert stdout.getvalue().startswith("Invalid\n")
     assert stderr.getvalue() == ""
+
+
+def test_first_sigint_requests_cancellation_and_second_interrupts_host() -> None:
+    previous = signal.getsignal(signal.SIGINT)
+
+    with foreground_cancellation() as cancellation:
+        os.kill(os.getpid(), signal.SIGINT)
+        assert cancellation.is_cancelled()
+        with pytest.raises(KeyboardInterrupt):
+            os.kill(os.getpid(), signal.SIGINT)
+
+    assert signal.getsignal(signal.SIGINT) == previous

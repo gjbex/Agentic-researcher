@@ -127,7 +127,7 @@ def test_application_and_ports_do_not_import_adapters_or_interfaces() -> None:
 def test_cli_parser_handlers_and_renderers_do_not_import_adapters() -> None:
     violations: list[str] = []
 
-    for name in ("parser.py", "handlers.py", "rendering.py"):
+    for name in ("cancellation.py", "parser.py", "handlers.py", "rendering.py"):
         path = CLI_ROOT / name
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         for node in ast.walk(tree):

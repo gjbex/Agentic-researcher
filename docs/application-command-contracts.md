@@ -1,9 +1,9 @@
 # Application API and CLI command contracts
 
 - Contract status: accepted by [ADR 0011](adr/0011-application-cli-and-local-workspaces.md)
-- Implementation status: WP7 installed facade, parser, handlers, and renderers;
-  production behavior through Experiment planning is wired, with WP8-WP12
-  operations failing explicitly as unavailable
+- Implementation status: WP8 installed synchronous submission, status, observed
+  foreground cancellation, and cold-process recovery; WP9-WP12 operations fail
+  explicitly as unavailable
 - Date: 2026-09-22
 
 This matrix covers every operation in [roadmap milestone 4](../PLAN.md).

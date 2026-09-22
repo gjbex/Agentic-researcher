@@ -52,7 +52,7 @@ def test_installed_entry_point_help_and_read_only_json(
     assert not (root / "results").exists()
 
 
-def test_subprocess_streams_parser_errors_and_deferred_operations(
+def test_subprocess_streams_parser_errors_and_unavailable_execution(
     tmp_path: Path,
 ) -> None:
     root = tmp_path / "project"

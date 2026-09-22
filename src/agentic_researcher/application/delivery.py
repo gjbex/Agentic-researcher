@@ -221,7 +221,7 @@ class RunSubmissionService:
                 effect="none",
             )
         request = RunRequest(
-            schema_version=experiment.schema_version,
+            schema_version=1,
             id=str(self._uuid_factory()),
             experiment_spec=experiment_ref,
             idempotency_key=intent.idempotency_key,
@@ -334,7 +334,7 @@ def _submission_result(result: RunResult) -> RunSubmissionResult:
             attempt=attempt,
         ),
         outcome=outcome,
-        run_state="verified" if outcome == "satisfied" else "failed",
+        run_state=result.run_state,
         findings=findings,
     )
 

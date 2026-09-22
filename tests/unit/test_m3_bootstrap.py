@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import ast
 import shutil
+import signal
 import subprocess
 import sys
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -14,12 +16,20 @@ import pytest
 from agentic_researcher.adapters.filesystem import FilesystemConfigurationLoader
 from agentic_researcher.application import (
     RunPlanPreview,
+    RunStatusView,
     RunSubmissionResult,
     RunSubmitIntent,
 )
 from agentic_researcher.bootstrap import ProductionBootstrap
-from agentic_researcher.domain import RunRequest, raw_octets_digest, specification_ref
+from agentic_researcher.domain import (
+    ExecutionAttempt,
+    FrameworkError,
+    RunRequest,
+    raw_octets_digest,
+    specification_ref,
+)
 from agentic_researcher.ports import FrameworkFailure, OperationContext
+from tests.dvc_fixture import ANALYTIC_REFERENCE_BYTES
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 TINY_STUDY_ROOT = REPOSITORY_ROOT / "examples" / "tiny-study"
@@ -123,6 +133,93 @@ def _intent(**changes) -> RunSubmitIntent:
     )
 
 
+def _installed_command(
+    project_root: Path,
+    site: Path,
+    experiment_id: str,
+    idempotency_key: str,
+) -> tuple[str, ...]:
+    return (
+        str(Path(sys.executable).with_name("agentic-researcher")),
+        "--project",
+        str(project_root),
+        "--site-config",
+        str(site),
+        "--json",
+        "run",
+        "submit",
+        "--study",
+        STUDY_ID,
+        "--experiment",
+        experiment_id,
+        "--actor",
+        "researcher:test",
+        "--idempotency-key",
+        idempotency_key,
+    )
+
+
+def _add_local_file_binding(project_root: Path) -> None:
+    payload = project_root / "data" / "analytic-reference.json"
+    payload.write_bytes(ANALYTIC_REFERENCE_BYTES)
+    study = project_root / "research" / "studies" / STUDY_ID / "study.toml"
+    study.write_text(
+        study.read_text(encoding="utf-8")
+        .replace("schema_version = 1", "schema_version = 2", 1)
+        .replace("revision = 3", "revision = 4", 1)
+        .replace(
+            'identity = "generated deterministically from cos(x) at the declared evaluation points"',
+            "\n".join(
+                (
+                    'identity = "generated deterministically from cos(x) at the declared evaluation points"',
+                    "",
+                    "[datasets.binding]",
+                    "schema_version = 1",
+                    'kind = "regular-file"',
+                    'logical_path = "data/analytic-reference.json"',
+                    'backend_id = "local-results"',
+                    f'sha256 = "{raw_octets_digest(payload.read_bytes())}"',
+                    f"size_bytes = {payload.stat().st_size}",
+                    "",
+                    "[datasets.binding.locator]",
+                    'kind = "file"',
+                    'path = "data/analytic-reference.json"',
+                )
+            ),
+            1,
+        )
+        .replace(
+            'id = "local-mesh-convergence"\nrevision = 1',
+            'id = "local-mesh-convergence"\nrevision = 2',
+            1,
+        )
+        .replace(
+            'id = "local-failing-validation"\nrevision = 1',
+            'id = "local-failing-validation"\nrevision = 2',
+            1,
+        ),
+        encoding="utf-8",
+    )
+    for experiment_id in ("local-mesh-convergence", "local-failing-validation"):
+        experiment = study.parent / "experiments" / f"{experiment_id}.toml"
+        experiment.write_text(
+            experiment.read_text(encoding="utf-8")
+            .replace("schema_version = 1", "schema_version = 2", 1)
+            .replace("revision = 1", "revision = 2", 1),
+            encoding="utf-8",
+        )
+    _run_git(project_root, "add", ".")
+    _run_git(project_root, "commit", "--quiet", "-m", "Add exact local input binding")
+
+
+def _attempt(project_root: Path, result: RunSubmissionResult) -> ExecutionAttempt:
+    matches = tuple(
+        project_root.rglob(f"execution-attempt/{result.selection.attempt.id}.json")
+    )
+    assert len(matches) == 1
+    return ExecutionAttempt.model_validate_json(matches[0].read_text(encoding="utf-8"))
+
+
 def test_production_composition_executes_without_test_helpers(
     project_root: Path, tmp_path: Path
 ) -> None:
@@ -208,6 +305,263 @@ def test_installed_cli_experiment_plan_uses_production_facade(
     assert human_result.stderr == ""
     assert not (project_root / ".research").exists()
     assert not (project_root / "results").exists()
+
+
+def test_installed_cli_submit_preview_replay_and_status(
+    project_root: Path, tmp_path: Path
+) -> None:
+    site = _site(tmp_path)
+    command = Path(sys.executable).with_name("agentic-researcher")
+    common = (
+        str(command),
+        "--project",
+        str(project_root),
+        "--site-config",
+        str(site),
+        "--json",
+    )
+    submit = (
+        "run",
+        "submit",
+        "--study",
+        STUDY_ID,
+        "--experiment",
+        LOCAL_EXPERIMENT,
+        "--actor",
+        "researcher:test",
+        "--idempotency-key",
+        "wp8-cli-process-failure",
+    )
+
+    preview_process = subprocess.run(
+        (*common, *submit, "--preview"),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    assert preview_process.returncode == 0
+    assert preview_process.stderr == ""
+    assert RunPlanPreview.model_validate_json(preview_process.stdout)
+    assert not (project_root / "results").exists()
+
+    first_process = subprocess.run(
+        (*common, *submit),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    first = RunSubmissionResult.model_validate_json(first_process.stdout)
+    attempts = project_root / "results" / "records"
+    first_attempt_count = len(list(attempts.rglob("execution-attempt/*.json")))
+
+    replay_process = subprocess.run(
+        (*common, *submit),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    replay = RunSubmissionResult.model_validate_json(replay_process.stdout)
+    status_process = subprocess.run(
+        (*common, "run", "status", "--run", first.selection.run.id),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    status = RunStatusView.model_validate_json(status_process.stdout)
+    references = {}
+    for name, reference in (
+        ("run", first.selection.run),
+        ("attempt", first.selection.attempt),
+        ("manifest", first.selection.manifest),
+    ):
+        path = tmp_path / f"{name}-ref.json"
+        path.write_text(reference.model_dump_json(), encoding="utf-8")
+        references[name] = path.name
+    exact_status_process = subprocess.run(
+        (
+            *common,
+            "run",
+            "status",
+            "--run-ref",
+            references["run"],
+            "--attempt-ref",
+            references["attempt"],
+            "--manifest-ref",
+            references["manifest"],
+        ),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    exact_status = RunStatusView.model_validate_json(exact_status_process.stdout)
+
+    assert first_process.returncode == 9
+    assert first_process.stderr == ""
+    assert first.outcome == "invocation-unsuccessful"
+    assert replay_process.returncode == 9
+    assert replay_process.stderr == ""
+    assert replay == first
+    assert len(list(attempts.rglob("execution-attempt/*.json"))) == first_attempt_count
+    assert status_process.returncode == 0
+    assert status_process.stderr == ""
+    assert status.projected_state.state == "failed"
+    assert first.selection.attempt in status.finalized_attempts
+    assert first.selection.manifest in status.manifests
+    assert exact_status_process.returncode == 0
+    assert exact_status_process.stderr == ""
+    assert exact_status.selected_snapshot == first.selection
+
+
+def test_installed_cli_distinguishes_success_from_scientific_failure(
+    project_root: Path, tmp_path: Path
+) -> None:
+    _add_local_file_binding(project_root)
+    site = _site(tmp_path)
+    succeeded_process = subprocess.run(
+        _installed_command(
+            project_root,
+            site,
+            "local-mesh-convergence",
+            "wp8-cli-satisfied",
+        ),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    failed_check_process = subprocess.run(
+        _installed_command(
+            project_root,
+            site,
+            "local-failing-validation",
+            "wp8-cli-scientific-failure",
+        ),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    assert succeeded_process.returncode == 0, succeeded_process.stdout
+    assert failed_check_process.returncode == 10, failed_check_process.stdout
+    succeeded = RunSubmissionResult.model_validate_json(succeeded_process.stdout)
+    failed_check = RunSubmissionResult.model_validate_json(failed_check_process.stdout)
+
+    assert succeeded_process.stderr == ""
+    assert succeeded.outcome == "satisfied"
+    assert succeeded.run_state == "verified"
+    assert failed_check_process.stderr == ""
+    assert failed_check.outcome == "checks-unsatisfied"
+    assert failed_check.run_state == "verified"
+
+
+def test_installed_cli_timeout_is_finalized_and_not_a_native_exit(
+    project_root: Path, tmp_path: Path
+) -> None:
+    process = subprocess.run(
+        _installed_command(
+            project_root,
+            _site(tmp_path),
+            "local-slow-execution",
+            "wp8-cli-timeout",
+        ),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    result = RunSubmissionResult.model_validate_json(process.stdout)
+    attempt = _attempt(project_root, result)
+
+    assert process.returncode == 9
+    assert process.stderr == ""
+    assert result.outcome == "invocation-unsuccessful"
+    assert attempt.state == "failed"
+    assert attempt.termination is not None
+    assert attempt.termination.kind == "timeout"
+
+
+def test_installed_cli_first_sigint_records_observed_cancellation(
+    project_root: Path, tmp_path: Path
+) -> None:
+    process = subprocess.Popen(
+        _installed_command(
+            project_root,
+            _site(tmp_path),
+            "local-slow-execution",
+            "wp8-cli-cancelled",
+        ),
+        cwd=tmp_path,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    deliveries = (
+        project_root
+        / "results"
+        / "operations"
+        / "00000000-0000-4000-8000-000000000001"
+        / "deliveries"
+    )
+    deadline = time.monotonic() + 10
+    while not tuple(deliveries.glob("*.json")):
+        if process.poll() is not None:
+            raise AssertionError("submission exited before cancellation was requested")
+        if time.monotonic() >= deadline:
+            process.kill()
+            raise AssertionError("submission did not persist its delivery in time")
+        time.sleep(0.01)
+    process.send_signal(signal.SIGINT)
+    stdout, stderr = process.communicate(timeout=10)
+    result = RunSubmissionResult.model_validate_json(stdout)
+    attempt = _attempt(project_root, result)
+
+    assert process.returncode == 9
+    assert stderr == ""
+    assert result.outcome == "invocation-unsuccessful"
+    assert attempt.state == "cancelled"
+    assert attempt.termination is not None
+    assert attempt.termination.kind == "cancelled"
+
+
+def test_installed_cli_blocks_unavailable_required_sandbox_before_launch(
+    project_root: Path, tmp_path: Path
+) -> None:
+    project = project_root / "project.toml"
+    project.write_text(
+        project.read_text(encoding="utf-8").replace(
+            '  "atomic-output-registration",\n]\n\n[storage]',
+            '  "atomic-output-registration",\n'
+            '  "process-filesystem-sandbox",\n]\n\n[storage]',
+            1,
+        ),
+        encoding="utf-8",
+    )
+    _run_git(project_root, "add", "project.toml")
+    _run_git(project_root, "commit", "--quiet", "-m", "Require child sandbox")
+    process = subprocess.run(
+        _installed_command(
+            project_root,
+            _site(tmp_path),
+            LOCAL_EXPERIMENT,
+            "wp8-cli-sandbox-required",
+        ),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    error = FrameworkError.model_validate_json(process.stdout)
+
+    assert process.returncode == 6
+    assert process.stderr == ""
+    assert error.error.code == "capability.unavailable"
+    assert not list(project_root.rglob("run/*.json"))
+    assert not list(project_root.rglob("execution-attempt/*.json"))
 
 
 def test_submission_replays_original_request_after_scratch_and_source_loss(

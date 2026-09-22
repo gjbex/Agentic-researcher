@@ -38,6 +38,15 @@ public-facade dispatch, source-trace rendering, stream/exit classification, and
 single-document JSON results and parser errors. Clean wheel and source-archive
 installation without DVC is recorded in the M3 WP7 verification record.
 
+M3 WP8 extends `unit/test_m3_bootstrap.py` with installed-process preview,
+satisfied/scientifically-unsatisfied/process-failed/timeout/cancelled outcomes,
+current and exact status selection, cold-process replay, and unavailable-sandbox
+admission. `unit/test_m3_cli.py` verifies the two-stage foreground SIGINT
+contract. `integration/test_m3_bootstrap_dvc.py` executes an installed DVC
+submission and status query through the isolated production workspace. Existing
+orchestration tests continue to inject interrupted finalization/running-state
+recovery and prove that reconciliation does not launch a second child.
+
 Run the local tiny-study acceptance slice with:
 
 ```bash

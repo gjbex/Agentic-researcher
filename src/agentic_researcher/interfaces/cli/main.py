@@ -12,6 +12,7 @@ from pydantic import BaseModel
 
 from agentic_researcher.bootstrap import ProductionBootstrap
 from agentic_researcher.domain import FrameworkError
+from agentic_researcher.interfaces.cli.cancellation import foreground_cancellation
 from agentic_researcher.interfaces.cli.handlers import CommandApplication, dispatch
 from agentic_researcher.interfaces.cli.parser import (
     CliInvocation,
@@ -24,6 +25,7 @@ from agentic_researcher.interfaces.cli.rendering import (
     render_json,
 )
 from agentic_researcher.ports import (
+    CancellationPort,
     FrameworkFailure,
     OperationContext,
     framework_failure,
@@ -32,7 +34,7 @@ from agentic_researcher.ports import (
 ApplicationFactory = Callable[
     [CliInvocation, OperationContext], AbstractContextManager[CommandApplication]
 ]
-_WP7_PRODUCTION_OPERATIONS = frozenset(
+_PRODUCTION_OPERATIONS = frozenset(
     {
         "project.inspect",
         "study.validate",
@@ -40,6 +42,8 @@ _WP7_PRODUCTION_OPERATIONS = frozenset(
         "study.get",
         "experiment.validate",
         "experiment.plan",
+        "run.submit",
+        "run.status",
     }
 )
 
@@ -87,7 +91,7 @@ def main(
 def _production_application(
     invocation: CliInvocation, context: OperationContext
 ) -> Iterator[CommandApplication]:
-    if invocation.operation not in _WP7_PRODUCTION_OPERATIONS:
+    if invocation.operation not in _PRODUCTION_OPERATIONS:
         raise framework_failure(
             "capability.unavailable",
             f"Operation {invocation.operation!r} is reserved for a later work package.",
@@ -95,29 +99,56 @@ def _production_application(
             retry="after-change",
             effect="none",
         )
-    with ProductionBootstrap(
+    if invocation.operation == "run.submit":
+        with foreground_cancellation() as cancellation:
+            with _bootstrap(invocation, context) as bootstrap:
+                yield _experiment_application(
+                    bootstrap,
+                    invocation,
+                    context,
+                    cancellation=cancellation,
+                )
+        return
+    with _bootstrap(invocation, context) as bootstrap:
+        if invocation.operation == "experiment.plan":
+            yield _experiment_application(bootstrap, invocation, context)
+        else:
+            yield bootstrap.application()
+
+
+def _bootstrap(
+    invocation: CliInvocation, context: OperationContext
+) -> ProductionBootstrap:
+    return ProductionBootstrap(
         project_selection=invocation.project,
         site_selection=invocation.site_config,
         context=context,
-    ) as bootstrap:
-        if invocation.operation == "experiment.plan":
-            request = invocation.request
-            selector = request.experiment
-            if selector.kind == "current":
-                study_id = selector.study_id
-                experiment_id = selector.experiment_id
-            else:
-                study_id = selector.reference.study_id
-                experiment_id = selector.reference.experiment_id
-            composition = bootstrap.compose(
-                study_id=study_id,
-                experiment_id=experiment_id,
-                record_dirty=request.record_dirty,
-                context=context,
-            )
-            yield composition.application
-        else:
-            yield bootstrap.application()
+    )
+
+
+def _experiment_application(
+    bootstrap: ProductionBootstrap,
+    invocation: CliInvocation,
+    context: OperationContext,
+    *,
+    cancellation: CancellationPort | None = None,
+) -> CommandApplication:
+    request = invocation.request
+    selector = request.experiment
+    if selector.kind == "current":
+        study_id = selector.study_id
+        experiment_id = selector.experiment_id
+    else:
+        study_id = selector.reference.study_id
+        experiment_id = selector.reference.experiment_id
+    composition = bootstrap.compose(
+        study_id=study_id,
+        experiment_id=experiment_id,
+        record_dirty=request.record_dirty,
+        cancellation=cancellation,
+        context=context,
+    )
+    return composition.application
 
 
 def _emit(
