@@ -47,6 +47,26 @@ submission and status query through the isolated production workspace. Existing
 orchestration tests continue to inject interrupted finalization/running-state
 recovery and prove that reconciliation does not launch a second child.
 
+M3 WP9 adds `unit/test_m3_comparison_delivery.py`, installed local comparison in
+`unit/test_m3_bootstrap.py`, and installed DVC comparison in
+`integration/test_m3_bootstrap_dvc.py`. They verify read-only preview, exact
+selection and artifact validation, typed local native-query unavailability,
+native DVC readiness, immutable Comparison publication, both successor
+manifests, same-key replay/conflict, payload-integrity failure, and independence
+from mutable workspace parameter values.
+
+Run the WP9 exact public-comparison slice with:
+
+```bash
+env UV_CACHE_DIR=/tmp/agentic-researcher-m3wp9-uv-cache \
+  DVC_SITE_CACHE_DIR=/tmp/agentic-researcher-m3wp9-dvc-site \
+  uv run --isolated --locked --group dvc-test pytest \
+  tests/unit/test_m3_comparison_delivery.py \
+  tests/unit/test_m3_bootstrap.py \
+  tests/integration/test_m3_bootstrap_dvc.py \
+  tests/integration/test_dvc_comparison.py -q
+```
+
 Run the local tiny-study acceptance slice with:
 
 ```bash

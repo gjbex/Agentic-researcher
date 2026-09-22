@@ -44,6 +44,7 @@ _PRODUCTION_OPERATIONS = frozenset(
         "experiment.plan",
         "run.submit",
         "run.status",
+        "run.compare",
     }
 )
 
@@ -110,7 +111,9 @@ def _production_application(
                 )
         return
     with _bootstrap(invocation, context) as bootstrap:
-        if invocation.operation == "experiment.plan":
+        if invocation.operation == "run.compare":
+            yield bootstrap.comparison_application(invocation.request, context=context)
+        elif invocation.operation == "experiment.plan":
             yield _experiment_application(bootstrap, invocation, context)
         else:
             yield bootstrap.application()

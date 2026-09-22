@@ -5,7 +5,9 @@ from __future__ import annotations
 from pydantic import BaseModel
 
 from agentic_researcher.application import (
+    ComparisonPreview,
     ProjectInspection,
+    RunComparisonResult,
     RunPlanPreview,
     RunStatusView,
     RunSubmissionResult,
@@ -103,6 +105,21 @@ def render_human(value: BaseModel) -> str:
                 f"Manifest: {value.selection.manifest.id}",
             )
         )
+    if isinstance(value, ComparisonPreview):
+        lines = [
+            f"Comparison preview: {value.left.run.id} -> {value.right.run.id}",
+            f"Proposed effects: {', '.join(item.kind for item in value.proposed_effects)}",
+        ]
+        lines.extend(_finding_lines(value.findings))
+        return "\n".join(lines)
+    if isinstance(value, RunComparisonResult):
+        lines = [
+            f"Comparison: {value.comparison.id}",
+            "Successor manifests: "
+            + ", ".join(manifest.id for manifest in value.manifests),
+        ]
+        lines.extend(_finding_lines(value.findings))
+        return "\n".join(lines)
     if isinstance(value, FrameworkError):
         return f"{value.error.code}: {value.error.message}"
     return value.__class__.__name__

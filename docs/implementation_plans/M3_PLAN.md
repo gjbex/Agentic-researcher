@@ -2,7 +2,7 @@
 
 - Status: active
 - Prepared: 2026-09-18
-- Updated: 2026-09-22 (WP8 synchronous submission and status complete)
+- Updated: 2026-09-22 (WP9 exact comparison complete)
 - Roadmap correspondence: [PLAN.md](../../PLAN.md) Milestone 4,
   "application services and CLI"
 - Governing documents: [PLAN.md](../../PLAN.md), [INTENT.md](../../INTENT.md),
@@ -185,8 +185,8 @@ execution, comparison, path, or evidence subsystems.
 
 ## Target researcher flow
 
-The accepted command name is `agentic-researcher`. WP8 installs its complete
-grammar and wires the slice through synchronous submission and status. The
+The accepted command name is `agentic-researcher`. WP9 installs its complete
+grammar and wires the slice through exact local and DVC comparison. The
 [WP1 matrix](../application-command-contracts.md) defines spellings and selectors;
 later work packages progressively wire the remaining operations. The following
 is the complete target capability sequence, not a claim that every step is
@@ -212,7 +212,7 @@ even when inspection succeeds.
 
 ## Dependency-ordered work plan
 
-WP1 through WP8 are complete; work packages 9 through 13 remain planned. For
+WP1 through WP9 are complete; work packages 10 through 13 remain planned. For
 the remaining packages, proposed module names are placement guidance rather
 than existing capabilities; reuse existing modules and ports wherever their
 contracts fit. Do not create empty placeholders to represent future work.
@@ -492,7 +492,7 @@ Exit evidence:
 
 ### Work package 9: expose exact comparison and verification readiness
 
-- Status: planned
+- Status: complete (2026-09-22)
 - Depends on: work packages 5 through 8
 
 Wire `run compare` to the existing comparison application using explicit exact
@@ -1110,3 +1110,62 @@ Result: **1 passed in 171.39s**. The final full locked DVC profile passed with
 freshness, lock freshness, and diff checks passed. MCP, schedulers, network
 remotes, hosted Python/DVC compatibility, and additional scientific workloads
 were not run. Comparison, reproduction, promotion, and synthesis remain WP9-WP12.
+
+## WP9 verification record (2026-09-22)
+
+WP9 wires installed `run compare` preview and execution through the public
+application facade for exact local and DVC evidence selections. The delivery
+service verifies both immutable evidence graphs, finalized successful attempts,
+artifact payloads, and re-evaluated scientific checks before admitting a new
+descriptor. It persists the semantic request, one immutable Comparison, two
+successor manifests, and the exact public result. Same-key replay re-verifies
+the selected evidence and returns the stored result; changed intent conflicts
+before another native query or publication.
+
+The DVC adapter now exposes a typed exact artifact-locator projection instead of
+requiring cross-adapter access to private state. DVC comparison retains its
+exact-revision native parameter/metric projections. Direct-argv comparison uses
+the same verified artifact and validation path while reporting native projection
+as unavailable, never as zero or an invented pass. Preview reports exact and
+native readiness plus proposed delivery/record effects without creating either.
+
+Focused local/application/CLI acceptance:
+
+```bash
+env UV_CACHE_DIR=/tmp/agentic-researcher-m3wp9-uv-cache \
+  DVC_SITE_CACHE_DIR=/tmp/agentic-researcher-m3wp9-dvc-site \
+  uv run --locked pytest \
+  tests/unit/test_m3_comparison_delivery.py \
+  tests/unit/test_run_comparison.py \
+  tests/unit/test_m3_contracts.py \
+  tests/unit/test_m3_cli.py \
+  tests/unit/test_m3_bootstrap.py \
+  tests/unit/test_package_layout.py \
+  tests/integration/test_m3_cli_subprocess.py -q
+```
+
+Result: **214 passed in 33.10s**. This includes read-only preview, both
+successor manifests, cold service replay, changed-intent conflict before another
+query, exact-payload failure before delivery creation, installed local
+comparison, and typed native-query unavailability.
+
+Native-DVC comparison acceptance:
+
+```bash
+env UV_CACHE_DIR=/tmp/agentic-researcher-m3wp9-uv-cache \
+  DVC_SITE_CACHE_DIR=/tmp/agentic-researcher-m3wp9-dvc-site \
+  uv run --isolated --locked --group dvc-test pytest \
+  tests/integration/test_m3_bootstrap_dvc.py \
+  tests/integration/test_dvc_comparison.py -q
+```
+
+Result: **4 passed in 278.53s (0:04:38)** with DVC 3.67.1. The installed
+command compares exact attempts after the mutable source parameter file changes,
+reports native readiness, publishes once, replays exactly, and rejects a changed
+actor on the occupied delivery key.
+
+The final full locked DVC profile passed with **1265 passed in 1452.21s
+(0:24:12)**. Ruff lint and format, generated-schema freshness, offline lock
+freshness, and diff checks passed. MCP, schedulers, network remotes, hosted
+Python/DVC compatibility, and additional scientific workloads were not run.
+Reproduction, promotion, and synthesis remain WP10-WP12.

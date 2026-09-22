@@ -14,6 +14,7 @@ from pathlib import Path, PurePosixPath
 from typing import BinaryIO
 
 from agentic_researcher.adapters.dvc import (
+    DvcArtifactStore,
     DvcAttemptArtifactStore,
     DvcCommandRunner,
     DvcEvidenceQueries,
@@ -41,6 +42,7 @@ from agentic_researcher.adapters.filesystem import (
     LocalArtifactStore,
 )
 from agentic_researcher.adapters.local import (
+    LocalEvidenceQueries,
     LocalPlanningIdentityResolver,
     LocalProcessExecutor,
     NeverCancelled,
@@ -55,6 +57,7 @@ from agentic_researcher.application import (
     ResearchApplication,
     RunApplication,
     RunComparisonApplication,
+    RunComparisonService,
     RunConfigurationService,
     RunRuntime,
     RunSubmissionService,
@@ -69,7 +72,11 @@ from agentic_researcher.application.configuration import (
     SiteConfiguration,
     select_executor_policy,
 )
-from agentic_researcher.application.contracts import CapabilityLimit, OwnerSummary
+from agentic_researcher.application.contracts import (
+    CapabilityLimit,
+    OwnerSummary,
+    RunCompareRequest,
+)
 from agentic_researcher.application.paths import (
     ProjectPathAuthorizer,
     portable_path_parts,
@@ -79,6 +86,7 @@ from agentic_researcher.domain import (
     ExecutableBinding,
     ExperimentSpec,
     ProjectSpec,
+    Run,
     RunLifecycleEvent,
     StudySpec,
     project_run_state,
@@ -582,10 +590,22 @@ class ProductionBootstrap:
                 ),
                 record_dirty=record_dirty,
             )
+            comparison_commands = (
+                None
+                if comparison is None
+                else RunComparisonService(
+                    comparison=comparison,
+                    records=records,
+                    deliveries=FileDeliveryRepository(operations_root),
+                    project_uid=project.project_uid,
+                    generated_records_owner=project.storage.generated_records_backend,
+                )
+            )
             application = self._application(
                 configuration=configuration_queries,
                 experiments=planning,
                 submissions=submission,
+                comparisons=comparison_commands,
                 artifact_stores=stores,
             )
             return ProductionComposition(
@@ -610,12 +630,99 @@ class ProductionBootstrap:
         self._require_open(self._context)
         return self._application()
 
+    def comparison_application(
+        self, request: RunCompareRequest, *, context: OperationContext | None = None
+    ) -> ResearchApplication:
+        """Compose exact comparison queries without resolving mutable labels."""
+        operation = context or self._context
+        resolver = self._require_open(operation)
+        records, operations_root = self._repositories(operation)
+        runs = tuple(
+            records.read(selection.run, Run, context=operation)
+            for selection in (request.left, request.right)
+        )
+        project_ref = specification_ref(self.project)
+        if any(run.project_spec != project_ref for run in runs):
+            raise _failure(
+                "reference.stale",
+                "Selected comparison Runs do not belong to the pinned Project revision.",
+                operation,
+            )
+        execution_kinds = {run.execution.kind for run in runs}
+        if len(execution_kinds) != 1:
+            raise _failure(
+                "capability.incompatible",
+                "Selected comparison Runs use different execution backends.",
+                operation,
+            )
+
+        stores = {}
+        for backend in self.project.storage.backends:
+            if backend.uri.startswith("file:"):
+                stores[backend.id] = LocalArtifactStore(backend, resolver)
+        if execution_kinds == {"dvc-stage"}:
+            executable = self._executable_binding_id("dvc", operation)
+            admission = inspect_dvc_executable(
+                explicit_executable=executable.path,
+                expected_content_digest=executable.identity.value,
+                context=operation,
+            )
+            workspace = self._dvc_workspace_binding(operation)
+            for backend in self.project.storage.backends:
+                if not backend.uri.startswith("dvc://"):
+                    continue
+                stores[backend.id] = DvcArtifactStore(
+                    backend,
+                    resolver,
+                    revision_oid="0" * 40,
+                    bindings={},
+                    local_remote=Path(workspace.object_remote_root),
+                )
+            queries = DvcEvidenceQueries(
+                stores=stores,
+                resolver=resolver,
+                admission=admission,
+                logs=BoundedDiagnosticLogFactory(
+                    correlation_id=operation.correlation_id
+                ),
+                runner=DvcCommandRunner(),
+            )
+        else:
+            queries = LocalEvidenceQueries(stores)
+        generated_owner = self.project.storage.generated_records_backend
+        if generated_owner not in stores:
+            raise _failure(
+                "capability.unavailable",
+                "Generated comparison records require a configured durable owner.",
+                operation,
+            )
+        comparison = RunComparisonApplication(
+            records=records,
+            operations=FileIdempotencyRepository(
+                operations_root, state_directory="comparisons"
+            ),
+            queries=queries,
+            validator=ValidationEngine(stores),
+        )
+        commands = RunComparisonService(
+            comparison=comparison,
+            records=records,
+            deliveries=FileDeliveryRepository(operations_root),
+            project_uid=self.project.project_uid,
+            generated_records_owner=generated_owner,
+        )
+        return self._application(
+            comparisons=commands,
+            artifact_stores=stores,
+        )
+
     def _application(
         self,
         *,
         configuration: ConfigurationQueryService | None = None,
         experiments: ExperimentPlanningService | None = None,
         submissions: RunSubmissionService | None = None,
+        comparisons: RunComparisonService | None = None,
         artifact_stores=None,
     ) -> ResearchApplication:
         snapshots = FileSpecificationSnapshotRepository(
@@ -641,6 +748,7 @@ class ProductionBootstrap:
             experiments=experiments,
             submissions=submissions,
             evidence=evidence,
+            comparisons=comparisons,
         )
 
     def _require_open(self, context: OperationContext) -> AnchoredPathResolver:
@@ -746,6 +854,11 @@ class ProductionBootstrap:
         context: OperationContext,
     ) -> ExecutableBinding:
         binding_id = "dvc" if kind == "dvc" else experiment.execution.argv[0]
+        return self._executable_binding_id(binding_id, context)
+
+    def _executable_binding_id(
+        self, binding_id: str, context: OperationContext
+    ) -> ExecutableBinding:
         project = self._site_project()
         binding = (
             None

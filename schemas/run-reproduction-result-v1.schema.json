@@ -306,8 +306,19 @@
           "title": "Findings",
           "type": "array"
         },
-        "manifest": {
-          "$ref": "#/$defs/RecordRef"
+        "manifests": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "$ref": "#/$defs/RecordRef"
+            },
+            {
+              "$ref": "#/$defs/RecordRef"
+            }
+          ],
+          "title": "Manifests",
+          "type": "array"
         },
         "schema_version": {
           "const": 1,
@@ -318,7 +329,7 @@
       "required": [
         "schema_version",
         "comparison",
-        "manifest",
+        "manifests",
         "findings"
       ],
       "title": "RunComparisonResult",

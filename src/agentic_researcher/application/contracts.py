@@ -424,13 +424,16 @@ class ComparisonPreview(BoundaryModel):
 
 class RunComparisonResult(BoundaryModel):
     comparison: RecordRef
-    manifest: RecordRef
+    manifests: tuple[RecordRef, RecordRef]
     findings: tuple[ReadinessFinding, ...]
 
     @model_validator(mode="after")
     def require_result_kinds(self) -> Self:
         _require_kind(self.comparison, "comparison")
-        _require_kind(self.manifest, "run-evidence-manifest")
+        for manifest in self.manifests:
+            _require_kind(manifest, "run-evidence-manifest")
+        if self.manifests[0] == self.manifests[1]:
+            raise ValueError("comparison result requires two successor manifests")
         return self
 
 

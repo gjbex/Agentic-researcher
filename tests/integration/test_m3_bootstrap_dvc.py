@@ -7,12 +7,16 @@ from pathlib import Path
 
 from agentic_researcher.adapters.filesystem import FilesystemConfigurationLoader
 from agentic_researcher.application import (
+    ComparisonPreview,
     ComparisonSelection,
+    RunComparisonResult,
     RunStatusView,
     RunSubmissionResult,
 )
 from agentic_researcher.bootstrap import ProductionBootstrap
 from agentic_researcher.domain import (
+    EvidenceSelection,
+    FrameworkError,
     RunParameterSelection,
     RunRequest,
     raw_octets_digest,
@@ -252,6 +256,109 @@ def test_production_dvc_runs_use_isolated_workspaces_and_durable_owners(
             ),
         )
         assert comparison.comparison.kind == "comparison"
+
+        exact_selections = tuple(
+            EvidenceSelection(
+                schema_version=1,
+                run=item.run,
+                manifest=item.manifest,
+                attempt=item.attempt,
+            )
+            for item in selections
+        )
+        selection_paths = []
+        for name, selection in zip(("left", "right"), exact_selections, strict=True):
+            path = tmp_path / f"{name}-comparison-selection.json"
+            path.write_text(selection.model_dump_json(), encoding="utf-8")
+            selection_paths.append(path)
+        # Exact revision comparison must not depend on mutable workspace values.
+        params = fixture.root / "params.toml"
+        params.write_text(
+            params.read_text(encoding="utf-8").replace(
+                "step_size = 0.1", "step_size = 0.0125"
+            ),
+            encoding="utf-8",
+        )
+        compare_command = (
+            str(command),
+            "--project",
+            str(fixture.root),
+            "--site-config",
+            str(site),
+            "--json",
+            "run",
+            "compare",
+            "--left",
+            selection_paths[0].name,
+            "--right",
+            selection_paths[1].name,
+            "--actor",
+            "researcher:test",
+            "--idempotency-key",
+            "wp9-dvc-cli",
+        )
+        comparison_records = (
+            fixture.root
+            / "results/records"
+            / loaded.project.value.project_uid
+            / "comparison"
+        )
+        before_preview = len(list(comparison_records.glob("*.json")))
+        preview_process = subprocess.run(
+            (*compare_command, "--preview"),
+            cwd=tmp_path,
+            check=False,
+            text=True,
+            capture_output=True,
+        )
+        assert preview_process.returncode == 0, preview_process.stdout
+        preview = ComparisonPreview.model_validate_json(preview_process.stdout)
+        assert preview_process.stderr == ""
+        assert all(item.status == "ready" for item in preview.findings)
+        assert len(list(comparison_records.glob("*.json"))) == before_preview
+
+        compare_process = subprocess.run(
+            compare_command,
+            cwd=tmp_path,
+            check=False,
+            text=True,
+            capture_output=True,
+        )
+        public_comparison = RunComparisonResult.model_validate_json(
+            compare_process.stdout
+        )
+        replay_process = subprocess.run(
+            compare_command,
+            cwd=tmp_path,
+            check=False,
+            text=True,
+            capture_output=True,
+        )
+        replay = RunComparisonResult.model_validate_json(replay_process.stdout)
+        conflicting_process = subprocess.run(
+            tuple(
+                "researcher:other" if item == "researcher:test" else item
+                for item in compare_command
+            ),
+            cwd=tmp_path,
+            check=False,
+            text=True,
+            capture_output=True,
+        )
+        conflict = FrameworkError.model_validate_json(conflicting_process.stdout)
+
+        assert compare_process.returncode == replay_process.returncode == 0
+        assert compare_process.stderr == replay_process.stderr == ""
+        assert replay == public_comparison
+        assert len(public_comparison.manifests) == 2
+        assert any(
+            item.code == "comparison.native-query" and item.status == "ready"
+            for item in public_comparison.findings
+        )
+        assert len(list(comparison_records.glob("*.json"))) == before_preview + 1
+        assert conflicting_process.returncode == 4
+        assert conflict.error.code == "conflict.idempotency"
+        assert conflicting_process.stderr == ""
 
     with ProductionBootstrap(
         project_selection=fixture.root,

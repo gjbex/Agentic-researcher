@@ -133,23 +133,26 @@ class DvcEvidenceQueries(DvcRepositoryInspector):
                 raise self._failure(
                     "integrity.ambiguous-owner", "No exact DVC output owner.", context
                 )
-            path, metadata, stage, revision = store._locator(artifact, context)
+            locator = store.inspect_locator(artifact, context=context)
             target = parse_stage_target(run.execution.target)
             parent = (
                 PurePosixPath(run.execution.working_directory)
                 / PurePosixPath(target.pipeline).parent
             )
-            if metadata != str(parent / "dvc.lock") or stage != target.stage:
+            if (
+                locator.metadata_path != str(parent / "dvc.lock")
+                or locator.stage != target.stage
+            ):
                 raise self._failure(
                     "reference.stale",
                     "Artifact binding contradicts the frozen stage.",
                     context,
                 )
-            output = declared.get(path)
+            output = declared.get(locator.path)
             if (
                 output is None
                 or output.id in found
-                or revision != oid
+                or locator.revision_oid != oid
                 or output.owning_backend != artifact.owning_backend
             ):
                 raise self._failure(

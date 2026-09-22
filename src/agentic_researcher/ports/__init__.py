@@ -19,6 +19,7 @@ from agentic_researcher.ports.deliveries import (
 )
 from agentic_researcher.ports.dvc import (
     DvcArtifactIdentity,
+    DvcArtifactLocator,
     DvcArtifactVerificationRequest,
     DvcArtifactVerificationResult,
     DvcCapabilityInspectionRequest,
@@ -121,6 +122,7 @@ __all__ = [
     "AttemptOrdinalReservation",
     "CancellationPort",
     "DvcArtifactIdentity",
+    "DvcArtifactLocator",
     "DeliveryDescriptor",
     "DeliveryRepository",
     "DvcArtifactVerificationRequest",

@@ -117,6 +117,16 @@ class DvcArtifactIdentity:
 
 
 @dataclass(frozen=True, slots=True)
+class DvcArtifactLocator:
+    """Verified public projection of one exact DVC artifact locator."""
+
+    path: str
+    metadata_path: str
+    stage: str | None
+    revision_oid: str
+
+
+@dataclass(frozen=True, slots=True)
 class DvcInputMaterializationRequest:
     location: DvcRepositoryLocation
     target: str
@@ -375,6 +385,7 @@ class DvcPort(Protocol):
 
 __all__ = [
     "DvcArtifactIdentity",
+    "DvcArtifactLocator",
     "DvcArtifactVerificationRequest",
     "DvcArtifactVerificationResult",
     "DvcCapabilityInspectionRequest",

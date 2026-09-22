@@ -15,6 +15,8 @@ import pytest
 
 from agentic_researcher.adapters.filesystem import FilesystemConfigurationLoader
 from agentic_researcher.application import (
+    ComparisonPreview,
+    RunComparisonResult,
     RunPlanPreview,
     RunStatusView,
     RunSubmissionResult,
@@ -457,6 +459,89 @@ def test_installed_cli_distinguishes_success_from_scientific_failure(
     assert failed_check_process.stderr == ""
     assert failed_check.outcome == "checks-unsatisfied"
     assert failed_check.run_state == "verified"
+
+
+def test_installed_cli_compares_two_exact_local_runs(
+    project_root: Path, tmp_path: Path
+) -> None:
+    _add_local_file_binding(project_root)
+    site = _site(tmp_path)
+    submissions = []
+    for key in ("wp9-local-left", "wp9-local-right"):
+        process = subprocess.run(
+            _installed_command(
+                project_root,
+                site,
+                "local-mesh-convergence",
+                key,
+            ),
+            cwd=tmp_path,
+            check=False,
+            text=True,
+            capture_output=True,
+        )
+        assert process.returncode == 0, process.stdout
+        submissions.append(RunSubmissionResult.model_validate_json(process.stdout))
+        # The immutable artifact is already in its owner; remove only the
+        # disposable materialized output before the next independent Run.
+        materialized = project_root / "results/local-metrics.json"
+        if materialized.exists():
+            materialized.unlink()
+
+    selection_paths = []
+    for name, submission in zip(("left", "right"), submissions, strict=True):
+        path = tmp_path / f"{name}-selection.json"
+        path.write_text(submission.selection.model_dump_json(), encoding="utf-8")
+        selection_paths.append(path.name)
+    compare = (
+        str(Path(sys.executable).with_name("agentic-researcher")),
+        "--project",
+        str(project_root),
+        "--site-config",
+        str(site),
+        "--json",
+        "run",
+        "compare",
+        "--left",
+        selection_paths[0],
+        "--right",
+        selection_paths[1],
+        "--actor",
+        "researcher:test",
+        "--idempotency-key",
+        "wp9-local-comparison",
+    )
+    preview_process = subprocess.run(
+        (*compare, "--preview"),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    preview = ComparisonPreview.model_validate_json(preview_process.stdout)
+    compare_process = subprocess.run(
+        compare,
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    result = RunComparisonResult.model_validate_json(compare_process.stdout)
+
+    assert preview_process.returncode == compare_process.returncode == 0
+    assert preview_process.stderr == compare_process.stderr == ""
+    assert {item.kind for item in preview.proposed_effects} == {
+        "delivery-create",
+        "record-create",
+    }
+    native_preview = next(
+        item for item in preview.findings if item.code == "comparison.native-query"
+    )
+    native_result = next(
+        item for item in result.findings if item.code == "comparison.native-query"
+    )
+    assert native_preview.status == native_result.status == "unavailable"
+    assert len(result.manifests) == 2
 
 
 def test_installed_cli_timeout_is_finalized_and_not_a_native_exit(

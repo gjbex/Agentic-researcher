@@ -25,10 +25,11 @@ graph-valid `RunEvidenceManifest`. The tiny study proves passing, scientific
 failure, process failure, timeout, cancellation, recovery, and idempotent
 redelivery through the library path. The narrow offline DVC adapter also passes
 clean-Git-clone library acceptance, including exact evidence reload, comparison,
-and protected local retention. The installed CLI now exposes the read-only
-inspection, validation, and planning slice; there is still no MCP server.
+and protected local retention. The installed CLI now exposes inspection,
+validation, planning, synchronous submission/status, and exact comparison;
+there is still no MCP server.
 
-The application API/CLI milestone is active. Its first seven work packages
+The application API/CLI milestone is active. Its first nine work packages
 supply accepted [command contracts](docs/application-command-contracts.md),
 [ADR 0011](docs/adr/0011-application-cli-and-local-workspaces.md), and a
 [native workspace capability spike](docs/dvc-workspace-spike.md). Production
@@ -38,9 +39,9 @@ historical Spec snapshots and reproduction linkage](docs/application-boundary-mo
 with explicit v2 contracts and v1 compatibility fixtures. The
 `agentic-researcher` entry point implements the complete command grammar and
 currently wires `project inspect`, Study inspection/validation/planning,
-Experiment validation/planning, synchronous Run submission, and Run status.
-Comparison, reproduction, promotion, and synthesis remain explicit capability
-errors until their later work packages land.
+Experiment validation/planning, synchronous Run submission, Run status, and
+exact Run comparison. Reproduction, promotion, and synthesis remain explicit
+capability errors until their later work packages land.
 
 ## Command-line interface
 
@@ -50,8 +51,8 @@ Install the package, then inspect command discovery from any directory:
 agentic-researcher --help
 ```
 
-Read-only commands accept a Project selection and can emit either concise human
-output or one public JSON document:
+Commands accept a Project selection and can emit either concise human output or
+one public JSON document:
 
 ```bash
 agentic-researcher --project /path/to/project project inspect
@@ -61,16 +62,21 @@ agentic-researcher --project /path/to/project --site-config /path/to/site.toml \
   run submit --study my-study --experiment my-experiment \
   --actor researcher:me --idempotency-key experiment-001
 agentic-researcher --project /path/to/project run status --run <run-uuid>
+agentic-researcher --project /path/to/project --site-config /path/to/site.toml \
+  run compare --left left-selection.json --right right-selection.json \
+  --actor researcher:me --idempotency-key comparison-001
 ```
 
-Global options precede the noun and verb. Comparison, reproduction, promotion,
-and synthesis spellings appear in help so scripts can adopt the stable grammar.
-Submission is synchronous: it returns only after execution,
-finalization, and verification, and requires a caller-owned idempotency key.
-Comparison, reproduction, promotion, and synthesis return
-`capability.unavailable` until their implementation packages are complete. DVC
-is not a base dependency and is not required for help or backend-independent
-inspection, validation, and status queries.
+Global options precede the noun and verb. Each comparison input file contains
+the exact `selection` object returned by submission and is resolved relative to
+the invocation directory. Submission is synchronous: it returns only after
+execution, finalization, and verification, and requires a caller-owned
+idempotency key. Comparison preview verifies both exact evidence graphs and
+payloads without persisting a Comparison; execution creates one immutable
+Comparison and two successor manifests. Reproduction, promotion, and synthesis
+return `capability.unavailable` until their implementation packages are
+complete. DVC is not a base dependency and is not required for help or
+backend-independent inspection, validation, status, or local comparison.
 
 ## Design documents
 

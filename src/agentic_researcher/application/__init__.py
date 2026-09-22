@@ -9,6 +9,7 @@ from agentic_researcher.application.artifacts import (
     FinalizedArtifact,
     FinalizedAttemptResult,
 )
+from agentic_researcher.application.comparison_delivery import RunComparisonService
 from agentic_researcher.application.comparisons import (
     ComparisonResult,
     ComparisonSelection,
@@ -109,6 +110,7 @@ __all__ = [
     "EvidenceExclusion",
     "EvidenceQueryService",
     "RunComparisonApplication",
+    "RunComparisonService",
     "ConfigurationLoader",
     "FrameworkFailure",
     "FinalizedArtifact",

@@ -175,7 +175,12 @@ def m3_values():
     comparison = api.RunComparisonResult(
         schema_version=1,
         comparison=comparison_ref,
-        manifest=selection.manifest,
+        manifests=(
+            selection.manifest,
+            selection.manifest.model_copy(
+                update={"id": "00000000-0000-4000-8000-000000000099"}
+            ),
+        ),
         findings=(),
     )
     values = {

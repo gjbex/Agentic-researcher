@@ -1,5 +1,6 @@
 """Local process execution adapter."""
 
+from agentic_researcher.adapters.local.comparison import LocalEvidenceQueries
 from agentic_researcher.adapters.local.executor import (
     LocalProcessExecutor,
     NeverCancelled,
@@ -14,6 +15,7 @@ from agentic_researcher.adapters.local.planning import (
 
 __all__ = [
     "LocalProcessExecutor",
+    "LocalEvidenceQueries",
     "LocalPlanningIdentityResolver",
     "NeverCancelled",
     "ProcessHandle",

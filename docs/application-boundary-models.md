@@ -4,8 +4,8 @@ M3 WP2 implements the request/result models named in the
 [command matrix](application-command-contracts.md). The public DTOs live in
 `agentic_researcher.application.contracts`; the complete implemented schema
 registry contains their individual roots. They are application boundary values,
-not independently citable scientific records. No facade or CLI is installed by
-this package.
+not independently citable scientific records. The public facade and installed
+CLI consume these models without making them transport-specific.
 
 Selectors distinguish current, scoped human identifiers from exact references.
 An Experiment slug always carries its Study. Run status separates current
@@ -26,6 +26,13 @@ WP6 now persists that projection, the original generated `RunRequest`, resolved
 exact targets, and the verified public result in the Project-scoped durable
 operations owner. Redelivery compares semantic intent and reuses the stored
 request without resolving a completed current selector again.
+
+WP9 applies the same durable-delivery contract to `RunCompareRequest`. Preview
+verifies both exact evidence selections and artifact payloads without creating a
+descriptor or scientific record. Execution and replay return the exact
+Comparison reference, both append-only successor manifest references, and typed
+compatibility/readiness findings. Scalar and sequence differences remain in the
+immutable Comparison graph rather than being duplicated into the boundary DTO.
 
 ## Explicit v2 declarations and Run contracts
 

@@ -30,6 +30,7 @@ from agentic_researcher.ports.artifacts import (
 )
 from agentic_researcher.ports.dvc import (
     DvcArtifactIdentity,
+    DvcArtifactLocator,
     DvcArtifactVerificationRequest,
     DvcArtifactVerificationResult,
     DvcOperationEvidence,
@@ -309,6 +310,13 @@ class DvcArtifactStore:
                 context,
             ) from error
         return payload
+
+    def inspect_locator(
+        self, artifact: ArtifactRef, *, context: OperationContext
+    ) -> DvcArtifactLocator:
+        """Validate and expose the exact locator without adapter-private access."""
+        path, metadata, stage, revision = self._locator(artifact, context)
+        return DvcArtifactLocator(path, metadata, stage, revision)
 
     def verify(self, artifact: ArtifactRef, *, context: OperationContext) -> None:
         self.read_bytes(artifact, context=context)

@@ -3,7 +3,8 @@
 M3 WP3 provides the production composition root, WP4 adds its safe DVC
 execution workflow, WP6 exposes preview and durable semantic submission, WP7
 adds the installed read-only CLI slice, and WP8 wires synchronous submission,
-status, foreground cancellation, and recovery in `agentic_researcher.bootstrap`.
+status, foreground cancellation, and recovery. WP9 wires exact local and DVC
+comparison in `agentic_researcher.bootstrap`.
 `ProductionBootstrap` discovers and pins one Project, loads one explicitly
 selected Site profile without fallback, validates owner roots, and composes the
 existing application services through public ports.
@@ -160,13 +161,24 @@ with ProductionBootstrap(
 
 `ProductionBootstrap.application()` supplies the backend-independent public
 facade used by the installed command. The CLI currently wires `project inspect`,
-`study validate`, `study plan`, `study get`, `experiment validate`, and
-`experiment plan`, `run submit`, and `run status`; planning and submission
-compose the selected Experiment before dispatch. Submission waits for a terminal
-attempt, finalization, and verification. The first foreground SIGINT requests
-bounded executor cancellation; a second remains host interruption. Same-key
-redelivery enters the existing durable reconciliation path, while status remains
-read-only and never resumes execution. Commands assigned to WP9 through WP12
-fail with the typed `capability.unavailable` boundary error until their
-production services are wired. CLI handlers depend on the facade, not adapters
-or bootstrap internals.
+`study validate`, `study plan`, `study get`, `experiment validate`,
+`experiment plan`, `run submit`, `run status`, and `run compare`; planning and
+submission compose the selected Experiment before dispatch. Submission waits
+for a terminal attempt, finalization, and verification. The first foreground
+SIGINT requests bounded executor cancellation; a second remains host
+interruption. Same-key redelivery enters the existing durable reconciliation
+path, while status remains read-only and never resumes execution.
+
+Comparison composition reads only the two exact Run references before selecting
+one common execution backend; it never resolves mutable Study/Experiment labels
+or workspace values. It reloads and validates each exact manifest and finalized
+attempt, verifies every artifact payload, and re-evaluates the frozen scientific
+checks before preview or publication. DVC Runs additionally use exact native
+revision queries. Direct-argv Runs intentionally report native projection as
+unavailable and compare the verified artifact observations instead of inventing
+zero or workspace-derived values. Preview creates no delivery or evidence
+record. Execution stores the semantic request, immutable Comparison, both
+successor manifests, and an exact replay result. Commands assigned to WP10
+through WP12 fail with the typed `capability.unavailable` boundary error until
+their production services are wired. CLI handlers depend on the facade, not
+adapters or bootstrap internals.

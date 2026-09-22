@@ -287,6 +287,52 @@ class RunComparisonApplication:
                 effect=effect,
             ) from error
 
+    def verify_runs(
+        self, left: ComparisonSelection, right: ComparisonSelection, *, context
+    ) -> NativeComparisonEvidence:
+        """Verify exact selections, artifact bytes, and native projections read-only."""
+        if left.run == right.run:
+            raise self._failure(
+                "input.invalid", "Comparison requires two distinct exact Runs.", context
+            )
+        graphs = tuple(self._load(selection, context) for selection in (left, right))
+        self._compatible_scope(graphs, context)
+        evidence = tuple(
+            self._queries.retrieve(graph.run, graph.attempt, context=context)
+            for graph in graphs
+        )
+        native = self._queries.compare_evidence(*evidence, context=context)
+        verified = NativeComparisonEvidence(
+            tuple(query for item in evidence for query in item.queries)
+            + native.queries,
+            native.limitations,
+        )
+        compared_at = max(
+            self._clock(), *(graph.manifest.created_at for graph in graphs)
+        )
+        batches = tuple(
+            self._validator.evaluate(
+                graph.run,
+                graph.attempt,
+                output_artifacts=dict(item.outputs),
+                context=context,
+                evaluated_at=compared_at,
+                identity_seed=f"preview:{index}:{selection.run.digest}",
+            )
+            for index, (graph, item, selection) in enumerate(
+                zip(graphs, evidence, (left, right), strict=True)
+            )
+        )
+        self._comparison(
+            graphs,
+            batches,
+            verified,
+            canonical_digest(("comparison-preview-v1", asdict(left), asdict(right))),
+            compared_at,
+            context,
+        )
+        return verified
+
     def _saved_reservation(self, reservation, context):
         try:
             return self._operations.read(context=context) or reservation
@@ -456,13 +502,14 @@ class RunComparisonApplication:
                 limitations=(),
             )
         )
+        native_available = bool(native.queries)
         findings.append(
             CompatibilityFinding(
                 id="native-query",
                 dimension="native-query",
                 severity="info",
-                status="passed",
-                observed_value=True,
+                status="passed" if native_available else "unavailable",
+                observed_value=True if native_available else None,
                 expected_condition="Native projections agree with exact frozen inputs and verified artifact bytes.",
                 evidence=tuple(graph.attempt.exact_ref() for graph in graphs),
                 method=canonical_bytes(asdict(native)).decode(),
