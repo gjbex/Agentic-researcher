@@ -4,6 +4,7 @@ from agentic_researcher.adapters.filesystem.artifacts import LocalArtifactStore
 from agentic_researcher.adapters.filesystem.configuration import (
     FilesystemConfigurationLoader,
 )
+from agentic_researcher.adapters.filesystem.deliveries import FileDeliveryRepository
 from agentic_researcher.adapters.filesystem.inputs import FileInputVerifier
 from agentic_researcher.adapters.filesystem.paths import AnchoredPathResolver
 from agentic_researcher.adapters.filesystem.repositories import (
@@ -22,6 +23,7 @@ from agentic_researcher.adapters.filesystem.specifications import (
 __all__ = [
     "AnchoredPathResolver",
     "FileAttemptOrdinalRepository",
+    "FileDeliveryRepository",
     "FileFinalizationJournal",
     "FileEvidenceQueryRepository",
     "FileIdempotencyRepository",

@@ -29,6 +29,7 @@ from agentic_researcher.adapters.dvc.parameters import parse_stage_target
 from agentic_researcher.adapters.filesystem import (
     AnchoredPathResolver,
     FileAttemptOrdinalRepository,
+    FileDeliveryRepository,
     FileFinalizationJournal,
     FileIdempotencyRepository,
     FileInputVerifier,
@@ -47,10 +48,13 @@ from agentic_researcher.adapters.local import (
 from agentic_researcher.application import (
     ArtifactFinalizationService,
     AttemptWorkspaceManager,
+    ConfigurationQueryService,
+    ExperimentPlanningService,
     RunApplication,
     RunComparisonApplication,
     RunConfigurationService,
     RunRuntime,
+    RunSubmissionService,
 )
 from agentic_researcher.application.configuration import (
     ConfigurationIssue,
@@ -298,6 +302,7 @@ class ProductionComposition:
     executor_id: str
     executable_id: str
     runs: RunApplication
+    submission: RunSubmissionService
     comparison: RunComparisonApplication | None
     capabilities: tuple[CapabilityLimit, ...]
     owners: tuple[OwnerSummary, ...]
@@ -543,6 +548,35 @@ class ProductionBootstrap:
                 prepare_artifacts=prepare_artifacts,
             )
             run_service = RunApplication(run_configuration, runtime)
+            capabilities = _capability_projection(executor)
+            owners = _owner_projection(project, stores, execution_kind)
+            configuration_queries = ConfigurationQueryService(
+                self._bound_loader,
+                project_selection=self.project_root,
+                exact_specifications=snapshots,
+                owners=owners,
+                capabilities=capabilities,
+            )
+            planning = ExperimentPlanningService(
+                run_configuration,
+                self._bound_loader,
+                project_selection=self.project_root,
+                site_selection=self.site_selection,
+                capabilities=capabilities,
+            )
+            submission = RunSubmissionService(
+                configuration=configuration_queries,
+                planning=planning,
+                runs=run_service,
+                deliveries=FileDeliveryRepository(operations_root),
+                project_uid=project.project_uid,
+                project_selection=self.project_root,
+                site_selection=self.site_selection,
+                expected_experiment=specification_ref(
+                    experiment, project_uid=project.project_uid
+                ),
+                record_dirty=record_dirty,
+            )
             return ProductionComposition(
                 project=project,
                 study=study,
@@ -551,9 +585,10 @@ class ProductionBootstrap:
                 executor_id=executor_policy.id,
                 executable_id=executable.id,
                 runs=run_service,
+                submission=submission,
                 comparison=comparison,
-                capabilities=_capability_projection(executor),
-                owners=_owner_projection(project, stores, execution_kind),
+                capabilities=capabilities,
+                owners=owners,
             )
         except ConfigurationIssue as issue:
             raise _configuration_failure(issue, operation) from issue

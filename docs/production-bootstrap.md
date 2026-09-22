@@ -1,8 +1,8 @@
 # Production bootstrap and composition
 
-M3 WP3 provides the production composition root and WP4 adds its safe DVC
-execution workflow in `agentic_researcher.bootstrap`. It is a library API; no
-CLI is installed yet.
+M3 WP3 provides the production composition root, WP4 adds its safe DVC
+execution workflow, and WP6 exposes preview and durable semantic submission in
+`agentic_researcher.bootstrap`. It is a library API; no CLI is installed yet.
 `ProductionBootstrap` discovers and pins one Project, loads one explicitly
 selected Site profile without fallback, validates owner roots, and composes the
 existing application services through public ports.
@@ -24,11 +24,11 @@ not create diagnostic files or contaminate a future JSON transport.
 
 The configured durable generated-record backend must currently be a `file:`
 owner. Production records and exact historical Spec snapshots are scoped by
-Project UID below `results/records/<project-uid>/`. Operation descriptors,
-lifecycle journals, finalization state, and locks are scoped below
-`results/operations/<project-uid>/`; they do not rely on `.research/` as their
-sole copy. Attempt work areas remain recoverable generated state below the
-Project's configured generated-state root.
+Project UID below `results/records/<project-uid>/`. Delivery descriptors,
+operation checkpoints, lifecycle journals, finalization state, and locks are
+scoped below `results/operations/<project-uid>/`; they do not rely on
+`.research/` as their sole copy. Attempt work areas remain recoverable generated
+state below the Project's configured generated-state root.
 
 Every existing prefix of a trusted owner root is checked before composition.
 Symlinks and non-directory components fail before repository or process
@@ -84,8 +84,54 @@ partial, symlinked, overlapping, stale-baseline, occupied-ref, or corrupt
 checkpoints fail explicitly. Cleanup is limited to the exact authenticated
 allocation and does not invoke Git reset, experiment deletion, or DVC GC.
 
-The following is the library shape; callers must supply a validated Site file
-and a canonical `RunRequest`:
+New callers use `composition.submission`: `preview` is read-only, while
+`submit` atomically stores semantic intent and the generated full request before
+handing off to the existing execution state machine.
+
+```python
+from agentic_researcher.application import RunSubmitIntent
+from agentic_researcher.bootstrap import ProductionBootstrap
+from agentic_researcher.ports import OperationContext
+
+intent = RunSubmitIntent(
+    schema_version=1,
+    actor="researcher:example",
+    idempotency_key="mesh-0.05",
+    experiment={
+        "kind": "current",
+        "study_id": "finite-difference-convergence",
+        "experiment_id": "local-mesh-convergence",
+    },
+    parameters=({"id": "step-size", "value": 0.05},),
+)
+context = OperationContext(
+    correlation_id="00000000-0000-4000-8000-000000000001",
+    operation="run.submit",
+)
+with ProductionBootstrap(
+    project_selection=project_root,
+    site_selection=site_file,
+    context=context,
+) as bootstrap:
+    composition = bootstrap.compose(
+        study_id="finite-difference-convergence",
+        experiment_id="local-mesh-convergence",
+    )
+    preview = composition.submission.preview(intent, context=context)
+    result = composition.submission.submit(intent, context=context)
+```
+
+The durable descriptor is keyed by Project, operation, and caller key. It
+contains the `request-intent-v1` digest and payload, exact
+Project/Study/Experiment targets, and the original UUID/time-bearing
+`RunRequest`. A completed replay first verifies the original execution evidence,
+then compares the stored public result. Changed semantic intent conflicts; a
+lost `.research/` tree or changed current Experiment cannot redirect completed
+delivery. Before a new delivery, the composition also rejects source drift from
+the exact Experiment it bound.
+
+The lower-level `composition.runs` service remains available to callers that
+already own a canonical `RunRequest`:
 
 ```python
 from agentic_researcher.bootstrap import ProductionBootstrap
@@ -111,5 +157,4 @@ with ProductionBootstrap(
     )
 ```
 
-Preview/query facade methods, durable CLI delivery, and the installed command
-remain later M3 work packages.
+The installed command and its thin handlers remain later M3 work packages.

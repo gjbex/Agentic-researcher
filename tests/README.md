@@ -21,6 +21,14 @@ now covers port materialization, passing/scientific-failing/process-failing
 execution, timeout, cancellation, dirty/stale admission, input/output corruption,
 cold graph reload, redelivery/conflict, comparison, retention, and recovery.
 
+M3 WP6 adds `unit/test_m3_delivery.py` and the production-composition cases in
+`unit/test_m3_bootstrap.py`. They cover atomic durable delivery ownership,
+payload/digest integrity, independent-process same-key replay without extra
+records, semantic conflict, scratch loss, completed replay after current-source
+change, and pre-execution source drift. `unit/test_m3_discovery.py` covers
+read-only previews, visible approval requirements, declared future effects, and
+equal resolved scientific values with truthful configuration/override origins.
+
 Run the local tiny-study acceptance slice with:
 
 ```bash

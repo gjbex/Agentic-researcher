@@ -13,6 +13,10 @@ from agentic_researcher.ports.comparisons import (
     RunComparisonPort,
     RunMetricEvidence,
 )
+from agentic_researcher.ports.deliveries import (
+    DeliveryDescriptor,
+    DeliveryRepository,
+)
 from agentic_researcher.ports.dvc import (
     DvcArtifactIdentity,
     DvcArtifactVerificationRequest,
@@ -117,6 +121,8 @@ __all__ = [
     "AttemptOrdinalReservation",
     "CancellationPort",
     "DvcArtifactIdentity",
+    "DeliveryDescriptor",
+    "DeliveryRepository",
     "DvcArtifactVerificationRequest",
     "DvcArtifactVerificationResult",
     "DvcCapabilityInspectionRequest",

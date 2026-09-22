@@ -564,8 +564,8 @@ def _supplied_fields(model: BaseModel, prefix: str = "") -> list[str]:
     return sorted(paths)
 
 
-def semantic_intent_digest(request: _Mutation) -> QualifiedSHA256:
-    """Type-tagged request-intent-v1 projection; persistence is WP6's concern."""
+def semantic_intent_projection(request: _Mutation) -> dict[str, object]:
+    """Return the canonical request-intent-v1 semantic projection."""
     projection = request.model_dump(mode="python", exclude=_DISPLAY_FIELDS)
     if isinstance(request, RunSubmitIntent):
         for name in ("parameters", "seeds"):
@@ -576,14 +576,17 @@ def semantic_intent_digest(request: _Mutation) -> QualifiedSHA256:
                 type(value)
             ]
             item["value"] = {"type": tag, "value": value}
-    return canonical_digest(
-        {
-            "profile": "request-intent-v1",
-            "operation": request.operation,
-            "request": projection,
-            "supplied_fields": request.supplied_fields,
-        }
-    )
+    return {
+        "profile": "request-intent-v1",
+        "operation": request.operation,
+        "request": projection,
+        "supplied_fields": request.supplied_fields,
+    }
+
+
+def semantic_intent_digest(request: _Mutation) -> QualifiedSHA256:
+    """Digest the type-tagged request-intent-v1 semantic projection."""
+    return canonical_digest(semantic_intent_projection(request))
 
 
 PUBLIC_BOUNDARY_MODELS = (
@@ -618,4 +621,5 @@ PUBLIC_BOUNDARY_MODELS = (
 __all__ = [model.__name__ for model in PUBLIC_BOUNDARY_MODELS] + [
     "EvidenceExclusion",
     "semantic_intent_digest",
+    "semantic_intent_projection",
 ]

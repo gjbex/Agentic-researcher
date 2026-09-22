@@ -63,7 +63,9 @@ from agentic_researcher.application.contracts import (
     StudySynthesizeRequest,
     StudyValidateRequest,
     semantic_intent_digest,
+    semantic_intent_projection,
 )
+from agentic_researcher.application.delivery import RunSubmissionService
 from agentic_researcher.application.discovery import (
     ConfigurationQueryService,
     EvidenceQueryService,
@@ -141,6 +143,7 @@ __all__ = [
     "RunStatusRequest",
     "RunStatusView",
     "RunSubmissionResult",
+    "RunSubmissionService",
     "RunSubmitIntent",
     "SiteConfiguration",
     "select_executor_policy",
@@ -159,6 +162,7 @@ __all__ = [
     "RunResult",
     "portable_path_parts",
     "semantic_intent_digest",
+    "semantic_intent_projection",
     "validate_evidence_selection",
     "validate_reproduction_source",
     "verify_declared_inputs",

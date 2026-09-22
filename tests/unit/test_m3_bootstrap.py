@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from agentic_researcher.adapters.filesystem import FilesystemConfigurationLoader
+from agentic_researcher.application import RunSubmissionResult, RunSubmitIntent
 from agentic_researcher.bootstrap import ProductionBootstrap
 from agentic_researcher.domain import RunRequest, raw_octets_digest, specification_ref
 from agentic_researcher.ports import FrameworkFailure, OperationContext
@@ -102,6 +103,22 @@ def _request(root: Path, experiment_id: str = LOCAL_EXPERIMENT) -> RunRequest:
     )
 
 
+def _intent(**changes) -> RunSubmitIntent:
+    return RunSubmitIntent.model_validate(
+        {
+            "schema_version": 1,
+            "actor": "researcher:test",
+            "idempotency_key": "wp6-production-local",
+            "experiment": {
+                "kind": "current",
+                "study_id": STUDY_ID,
+                "experiment_id": LOCAL_EXPERIMENT,
+            },
+            **changes,
+        }
+    )
+
+
 def test_production_composition_executes_without_test_helpers(
     project_root: Path, tmp_path: Path
 ) -> None:
@@ -129,6 +146,158 @@ def test_production_composition_executes_without_test_helpers(
     durable = project_root / "results" / "records" / composition.project.project_uid
     assert (durable / "run" / f"{result.run.id}.json").is_file()
     assert len(list((durable / "specifications").rglob("*.json"))) == 3
+
+
+def test_submission_replays_original_request_after_scratch_and_source_loss(
+    project_root: Path, tmp_path: Path
+) -> None:
+    site = _site(tmp_path)
+    intent = _intent()
+    context = _context("run.submit")
+    with ProductionBootstrap(
+        project_selection=project_root,
+        site_selection=site,
+        context=context,
+    ) as bootstrap:
+        composition = bootstrap.compose(
+            study_id=STUDY_ID,
+            experiment_id=LOCAL_EXPERIMENT,
+        )
+        before_preview = tuple(project_root.rglob("results"))
+        preview = composition.submission.preview(intent, context=context)
+        assert preview.proposed_effects[0].kind == "delivery-create"
+        assert tuple(project_root.rglob("results")) == before_preview
+        first = composition.submission.submit(intent, context=context)
+        records = project_root / "results" / "records"
+        first_counts = tuple(
+            len(list(records.rglob(f"{kind}/*.json")))
+            for kind in ("run", "execution-attempt", "run-evidence-manifest")
+        )
+
+    scratch = project_root / ".research"
+    if scratch.exists():
+        shutil.rmtree(scratch)
+    experiment = (
+        project_root
+        / "research"
+        / "studies"
+        / STUDY_ID
+        / "experiments"
+        / f"{LOCAL_EXPERIMENT}.toml"
+    )
+    experiment.write_text(
+        experiment.read_text(encoding="utf-8").replace(
+            'description = "Preserve a controlled nonzero process exit without fabricating scientific evidence"',
+            'description = "Changed after completed delivery"',
+        ),
+        encoding="utf-8",
+    )
+
+    replay_process = subprocess.run(
+        (
+            sys.executable,
+            "-c",
+            (
+                "import sys; "
+                "from agentic_researcher.application import RunSubmitIntent; "
+                "from agentic_researcher.bootstrap import ProductionBootstrap; "
+                "from agentic_researcher.ports import OperationContext; "
+                f"context=OperationContext(correlation_id='{CORRELATION_ID}', operation='run.submit'); "
+                f"intent=RunSubmitIntent.model_validate_json({intent.model_dump_json()!r}); "
+                "bootstrap=ProductionBootstrap(project_selection=sys.argv[1], site_selection=sys.argv[2], context=context); "
+                f"composition=bootstrap.compose(study_id='{STUDY_ID}', experiment_id='{LOCAL_EXPERIMENT}'); "
+                "print(composition.submission.submit(intent, context=context).model_dump_json()); "
+                "bootstrap.close()"
+            ),
+            str(project_root),
+            str(site),
+        ),
+        cwd=REPOSITORY_ROOT,
+        check=True,
+        text=True,
+        capture_output=True,
+    )
+    replay = RunSubmissionResult.model_validate_json(replay_process.stdout)
+
+    assert replay == first
+    replay_counts = tuple(
+        len(list(records.rglob(f"{kind}/*.json")))
+        for kind in ("run", "execution-attempt", "run-evidence-manifest")
+    )
+    assert replay_counts == first_counts
+
+
+def test_submission_rejects_changed_intent_and_pre_execution_source_drift(
+    project_root: Path, tmp_path: Path
+) -> None:
+    site = _site(tmp_path)
+    context = _context("run.submit")
+    with ProductionBootstrap(
+        project_selection=project_root,
+        site_selection=site,
+        context=context,
+    ) as bootstrap:
+        composition = bootstrap.compose(
+            study_id=STUDY_ID,
+            experiment_id=LOCAL_EXPERIMENT,
+        )
+        composition.submission.submit(_intent(), context=context)
+        conflicting_intents = (
+            _intent(actor="researcher:other"),
+            _intent(
+                experiment={
+                    "kind": "current",
+                    "study_id": STUDY_ID,
+                    "experiment_id": "local-slow-execution",
+                }
+            ),
+            _intent(parameters=({"id": "changed", "value": 1},)),
+            _intent(seeds=({"id": "changed", "value": 1},)),
+            _intent(resources={"cpu_cores": 2}),
+        )
+        for changed in conflicting_intents:
+            with pytest.raises(FrameworkFailure) as conflict:
+                composition.submission.submit(changed, context=context)
+            assert conflict.value.code == "conflict.idempotency"
+
+    drift_root = tmp_path / "drift-project"
+    shutil.copytree(TINY_STUDY_ROOT, drift_root)
+    _run_git(drift_root, "init", "--quiet")
+    _run_git(drift_root, "config", "user.name", "WP6 test")
+    _run_git(drift_root, "config", "user.email", "wp6@example.invalid")
+    _run_git(drift_root, "config", "commit.gpgsign", "false")
+    _run_git(drift_root, "add", ".")
+    _run_git(drift_root, "commit", "--quiet", "-m", "Fixture baseline")
+    with ProductionBootstrap(
+        project_selection=drift_root,
+        site_selection=site,
+        context=context,
+    ) as bootstrap:
+        composition = bootstrap.compose(
+            study_id=STUDY_ID,
+            experiment_id=LOCAL_EXPERIMENT,
+        )
+        composition.submission.preview(_intent(), context=context)
+        experiment = (
+            drift_root
+            / "research"
+            / "studies"
+            / STUDY_ID
+            / "experiments"
+            / f"{LOCAL_EXPERIMENT}.toml"
+        )
+        experiment.write_text(
+            experiment.read_text(encoding="utf-8").replace(
+                'description = "Preserve a controlled nonzero process exit without fabricating scientific evidence"',
+                'description = "Drift before submit"',
+            ),
+            encoding="utf-8",
+        )
+        with pytest.raises(FrameworkFailure) as stale:
+            composition.submission.submit(_intent(), context=context)
+    assert stale.value.code == "reference.stale"
+    assert not list(drift_root.rglob("deliveries/*.json"))
+    assert not list(drift_root.rglob("run/*.json"))
 
 
 def test_explicit_invalid_site_has_no_fallback(project_root: Path, tmp_path: Path):

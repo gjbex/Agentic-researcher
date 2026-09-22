@@ -170,8 +170,106 @@ def test_experiment_plan_reuses_resolution_and_optionally_reports_traces(
     assert preview.source_traces
     assert preview.source_traces[0].layers[0].layer == "run-override"
     assert preview.code_identity == _snapshot().code
-    assert preview.proposed_effects[0].kind == "execute"
+    assert tuple(item.kind for item in preview.proposed_effects) == (
+        "delivery-create",
+        "spec-snapshot",
+        "record-create",
+        "execute",
+    )
+    assert preview.readiness[0].code == "policy.execute-allowed"
     assert _tree(root) == before
+
+
+def test_preview_exposes_approval_without_reserving_or_writing(tmp_path: Path) -> None:
+    root = tmp_path / "project"
+    shutil.copytree(TINY_STUDY, root)
+    project = root / "project.toml"
+    project.write_text(
+        project.read_text(encoding="utf-8").replace(
+            'action = "execute"\ndecision = "allow"',
+            'action = "execute"\ndecision = "require-approval"',
+        ),
+        encoding="utf-8",
+    )
+    before = _tree(root)
+    loader = FilesystemConfigurationLoader()
+    planner = ExperimentPlanningService(
+        RunConfigurationService(loader, MutableIdentityResolver(_snapshot())),
+        loader,
+        project_selection=root,
+        now=lambda: DOMAIN_TEST_VALUES.utc_timestamp,
+    )
+
+    preview = planner.plan(
+        ExperimentPlanRequest(
+            schema_version=1,
+            experiment={
+                "kind": "current",
+                "study_id": STUDY_ID,
+                "experiment_id": "mesh-convergence",
+            },
+        ),
+        context=_context("experiment.plan"),
+    )
+
+    assert preview.readiness[0].code == "policy.approval-required"
+    assert preview.readiness[0].status == "blocked"
+    assert _tree(root) == before
+    assert not (root / ".research").exists()
+    assert not (root / "results").exists()
+
+
+def test_explicit_override_equal_to_toml_preserves_values_and_changes_origins(
+    tmp_path: Path,
+) -> None:
+    root = tmp_path / "project"
+    shutil.copytree(TINY_STUDY, root)
+    loader = FilesystemConfigurationLoader()
+    planner = ExperimentPlanningService(
+        RunConfigurationService(loader, MutableIdentityResolver(_snapshot())),
+        loader,
+        project_selection=root,
+        now=lambda: DOMAIN_TEST_VALUES.utc_timestamp,
+    )
+    selector = {
+        "kind": "current",
+        "study_id": STUDY_ID,
+        "experiment_id": "mesh-convergence",
+    }
+    configured = planner.plan(
+        ExperimentPlanRequest(schema_version=1, experiment=selector),
+        context=_context("experiment.plan"),
+    )
+    explicit = planner.plan(
+        ExperimentPlanRequest(
+            schema_version=1,
+            experiment=selector,
+            parameters=(
+                {
+                    "id": configured.parameters[0].id,
+                    "value": configured.parameters[0].value,
+                },
+            ),
+        ),
+        context=_context("experiment.plan"),
+    )
+
+    assert explicit.parameters == configured.parameters
+    assert explicit.seeds == configured.seeds
+    assert explicit.execution == configured.execution
+    assert explicit.resources == configured.resources
+    configured_origin = next(
+        item
+        for item in configured.value_origins
+        if item.category == "parameter" and item.name == configured.parameters[0].id
+    )
+    explicit_origin = next(
+        item
+        for item in explicit.value_origins
+        if item.category == "parameter" and item.name == configured.parameters[0].id
+    )
+    assert configured_origin.source == "experiment"
+    assert explicit_origin.source == "run-override"
 
 
 def _failed_attempt(run):

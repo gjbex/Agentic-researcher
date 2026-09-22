@@ -22,7 +22,10 @@ integer, float and string parameter values, and excludes the delivery key and
 display/preview flags. Actor, exact selectors, scientific values, environment
 change opt-in and promotion approval remain intent. Full requests use ordinary
 typed JSON so `1.0` remains a float; JCS bytes are for digest calculation.
-Durable delivery storage and replay remain WP6.
+WP6 now persists that projection, the original generated `RunRequest`, resolved
+exact targets, and the verified public result in the Project-scoped durable
+operations owner. Redelivery compares semantic intent and reuses the stored
+request without resolving a completed current selector again.
 
 ## Explicit v2 declarations and Run contracts
 

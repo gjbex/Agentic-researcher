@@ -404,7 +404,7 @@ Exit evidence:
 
 ### Work package 6: share preview, admission, and durable delivery semantics
 
-- Status: planned
+- Status: complete (2026-09-22)
 - Depends on: work packages 2 through 5
 
 Expose preview and submit preparation over the existing resolution/freeze path.
@@ -958,3 +958,44 @@ offline lock freshness, and diff checks passed. The focused native suites above
 were run; the full native-DVC suite, MCP, schedulers, network remotes, hosted
 compatibility, additional scientific workloads, and installed-CLI acceptance
 were not run.
+
+## WP6 verification record (2026-09-22)
+
+WP6 adds a backend-independent durable delivery port, an atomic filesystem
+owner below `results/operations/<project-uid>/deliveries`, and the public
+`RunSubmissionService` exposed by production composition. The service persists
+the canonical `request-intent-v1` projection, exact resolved targets, and the
+original UUID/time-bearing `RunRequest` before handing off to the existing
+checkpointed executor. A replay compares semantic intent, uses that original
+request, exact-verifies completed evidence, and then verifies the stored public
+result; it does not re-resolve a completed current selector.
+
+Planning preview remains outside the delivery lock and reports approval state,
+capability limits, source traces, and delivery/snapshot/record/execution effects.
+Production composition rejects pre-submit Experiment drift before creating the
+descriptor. Typed explicit overrides that equal TOML configuration retain equal
+resolved scientific values while their `ValueOrigin` records remain distinct.
+
+Focused acceptance:
+
+```bash
+uv run --locked pytest \
+  tests/unit/test_m3_contracts.py \
+  tests/unit/test_m3_delivery.py \
+  tests/unit/test_m3_discovery.py \
+  tests/unit/test_m3_bootstrap.py -q
+```
+
+Result: **165 passed in 4.94s**. This includes atomic create/complete/readback,
+corrupt-payload detection, lock contention, changed actor/target/parameter/seed/
+resource conflicts, independent-process replay with stable Run/attempt/manifest
+inventory, `.research/` loss, changed current source after completion, visible
+approval requirements, read-only preview, and pre-effect source-drift refusal.
+
+The final full locked profile passed with **1236 passed in 847.43s**. Its active
+DVC executable was 3.67.1; the isolated locked profile check confirmed both the
+reference and newest admitted patch as 3.67.1. Ruff lint and format,
+generated-schema freshness after generation, offline lock freshness, and diff
+checks passed. MCP, schedulers, network remotes, hosted compatibility,
+additional scientific workloads, and installed-CLI/distribution acceptance were
+not run; the installed command remains WP7.

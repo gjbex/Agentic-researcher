@@ -173,7 +173,7 @@ class ConfigurationQueryService:
         self, request: ExperimentValidateRequest, *, context: OperationContext
     ) -> SpecificationValidationReport:
         try:
-            project, study, experiment = self._experiment(
+            project, study, experiment = self.resolve_experiment(
                 request.experiment, context=context
             )
             validate_study_membership(project, study)
@@ -274,7 +274,21 @@ class ConfigurationQueryService:
             _require_project(
                 selector.reference.project_uid, project.project_uid, context
             )
-            study = self._read_exact(selector.reference, StudySpec, context)
+            try:
+                current = self._loader.load_study(
+                    anchor, study_id=selector.reference.study_id
+                ).value
+            except ConfigurationIssue as issue:
+                if issue.code != "reference.not-found":
+                    raise
+                current = None
+            study = (
+                current
+                if current is not None
+                and specification_ref(current, project_uid=project.project_uid)
+                == selector.reference
+                else self._read_exact(selector.reference, StudySpec, context)
+            )
         if study.id != (
             selector.study_id
             if isinstance(selector, CurrentStudySelector)
@@ -287,7 +301,7 @@ class ConfigurationQueryService:
             )
         return project, study
 
-    def _experiment(self, selector, *, context: OperationContext):
+    def resolve_experiment(self, selector, *, context: OperationContext):
         anchor = self._loader.discover_project(self._project_selection)
         project = self._loader.load_project(anchor).value
         if isinstance(selector, CurrentExperimentSelector):
@@ -301,7 +315,23 @@ class ConfigurationQueryService:
             reference = selector.reference
             _require_project(reference.project_uid, project.project_uid, context)
             study = self._loader.load_study(anchor, study_id=reference.study_id).value
-            experiment = self._read_exact(reference, ExperimentSpec, context)
+            try:
+                current = self._loader.load_experiment(
+                    anchor,
+                    study_id=reference.study_id,
+                    experiment_id=reference.experiment_id,
+                ).value
+            except ConfigurationIssue as issue:
+                if issue.code != "reference.not-found":
+                    raise
+                current = None
+            experiment = (
+                current
+                if current is not None
+                and specification_ref(current, project_uid=project.project_uid)
+                == reference
+                else self._read_exact(reference, ExperimentSpec, context)
+            )
         return project, study, experiment
 
     def _read_exact(self, reference, model_type, context: OperationContext):
@@ -413,18 +443,45 @@ class ExperimentPlanningService:
             )
             for item in plan.capabilities
         )
-        readiness = (
-            (
-                ReadinessFinding(
-                    code="record-dirty.unsupported",
-                    status="blocked",
-                    message="The isolated execution strategy does not support recording a dirty source checkout.",
-                    reference=plan.experiment_spec,
-                ),
-            )
-            if request.record_dirty
-            else ()
+        approval, approval_reason = _execution_approval(
+            prepared.context.project, prepared.context.site_profile
         )
+        readiness_items = [
+            ReadinessFinding(
+                code=(
+                    "policy.execute-allowed"
+                    if approval == "allow"
+                    else "policy.approval-required"
+                    if approval == "require-approval"
+                    else "policy.denied"
+                ),
+                status="ready" if approval == "allow" else "blocked",
+                message=approval_reason,
+                reference=plan.project_spec,
+            )
+        ]
+        if request.record_dirty:
+            dirty_supported = (
+                experiment.execution.kind == "dvc-stage"
+                and prepared.context.project.allow_dirty_dvc_execution
+            )
+            readiness_items.append(
+                ReadinessFinding(
+                    code=(
+                        "record-dirty.allowed"
+                        if dirty_supported
+                        else "record-dirty.unsupported"
+                    ),
+                    status="ready" if dirty_supported else "blocked",
+                    message=(
+                        "Project policy permits recording the dirty DVC checkout."
+                        if dirty_supported
+                        else "The selected execution and Project policy do not permit recording a dirty source checkout."
+                    ),
+                    reference=plan.experiment_spec,
+                )
+            )
+        readiness = tuple(readiness_items)
         return RunPlanPreview(
             schema_version=1,
             project=plan.project_spec,
@@ -454,12 +511,62 @@ class ExperimentPlanningService:
             capabilities=capabilities,
             proposed_effects=(
                 ProposedEffect(
+                    kind="delivery-create",
+                    owner=prepared.context.project.storage.generated_records_backend,
+                    description="Submit durably records the caller intent and generated request before effects.",
+                ),
+                ProposedEffect(
+                    kind="spec-snapshot",
+                    owner=prepared.context.project.storage.generated_records_backend,
+                    description="Submit freezes exact Project, Study, and Experiment specifications.",
+                    references=(
+                        plan.project_spec,
+                        plan.study_spec,
+                        plan.experiment_spec,
+                    ),
+                ),
+                ProposedEffect(
+                    kind="record-create",
+                    owner=prepared.context.project.storage.generated_records_backend,
+                    description="Submit may create immutable Run and evidence records.",
+                ),
+                ProposedEffect(
                     kind="execute",
                     owner=prepared.context.project.storage.generated_records_backend,
                     description="A later submit may execute this resolved scientific contract.",
                 ),
             ),
         )
+
+
+def _execution_approval(project, site_profile):
+    decision = project.approvals.decision_for("execute")
+    rule = next(
+        (item for item in project.approvals.rules if item.action == "execute"), None
+    )
+    reason = (
+        rule.reason if rule is not None else "The Project approval fallback applies."
+    )
+    site_project = next(
+        (
+            item
+            for item in (() if site_profile is None else site_profile.projects)
+            if item.project_uid == project.project_uid
+        ),
+        None,
+    )
+    site_rule = (
+        None
+        if site_project is None
+        else next(
+            (item for item in site_project.approval_rules if item.action == "execute"),
+            None,
+        )
+    )
+    rank = {"allow": 0, "require-approval": 1, "deny": 2}
+    if site_rule is not None and rank[site_rule.decision] > rank[decision]:
+        return site_rule.decision, site_rule.reason
+    return decision, reason
 
 
 class EvidenceQueryService:
