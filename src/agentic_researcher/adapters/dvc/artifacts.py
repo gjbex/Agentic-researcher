@@ -445,6 +445,14 @@ class DvcAttemptArtifactStore(DvcArtifactStore):
     def capture_bound(
         self, request: BoundArtifactCaptureRequest, *, context: OperationContext
     ) -> ArtifactRef:
+        artifact = self.plan_bound(request, context=context)
+        self.verify(artifact, context=context)
+        return artifact
+
+    def plan_bound(
+        self, request: BoundArtifactCaptureRequest, *, context: OperationContext
+    ) -> ArtifactRef:
+        """Compute an exact revision-bound ArtifactRef without creating state."""
         identity = self.bound_identity(request.logical_path, context=context)
         if (
             identity.digest != request.expected_digest
@@ -456,7 +464,7 @@ class DvcAttemptArtifactStore(DvcArtifactStore):
                 context,
             )
         metadata, stage = self.bindings[request.logical_path]
-        artifact = ArtifactRef(
+        return ArtifactRef(
             schema_version=1,
             id=request.artifact_id,
             uri=self._uri(
@@ -472,5 +480,3 @@ class DvcAttemptArtifactStore(DvcArtifactStore):
             role=request.role,
             owning_backend=self.owner_id,
         )
-        self.verify(artifact, context=context)
-        return artifact

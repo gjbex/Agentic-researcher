@@ -83,6 +83,7 @@ from agentic_researcher.application.paths import (
     ProjectPathAuthorizer,
     portable_path_parts,
 )
+from agentic_researcher.application.promotion import RunPromotionService
 from agentic_researcher.application.reproduction import RunReproductionService
 from agentic_researcher.application.runs import (
     LocalRunApplication,
@@ -143,6 +144,7 @@ __all__ = [
     "RunPlanPreview",
     "RunPromoteRequest",
     "RunPromotionResult",
+    "RunPromotionService",
     "RunReproduceRequest",
     "RunReproductionResult",
     "RunReproductionService",

@@ -15,7 +15,11 @@ from agentic_researcher.domain import (
     ExperimentSpecV2,
     InputContentContract,
     PortableInputBinding,
+    Promotion,
+    PromotionClosure,
+    PromotionValidationSummary,
     Run,
+    RunLifecycleEvent,
     RunPlanV2,
     RunV2,
     SpecificationSnapshot,
@@ -171,6 +175,86 @@ def m3_values():
         native_destinations=(),
     )
     promotion_ref = selection.run.model_copy(update={"kind": "promotion"})
+    validation_ref = selection.run.model_copy(update={"kind": "validation-result"})
+    policy_ref = selection.run.model_copy(update={"kind": "policy-decision"})
+    artifact = attempt.artifacts[0]
+    lifecycle = (
+        RunLifecycleEvent(
+            schema_version=1,
+            sequence=1,
+            occurred_at=FROZEN_AT,
+            idempotency_key="run:frozen",
+            run=selection.run,
+            state="frozen",
+        ),
+        RunLifecycleEvent(
+            schema_version=1,
+            sequence=2,
+            occurred_at=FROZEN_AT,
+            idempotency_key="run:staged",
+            run=selection.run,
+            state="staged",
+        ),
+        RunLifecycleEvent(
+            schema_version=1,
+            sequence=3,
+            occurred_at=FROZEN_AT,
+            idempotency_key="run:executing",
+            run=selection.run,
+            state="executing",
+        ),
+        RunLifecycleEvent(
+            schema_version=1,
+            sequence=4,
+            occurred_at=FROZEN_AT,
+            idempotency_key="run:executed",
+            run=selection.run,
+            state="executed",
+            successful_attempt=selection.attempt,
+        ),
+        RunLifecycleEvent(
+            schema_version=1,
+            sequence=5,
+            occurred_at=FROZEN_AT,
+            idempotency_key="run:verified",
+            run=selection.run,
+            state="verified",
+            validation_results=(validation_ref,),
+        ),
+    )
+    promotion = Promotion(
+        schema_version=1,
+        id=promotion_ref.id,
+        selection=selection,
+        actor="researcher:test",
+        promoted_at=FROZEN_AT,
+        rationale="Preserve negative and positive evidence",
+        intended_use="local-review",
+        validation=PromotionValidationSummary(
+            results=(validation_ref,), passed=1, failed=0, unavailable=0
+        ),
+        run_lifecycle=lifecycle,
+        closure=PromotionClosure(
+            specifications=(
+                source.project_spec,
+                source.study_spec,
+                source.experiment_spec,
+            ),
+            records=(
+                selection.run,
+                selection.manifest,
+                selection.attempt,
+                validation_ref,
+                policy_ref,
+                artifact.exact_ref(),
+            ),
+            artifacts=(artifact.exact_ref(),),
+        ),
+        project=source.project_spec,
+        policy_decision=policy_ref,
+        approved_plan=canonical_digest(promotion_plan),
+        backend_references=(),
+    )
     comparison_ref = selection.manifest.model_copy(update={"kind": "comparison"})
     comparison = api.RunComparisonResult(
         schema_version=1,
@@ -322,6 +406,7 @@ def m3_values():
                     "source_digest": "sha256:" + "b" * 64,
                 },
             ),
+            Promotion: promotion,
         }
     )
     return roots

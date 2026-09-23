@@ -16,9 +16,12 @@ import pytest
 from agentic_researcher.adapters.filesystem import FilesystemConfigurationLoader
 from agentic_researcher.application import (
     ComparisonPreview,
+    PromotionPreview,
     ReproductionPreview,
     RunComparisonResult,
     RunPlanPreview,
+    RunPromoteRequest,
+    RunPromotionResult,
     RunReproduceRequest,
     RunReproductionResult,
     RunStatusView,
@@ -27,8 +30,11 @@ from agentic_researcher.application import (
 )
 from agentic_researcher.bootstrap import ProductionBootstrap
 from agentic_researcher.domain import (
+    EvidenceSelection,
     ExecutionAttempt,
     FrameworkError,
+    Promotion,
+    RunEvidenceManifest,
     RunRequest,
     RunV2,
     raw_octets_digest,
@@ -186,6 +192,53 @@ def _reproduce_command(
         "researcher:test",
         "--idempotency-key",
         idempotency_key,
+    )
+
+
+def _promote_command(
+    project_root: Path,
+    site: Path,
+    selection: str,
+    idempotency_key: str,
+) -> tuple[str, ...]:
+    return (
+        str(Path(sys.executable).with_name("agentic-researcher")),
+        "--project",
+        str(project_root),
+        "--site-config",
+        str(site),
+        "--json",
+        "run",
+        "promote",
+        "--selection",
+        selection,
+        "--actor",
+        "researcher:test",
+        "--idempotency-key",
+        idempotency_key,
+        "--rationale",
+        "Retain the exact validation evidence for review.",
+        "--intended-use",
+        "Local scientific review and later synthesis.",
+    )
+
+
+def _promotion_request(
+    selection: EvidenceSelection,
+    idempotency_key: str,
+    *,
+    preview: bool = False,
+    approve_plan: str | None = None,
+) -> RunPromoteRequest:
+    return RunPromoteRequest(
+        schema_version=1,
+        selection=selection,
+        actor="researcher:test",
+        idempotency_key=idempotency_key,
+        preview=preview,
+        rationale="Retain the exact validation evidence for review.",
+        intended_use="Local scientific review and later synthesis.",
+        approve_plan=approve_plan,
     )
 
 
@@ -678,6 +731,454 @@ def test_installed_cli_reproduces_one_exact_linked_local_run(
     assert conflict_process.returncode == 4
     assert conflict.error.code == "conflict.idempotency"
     assert conflict_process.stderr == ""
+
+
+@pytest.mark.parametrize(
+    ("experiment_id", "source_status"),
+    (("local-mesh-convergence", 0), ("local-failing-validation", 10)),
+)
+def test_installed_cli_promotes_positive_and_negative_local_evidence(
+    project_root: Path,
+    tmp_path: Path,
+    experiment_id: str,
+    source_status: int,
+) -> None:
+    _add_local_file_binding(project_root)
+    site = _site(tmp_path)
+    source_process = subprocess.run(
+        _installed_command(
+            project_root, site, experiment_id, f"wp11-source-{experiment_id}"
+        ),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    assert source_process.returncode == source_status, source_process.stdout
+    source = RunSubmissionResult.model_validate_json(source_process.stdout)
+    selection = tmp_path / f"promotion-{experiment_id}.json"
+    selection.write_text(source.selection.model_dump_json(), encoding="utf-8")
+    command = _promote_command(
+        project_root,
+        site,
+        selection.name,
+        f"wp11-promotion-{experiment_id}",
+    )
+    before = tuple(project_root.rglob("promotion/*.json"))
+    preview_process = subprocess.run(
+        (*command, "--preview"),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    assert preview_process.returncode == 0, preview_process.stdout
+    preview = PromotionPreview.model_validate_json(preview_process.stdout)
+    assert tuple(project_root.rglob("promotion/*.json")) == before
+    assert all(item.status == "ready" for item in preview.readiness)
+
+    rejected_process = subprocess.run(
+        (*command, "--approve-plan", "sha256:" + "0" * 64),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    rejected = FrameworkError.model_validate_json(rejected_process.stdout)
+    assert rejected_process.returncode == 5
+    assert rejected.error.code == "policy.denied"
+    assert tuple(project_root.rglob("promotion/*.json")) == before
+
+    approved = (*command, "--approve-plan", preview.plan_digest)
+    first_process = subprocess.run(
+        approved,
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    assert first_process.returncode == 0, first_process.stdout
+    first = RunPromotionResult.model_validate_json(first_process.stdout)
+    replay_process = subprocess.run(
+        approved,
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    assert replay_process.returncode == 0, replay_process.stdout
+    replay = RunPromotionResult.model_validate_json(replay_process.stdout)
+    assert first == replay
+    assert first.approved_plan == preview.plan_digest
+    path = next(project_root.rglob(f"promotion/{first.promotion.id}.json"))
+    promotion = Promotion.model_validate_json(path.read_bytes())
+    assert promotion.selection == source.selection
+    if source_status == 10:
+        assert promotion.validation.failed > 0
+    else:
+        assert promotion.validation.failed == 0
+    assert any(
+        reference.kind == "artifact-ref" for reference in promotion.closure.records
+    )
+    conflict_process = subprocess.run(
+        tuple(
+            "wp11-conflicting-promotion"
+            if item == f"wp11-promotion-{experiment_id}"
+            else item
+            for item in approved
+        ),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    conflict = FrameworkError.model_validate_json(conflict_process.stdout)
+    assert conflict_process.returncode == 4
+    assert conflict.error.code == "conflict.already-exists"
+
+
+def test_promotion_policy_denial_cannot_be_overridden(
+    project_root: Path, tmp_path: Path
+) -> None:
+    _add_local_file_binding(project_root)
+    site = _site(tmp_path)
+    site.write_text(
+        site.read_text(encoding="utf-8").replace(
+            "approval_rules = []",
+            "\n".join(
+                (
+                    "[[projects.approval_rules]]",
+                    'action = "artifact-promotion"',
+                    'decision = "deny"',
+                    'reason = "This site forbids local promotion."',
+                )
+            ),
+        ),
+        encoding="utf-8",
+    )
+    source_process = subprocess.run(
+        _installed_command(
+            project_root, site, "local-mesh-convergence", "wp11-denied-source"
+        ),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    assert source_process.returncode == 0, source_process.stdout
+    source = RunSubmissionResult.model_validate_json(source_process.stdout)
+    policy_records = tuple(project_root.rglob("policy-decision/*.json"))
+    selection = tmp_path / "denied-promotion.json"
+    selection.write_text(source.selection.model_dump_json(), encoding="utf-8")
+    command = _promote_command(
+        project_root, site, selection.name, "wp11-denied-promotion"
+    )
+    preview_process = subprocess.run(
+        (*command, "--preview"),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    preview = PromotionPreview.model_validate_json(preview_process.stdout)
+    assert preview_process.returncode == 0
+    assert any(item.status == "blocked" for item in preview.readiness)
+    execution_process = subprocess.run(
+        (*command, "--approve-plan", preview.plan_digest),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    error = FrameworkError.model_validate_json(execution_process.stdout)
+    assert execution_process.returncode == 5
+    assert error.error.code == "policy.denied"
+    assert not tuple(project_root.rglob("promotion/*.json"))
+    assert tuple(project_root.rglob("policy-decision/*.json")) == policy_records
+
+
+@pytest.mark.parametrize(
+    ("unavailable", "expected_code"),
+    (
+        ("snapshot", "reference.not-found"),
+        ("input", "reference.not-found"),
+        ("artifact", "integrity.digest-mismatch"),
+        ("check", "reference.not-found"),
+    ),
+)
+def test_promotion_requires_complete_historical_and_payload_closure_before_effects(
+    project_root: Path,
+    tmp_path: Path,
+    unavailable: str,
+    expected_code: str,
+) -> None:
+    _add_local_file_binding(project_root)
+    site = _site(tmp_path)
+    source_process = subprocess.run(
+        _installed_command(
+            project_root,
+            site,
+            "local-mesh-convergence",
+            f"wp11-incomplete-source-{unavailable}",
+        ),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    assert source_process.returncode == 0, source_process.stdout
+    source = RunSubmissionResult.model_validate_json(source_process.stdout)
+    selection = tmp_path / f"incomplete-promotion-{unavailable}.json"
+    selection.write_text(source.selection.model_dump_json(), encoding="utf-8")
+
+    if unavailable == "snapshot":
+        run_path = next(project_root.rglob(f"run/{source.selection.run.id}.json"))
+        run = RunV2.model_validate_json(run_path.read_bytes())
+        snapshot = (
+            project_root
+            / "results/records"
+            / run.project_spec.project_uid
+            / "specifications"
+            / run.project_spec.project_uid
+            / "experiment"
+            / run.study_spec.study_id
+            / run.experiment_spec.experiment_id
+            / f"{run.experiment_spec.revision}.json"
+        )
+        snapshot.unlink()
+    elif unavailable == "input":
+        (project_root / "data/analytic-reference.json").unlink()
+    elif unavailable == "artifact":
+        artifact = next(
+            item
+            for item in _attempt(project_root, source).artifacts
+            if item.role == "output"
+        )
+        assert artifact.uri.startswith("file:")
+        (project_root / artifact.uri.removeprefix("file:")).write_bytes(b"corrupt")
+    else:
+        manifest_path = next(
+            project_root.rglob(
+                f"run-evidence-manifest/{source.selection.manifest.id}.json"
+            )
+        )
+        manifest = RunEvidenceManifest.model_validate_json(manifest_path.read_bytes())
+        result = manifest.validation_results[0]
+        next(project_root.rglob(f"validation-result/{result.id}.json")).unlink()
+
+    promotions = tuple(project_root.rglob("promotion/*.json"))
+    decisions = tuple(project_root.rglob("policy-decision/*.json"))
+    process = subprocess.run(
+        (
+            *_promote_command(
+                project_root,
+                site,
+                selection.name,
+                f"wp11-incomplete-promotion-{unavailable}",
+            ),
+            "--preview",
+        ),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    error = FrameworkError.model_validate_json(process.stdout)
+    assert process.returncode != 0
+    assert error.error.code == expected_code
+    assert tuple(project_root.rglob("promotion/*.json")) == promotions
+    assert tuple(project_root.rglob("policy-decision/*.json")) == decisions
+
+
+def test_promotion_rejects_failed_attempt_before_effects(
+    project_root: Path, tmp_path: Path
+) -> None:
+    site = _site(tmp_path)
+    source_process = subprocess.run(
+        _installed_command(
+            project_root, site, LOCAL_EXPERIMENT, "wp11-failed-attempt-source"
+        ),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    assert source_process.returncode == 9, source_process.stdout
+    source = RunSubmissionResult.model_validate_json(source_process.stdout)
+    decisions = tuple(project_root.rglob("policy-decision/*.json"))
+    selection = tmp_path / "failed-attempt-promotion.json"
+    selection.write_text(source.selection.model_dump_json(), encoding="utf-8")
+    process = subprocess.run(
+        (
+            *_promote_command(
+                project_root, site, selection.name, "wp11-failed-attempt-promotion"
+            ),
+            "--preview",
+        ),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    error = FrameworkError.model_validate_json(process.stdout)
+    assert process.returncode != 0
+    assert error.error.code == "integrity.incomplete-inventory"
+    assert not tuple(project_root.rglob("promotion/*.json"))
+    assert tuple(project_root.rglob("policy-decision/*.json")) == decisions
+
+
+def test_promotion_rejects_comparison_manifest_before_effects(
+    project_root: Path, tmp_path: Path
+) -> None:
+    _add_local_file_binding(project_root)
+    site = _site(tmp_path)
+    submissions = []
+    for side in ("left", "right"):
+        process = subprocess.run(
+            _installed_command(
+                project_root,
+                site,
+                "local-mesh-convergence",
+                f"wp11-comparison-{side}",
+            ),
+            cwd=tmp_path,
+            check=False,
+            text=True,
+            capture_output=True,
+        )
+        assert process.returncode == 0, process.stdout
+        submissions.append(RunSubmissionResult.model_validate_json(process.stdout))
+        materialized = project_root / "results/local-metrics.json"
+        if materialized.exists():
+            materialized.unlink()
+    source_paths = []
+    for side, source in zip(("left", "right"), submissions, strict=True):
+        path = tmp_path / f"comparison-{side}.json"
+        path.write_text(source.selection.model_dump_json(), encoding="utf-8")
+        source_paths.append(path.name)
+    compare_process = subprocess.run(
+        (
+            str(Path(sys.executable).with_name("agentic-researcher")),
+            "--project",
+            str(project_root),
+            "--site-config",
+            str(site),
+            "--json",
+            "run",
+            "compare",
+            "--left",
+            source_paths[0],
+            "--right",
+            source_paths[1],
+            "--actor",
+            "researcher:test",
+            "--idempotency-key",
+            "wp11-comparison",
+        ),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    assert compare_process.returncode == 0, compare_process.stdout
+    comparison = RunComparisonResult.model_validate_json(compare_process.stdout)
+    decisions = tuple(project_root.rglob("policy-decision/*.json"))
+    selection = submissions[0].selection.model_copy(
+        update={"manifest": comparison.manifests[0]}
+    )
+    selection_path = tmp_path / "comparison-promotion.json"
+    selection_path.write_text(selection.model_dump_json(), encoding="utf-8")
+    process = subprocess.run(
+        (
+            *_promote_command(
+                project_root,
+                site,
+                selection_path.name,
+                "wp11-comparison-promotion",
+            ),
+            "--preview",
+        ),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    error = FrameworkError.model_validate_json(process.stdout)
+    assert process.returncode != 0
+    assert error.error.code == "capability.unsupported"
+    assert not tuple(project_root.rglob("promotion/*.json"))
+    assert tuple(project_root.rglob("policy-decision/*.json")) == decisions
+
+
+@pytest.mark.parametrize(
+    ("fault_stage", "expected_effect"),
+    (("after-temp-sync", "none"), ("after-publish", "complete")),
+)
+def test_promotion_recovers_before_and_after_durable_record_publication(
+    project_root: Path,
+    tmp_path: Path,
+    fault_stage: str,
+    expected_effect: str,
+) -> None:
+    _add_local_file_binding(project_root)
+    site = _site(tmp_path)
+    source_process = subprocess.run(
+        _installed_command(
+            project_root,
+            site,
+            "local-mesh-convergence",
+            f"wp11-record-fault-source-{fault_stage}",
+        ),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    assert source_process.returncode == 0, source_process.stdout
+    source = RunSubmissionResult.model_validate_json(source_process.stdout)
+    key = f"wp11-record-fault-promotion-{fault_stage}"
+    preview_request = _promotion_request(source.selection, key, preview=True)
+    context = _context("run.promote")
+    injected = False
+
+    def fail_promotion_record(stage: str, path: Path) -> None:
+        nonlocal injected
+        if not injected and stage == fault_stage and path.parent.name == "promotion":
+            injected = True
+            raise OSError(5, "injected promotion record interruption")
+
+    with ProductionBootstrap(
+        project_selection=project_root,
+        site_selection=site,
+        context=context,
+    ) as bootstrap:
+        composition = bootstrap.compose(
+            study_id=STUDY_ID, experiment_id="local-mesh-convergence"
+        )
+        preview = composition.promotion.preview(preview_request, context=context)
+        request = _promotion_request(
+            source.selection, key, approve_plan=preview.plan_digest
+        )
+        composition.promotion._records._fault_injector = fail_promotion_record
+        with pytest.raises(FrameworkFailure) as failure:
+            composition.promotion.promote(request, context=context)
+    assert injected
+    assert failure.value.code == "storage.write-failed"
+    assert failure.value.error.error.effect == expected_effect
+
+    with ProductionBootstrap(
+        project_selection=project_root,
+        site_selection=site,
+        context=context,
+    ) as bootstrap:
+        recovered = bootstrap.promotion_application(
+            request, context=context
+        ).run_promote(request, context=context)
+    stored = next(project_root.rglob(f"promotion/{recovered.promotion.id}.json"))
+    assert (
+        Promotion.model_validate_json(stored.read_bytes()).selection == source.selection
+    )
+    assert len(tuple(project_root.rglob("promotion/*.json"))) == 1
 
 
 def test_reproduction_preserves_scientific_failure_and_exit_status(

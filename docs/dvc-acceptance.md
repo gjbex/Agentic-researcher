@@ -85,10 +85,11 @@ checkpoints and exact inventory: ambiguous/live effects block, missing outcome
 facts can become LOST, and automatic native resubmission/retries are disabled.
 
 Retention is a caller-authorized create-once local branch plus verified receipt
-for an exact execution selection and its input/output closure. It is not remote
-durability, comparison-peer retention, complete promotion, publication, or a
-garbage-collection/deletion workflow. See [the adapter contract](dvc-artifacts.md)
-for runtime wiring and detailed limits.
+for an exact execution selection and its input/output closure. WP11 composes
+that backend root into the complete framework Promotion record and protected
+local closure. Neither layer is remote durability, comparison-peer retention,
+publication, or a garbage-collection/deletion workflow. See
+[the adapter contract](dvc-artifacts.md) for runtime wiring and detailed limits.
 
 ## Compatibility boundary
 
@@ -109,8 +110,10 @@ fixture metadata checks passed. The 12 clean-clone cases passed in both focused
 and full-profile runs. The fixture README was intentionally updated; its source,
 specifications, pointer, pipeline, lock, and payload declarations were unchanged.
 
-CLI, MCP, queues, schedulers, network remotes/plugins, publication, complete
-promotion orchestration, garbage collection, deletion, process sandboxing, and
-broad scientific workloads remain untested and outside this milestone. Timeout
+MCP, queues, schedulers, network remotes/plugins, publication, garbage
+collection, deletion, process sandboxing, and broad scientific workloads remain
+untested and outside this milestone. WP11 separately exercises complete local
+promotion orchestration through the installed CLI and production composition.
+Timeout
 and cancellation are bounded local process controls, not CPU/memory/GPU limits
 or child-filesystem confinement.

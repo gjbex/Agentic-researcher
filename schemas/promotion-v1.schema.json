@@ -1,0 +1,657 @@
+{
+  "$defs": {
+    "EvidenceSelection": {
+      "additionalProperties": false,
+      "description": "Three exact references; their membership must also be verified on read.",
+      "properties": {
+        "attempt": {
+          "$ref": "#/$defs/RecordRef"
+        },
+        "manifest": {
+          "$ref": "#/$defs/RecordRef"
+        },
+        "run": {
+          "$ref": "#/$defs/RecordRef"
+        },
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_version",
+        "run",
+        "manifest",
+        "attempt"
+      ],
+      "title": "EvidenceSelection",
+      "type": "object"
+    },
+    "ExperimentSpecificationRef": {
+      "additionalProperties": false,
+      "description": "Exact reference to one ExperimentSpec revision with full ancestry.",
+      "properties": {
+        "canonicalization": {
+          "const": "ar-jcs-v1",
+          "title": "Canonicalization",
+          "type": "string"
+        },
+        "digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "experiment_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Experiment Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "experiment",
+          "title": "Kind",
+          "type": "string"
+        },
+        "project_uid": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Project Uid",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "schema_version": {
+          "enum": [
+            1,
+            2
+          ],
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "study_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Study Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "project_uid",
+        "study_id",
+        "experiment_id",
+        "revision",
+        "schema_version",
+        "canonicalization",
+        "digest"
+      ],
+      "title": "ExperimentSpecificationRef",
+      "type": "object"
+    },
+    "IdentityValue": {
+      "additionalProperties": false,
+      "description": "A resolved identity in the namespace declared by ``kind``.",
+      "properties": {
+        "kind": {
+          "minLength": 1,
+          "title": "Kind",
+          "type": "string"
+        },
+        "value": {
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "value"
+      ],
+      "title": "IdentityValue",
+      "type": "object"
+    },
+    "NamedIdentity": {
+      "additionalProperties": false,
+      "description": "A named dependency, toolchain, environment, or hardware identity.",
+      "properties": {
+        "id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "identity": {
+          "$ref": "#/$defs/IdentityValue"
+        }
+      },
+      "required": [
+        "id",
+        "identity"
+      ],
+      "title": "NamedIdentity",
+      "type": "object"
+    },
+    "ProjectSpecificationRef": {
+      "additionalProperties": false,
+      "description": "Exact reference to one ProjectSpec revision and canonical content.",
+      "properties": {
+        "canonicalization": {
+          "const": "ar-jcs-v1",
+          "title": "Canonicalization",
+          "type": "string"
+        },
+        "digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "kind": {
+          "const": "project",
+          "title": "Kind",
+          "type": "string"
+        },
+        "project_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Project Id",
+          "type": "string"
+        },
+        "project_uid": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Project Uid",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "project_uid",
+        "project_id",
+        "revision",
+        "schema_version",
+        "canonicalization",
+        "digest"
+      ],
+      "title": "ProjectSpecificationRef",
+      "type": "object"
+    },
+    "PromotionClosure": {
+      "additionalProperties": false,
+      "description": "The authoritative framework closure rooted by one promotion.",
+      "properties": {
+        "artifacts": {
+          "items": {
+            "$ref": "#/$defs/RecordRef"
+          },
+          "minItems": 1,
+          "title": "Artifacts",
+          "type": "array"
+        },
+        "records": {
+          "items": {
+            "$ref": "#/$defs/RecordRef"
+          },
+          "minItems": 3,
+          "title": "Records",
+          "type": "array"
+        },
+        "specifications": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "experiment": "#/$defs/ExperimentSpecificationRef",
+                "project": "#/$defs/ProjectSpecificationRef",
+                "study": "#/$defs/StudySpecificationRef"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/ProjectSpecificationRef"
+              },
+              {
+                "$ref": "#/$defs/StudySpecificationRef"
+              },
+              {
+                "$ref": "#/$defs/ExperimentSpecificationRef"
+              }
+            ]
+          },
+          "minItems": 3,
+          "title": "Specifications",
+          "type": "array"
+        }
+      },
+      "required": [
+        "specifications",
+        "records",
+        "artifacts"
+      ],
+      "title": "PromotionClosure",
+      "type": "object"
+    },
+    "PromotionValidationSummary": {
+      "additionalProperties": false,
+      "description": "Lossless index of the detailed validation results selected for promotion.",
+      "properties": {
+        "failed": {
+          "minimum": 0,
+          "title": "Failed",
+          "type": "integer"
+        },
+        "passed": {
+          "minimum": 0,
+          "title": "Passed",
+          "type": "integer"
+        },
+        "results": {
+          "items": {
+            "$ref": "#/$defs/RecordRef"
+          },
+          "minItems": 1,
+          "title": "Results",
+          "type": "array"
+        },
+        "unavailable": {
+          "minimum": 0,
+          "title": "Unavailable",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "results",
+        "passed",
+        "failed",
+        "unavailable"
+      ],
+      "title": "PromotionValidationSummary",
+      "type": "object"
+    },
+    "RecordRef": {
+      "additionalProperties": false,
+      "description": "Exact reference to one immutable generated record.",
+      "properties": {
+        "canonicalization": {
+          "const": "ar-jcs-v1",
+          "title": "Canonicalization",
+          "type": "string"
+        },
+        "digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "run",
+            "execution-attempt",
+            "artifact-ref",
+            "observation",
+            "validation-result",
+            "comparison",
+            "policy-decision",
+            "study-synthesis",
+            "run-evidence-manifest",
+            "promotion",
+            "archive",
+            "deletion",
+            "hold",
+            "publication",
+            "export-manifest"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "schema_version": {
+          "enum": [
+            1,
+            2
+          ],
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "id",
+        "schema_version",
+        "canonicalization",
+        "digest"
+      ],
+      "title": "RecordRef",
+      "type": "object"
+    },
+    "RunLifecycleEvent": {
+      "additionalProperties": false,
+      "description": "One transition in an immutable Run's evidence lifecycle.",
+      "properties": {
+        "detail": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detail"
+        },
+        "failed_attempts": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/RecordRef"
+          },
+          "title": "Failed Attempts",
+          "type": "array"
+        },
+        "idempotency_key": {
+          "minLength": 1,
+          "title": "Idempotency Key",
+          "type": "string"
+        },
+        "occurred_at": {
+          "format": "date-time",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "run": {
+          "$ref": "#/$defs/RecordRef"
+        },
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "selection": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RecordRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "sequence": {
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "state": {
+          "enum": [
+            "frozen",
+            "staged",
+            "executing",
+            "executed",
+            "failed",
+            "verified",
+            "promoted",
+            "archived"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "successful_attempt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RecordRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "validation_results": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/RecordRef"
+          },
+          "title": "Validation Results",
+          "type": "array"
+        }
+      },
+      "required": [
+        "schema_version",
+        "sequence",
+        "occurred_at",
+        "idempotency_key",
+        "run",
+        "state"
+      ],
+      "title": "RunLifecycleEvent",
+      "type": "object"
+    },
+    "StudySpecificationRef": {
+      "additionalProperties": false,
+      "description": "Exact reference to one StudySpec revision with full Project ancestry.",
+      "properties": {
+        "canonicalization": {
+          "const": "ar-jcs-v1",
+          "title": "Canonicalization",
+          "type": "string"
+        },
+        "digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "kind": {
+          "const": "study",
+          "title": "Kind",
+          "type": "string"
+        },
+        "project_uid": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Project Uid",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "schema_version": {
+          "enum": [
+            1,
+            2
+          ],
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "study_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Study Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "project_uid",
+        "study_id",
+        "revision",
+        "schema_version",
+        "canonicalization",
+        "digest"
+      ],
+      "title": "StudySpecificationRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One deliberate, approved local retention decision.",
+  "properties": {
+    "actor": {
+      "minLength": 1,
+      "title": "Actor",
+      "type": "string"
+    },
+    "approved_plan": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Approved Plan",
+      "type": "string"
+    },
+    "backend_references": {
+      "items": {
+        "$ref": "#/$defs/NamedIdentity"
+      },
+      "title": "Backend References",
+      "type": "array"
+    },
+    "closure": {
+      "$ref": "#/$defs/PromotionClosure"
+    },
+    "id": {
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "intended_use": {
+      "minLength": 1,
+      "title": "Intended Use",
+      "type": "string"
+    },
+    "policy_decision": {
+      "$ref": "#/$defs/RecordRef"
+    },
+    "project": {
+      "$ref": "#/$defs/ProjectSpecificationRef"
+    },
+    "promoted_at": {
+      "format": "date-time",
+      "title": "Promoted At",
+      "type": "string"
+    },
+    "rationale": {
+      "minLength": 1,
+      "title": "Rationale",
+      "type": "string"
+    },
+    "related": {
+      "default": [],
+      "items": {
+        "anyOf": [
+          {
+            "discriminator": {
+              "mapping": {
+                "experiment": "#/$defs/ExperimentSpecificationRef",
+                "project": "#/$defs/ProjectSpecificationRef",
+                "study": "#/$defs/StudySpecificationRef"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/ProjectSpecificationRef"
+              },
+              {
+                "$ref": "#/$defs/StudySpecificationRef"
+              },
+              {
+                "$ref": "#/$defs/ExperimentSpecificationRef"
+              }
+            ]
+          },
+          {
+            "$ref": "#/$defs/RecordRef"
+          }
+        ]
+      },
+      "title": "Related",
+      "type": "array"
+    },
+    "run_lifecycle": {
+      "items": {
+        "$ref": "#/$defs/RunLifecycleEvent"
+      },
+      "minItems": 1,
+      "title": "Run Lifecycle",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "selection": {
+      "$ref": "#/$defs/EvidenceSelection"
+    },
+    "validation": {
+      "$ref": "#/$defs/PromotionValidationSummary"
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "selection",
+    "actor",
+    "promoted_at",
+    "rationale",
+    "intended_use",
+    "validation",
+    "run_lifecycle",
+    "closure",
+    "project",
+    "policy_decision",
+    "approved_plan",
+    "backend_references"
+  ],
+  "title": "Promotion",
+  "type": "object"
+}

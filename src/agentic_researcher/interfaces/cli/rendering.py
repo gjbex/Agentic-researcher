@@ -7,9 +7,11 @@ from pydantic import BaseModel
 from agentic_researcher.application import (
     ComparisonPreview,
     ProjectInspection,
+    PromotionPreview,
     ReproductionPreview,
     RunComparisonResult,
     RunPlanPreview,
+    RunPromotionResult,
     RunReproductionResult,
     RunStatusView,
     RunSubmissionResult,
@@ -138,6 +140,25 @@ def render_human(value: BaseModel) -> str:
             f"Comparison: {value.comparison.comparison.id if value.comparison else 'unavailable'}",
         ]
         lines.extend(_finding_lines(value.environment_changes))
+        return "\n".join(lines)
+    if isinstance(value, PromotionPreview):
+        lines = [
+            f"Promotion preview: {value.plan.selection.run.id}",
+            f"Plan digest: {value.plan_digest}",
+            f"Protected records: {len(value.plan.closure.records)}",
+            f"Protected artifacts: {len(value.plan.closure.artifacts)}",
+            f"Native destinations: {len(value.plan.native_destinations)}",
+        ]
+        lines.extend(_finding_lines(value.readiness))
+        return "\n".join(lines)
+    if isinstance(value, RunPromotionResult):
+        lines = [
+            f"Promotion: {value.promotion.id}",
+            f"Run: {value.selection.run.id}",
+            f"Approved plan: {value.approved_plan}",
+            f"Protected artifacts: {len(value.closure.artifacts)}",
+        ]
+        lines.extend(_finding_lines(value.verification))
         return "\n".join(lines)
     if isinstance(value, FrameworkError):
         return f"{value.error.code}: {value.error.message}"

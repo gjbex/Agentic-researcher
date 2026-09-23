@@ -147,6 +147,11 @@ from agentic_researcher.domain.policy import (
     PolicyRequestIdentity,
     validate_policy_decision,
 )
+from agentic_researcher.domain.promotions import (
+    Promotion,
+    PromotionClosure,
+    PromotionValidationSummary,
+)
 from agentic_researcher.domain.references import (
     ExactOwnerRef,
     ExperimentSpecificationRef,
@@ -292,6 +297,9 @@ __all__ = [
     "PolicyDecision",
     "PolicyReason",
     "PolicyRequestIdentity",
+    "Promotion",
+    "PromotionClosure",
+    "PromotionValidationSummary",
     "ProcessIdentity",
     "ProjectSiteProfile",
     "ProjectPaths",

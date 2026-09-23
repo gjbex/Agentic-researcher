@@ -22,6 +22,7 @@ from agentic_researcher.adapters.dvc import (
     DvcPlanningIdentityResolver,
     DvcPlanningInput,
     DvcProcessExecutor,
+    DvcRetentionRoots,
     DvcWorkspaceAllocator,
     IsolatedDvcExecutor,
     inspect_dvc_executable,
@@ -48,6 +49,10 @@ from agentic_researcher.adapters.local import (
     NeverCancelled,
     inspect_local_executable,
 )
+from agentic_researcher.adapters.promotion import (
+    DvcPromotionProtection,
+    LocalPromotionProtection,
+)
 from agentic_researcher.application import (
     ArtifactFinalizationService,
     AttemptWorkspaceManager,
@@ -59,6 +64,7 @@ from agentic_researcher.application import (
     RunComparisonApplication,
     RunComparisonService,
     RunConfigurationService,
+    RunPromotionService,
     RunReproductionService,
     RunRuntime,
     RunSubmissionService,
@@ -77,6 +83,7 @@ from agentic_researcher.application.contracts import (
     CapabilityLimit,
     OwnerSummary,
     RunCompareRequest,
+    RunPromoteRequest,
     RunReproduceRequest,
 )
 from agentic_researcher.application.paths import (
@@ -98,6 +105,7 @@ from agentic_researcher.domain import (
 from agentic_researcher.domain.input_bindings import DvcInputLocator
 from agentic_researcher.domain.versions import resolved_input_binding
 from agentic_researcher.policy import ProjectPolicyAdmission
+from agentic_researcher.ports.dvc import DvcRepositoryLocation
 from agentic_researcher.ports.errors import (
     FrameworkFailure,
     OperationContext,
@@ -319,6 +327,7 @@ class ProductionComposition:
     runs: RunApplication
     submission: RunSubmissionService
     reproduction: RunReproductionService
+    promotion: RunPromotionService
     application: ResearchApplication
     comparison: RunComparisonApplication
     capabilities: tuple[CapabilityLimit, ...]
@@ -418,6 +427,8 @@ class ProductionBootstrap:
             }
             logs = BoundedDiagnosticLogFactory(correlation_id=operation.correlation_id)
             prepare_artifacts = None
+            input_stores = dict(stores)
+            dvc_promotion_configuration = None
             if execution_kind == "local":
                 executor = LocalProcessExecutor()
                 identity_resolver = LocalPlanningIdentityResolver(
@@ -463,6 +474,20 @@ class ProductionBootstrap:
                     local_remote=Path(workspace_binding.object_remote_root),
                 )
                 stores[dvc_backend.id] = dvc_store
+                dvc_input_store = DvcAttemptArtifactStore(
+                    dvc_backend,
+                    resolver,
+                    bindings={
+                        binding.content.locator.member_path: (
+                            binding.content.locator.metadata_path,
+                            None,
+                        )
+                        for binding in bindings.values()
+                        if isinstance(binding.content.locator, DvcInputLocator)
+                    },
+                    local_remote=Path(workspace_binding.object_remote_root),
+                )
+                input_stores[dvc_backend.id] = dvc_input_store
                 planning_context = _planning_context(
                     self.project_root,
                     project,
@@ -513,6 +538,12 @@ class ProductionBootstrap:
                     logs=logs,
                     runner=runner,
                 )
+                dvc_promotion_configuration = (
+                    admission,
+                    runner,
+                    workspace_binding,
+                    logs,
+                )
             comparison = RunComparisonApplication(
                 records=records,
                 operations=FileIdempotencyRepository(
@@ -533,6 +564,12 @@ class ProductionBootstrap:
                 snapshots=snapshots,
                 input_verifier=input_verifier,
             )
+            run_lifecycle = FileLifecycleJournal(
+                operations_root,
+                "runs",
+                RunLifecycleEvent,
+                project_run_state,
+            )
             runtime = RunRuntime(
                 project=project,
                 resolver=resolver,
@@ -541,12 +578,7 @@ class ProductionBootstrap:
                     operations_root, state_directory="run-execution"
                 ),
                 attempt_ordinals=FileAttemptOrdinalRepository(operations_root),
-                run_lifecycle=FileLifecycleJournal(
-                    operations_root,
-                    "runs",
-                    RunLifecycleEvent,
-                    project_run_state,
-                ),
+                run_lifecycle=run_lifecycle,
                 workspaces=AttemptWorkspaceManager(project, resolver),
                 finalizer=ArtifactFinalizationService(
                     project,
@@ -622,12 +654,75 @@ class ProductionBootstrap:
                 ),
                 generated_records_owner=project.storage.generated_records_backend,
             )
+            if dvc_promotion_configuration is None:
+                protection = LocalPromotionProtection(
+                    stores=stores,
+                    input_stores=input_stores,
+                    resolver=resolver,
+                    records=records,
+                )
+            else:
+                admission, runner, workspace_binding, promotion_logs = (
+                    dvc_promotion_configuration
+                )
+                capability = resolver.authorize(
+                    ".", "read", expected_kind="directory", context=operation
+                )
+                roots = DvcRetentionRoots(
+                    records=records,
+                    specifications=snapshots,
+                    lifecycle=run_lifecycle,
+                    journal=FileIdempotencyRepository(
+                        operations_root, state_directory="dvc-retention"
+                    ),
+                    resolver=resolver,
+                    admission=admission,
+                    stores=stores,
+                    logs=promotion_logs,
+                    runner=runner,
+                )
+                protection = DvcPromotionProtection(
+                    roots=roots,
+                    location=DvcRepositoryLocation(capability, capability),
+                    stores=stores,
+                    input_stores=input_stores,
+                    resolver=resolver,
+                    records=records,
+                )
+            query_repository = FileEvidenceQueryRepository(
+                self._records_root(), operations_root
+            )
+            promotion = RunPromotionService(
+                project=project,
+                site_profile=(
+                    None
+                    if self.site_configuration is None
+                    else self.site_configuration.profile.value
+                ),
+                site_provenance=(
+                    None
+                    if self.site_configuration is None
+                    else site_profile_provenance(
+                        self.site_configuration.profile.value,
+                        project_uid=project.project_uid,
+                    )
+                ),
+                records=records,
+                record_queries=query_repository,
+                specifications=snapshots,
+                lifecycle=run_lifecycle,
+                deliveries=FileDeliveryRepository(operations_root),
+                protection=protection,
+                owners=owners,
+                generated_records_owner=project.storage.generated_records_backend,
+            )
             application = self._application(
                 configuration=configuration_queries,
                 experiments=planning,
                 submissions=submission,
                 comparisons=comparison_commands,
                 reproductions=reproduction,
+                promotions=promotion,
                 artifact_stores=stores,
             )
             return ProductionComposition(
@@ -640,6 +735,7 @@ class ProductionBootstrap:
                 runs=run_service,
                 submission=submission,
                 reproduction=reproduction,
+                promotion=promotion,
                 application=application,
                 comparison=comparison,
                 capabilities=capabilities,
@@ -765,6 +861,30 @@ class ProductionBootstrap:
             context=operation,
         ).application
 
+    def promotion_application(
+        self,
+        request: RunPromoteRequest,
+        *,
+        context: OperationContext | None = None,
+    ) -> ResearchApplication:
+        """Compose the selected Run's exact execution backend for promotion."""
+        operation = context or self._context
+        self._require_open(operation)
+        records, _operations_root = self._repositories(operation)
+        source = records.read(request.selection.run, Run, context=operation)
+        if source.project_spec != specification_ref(self.project):
+            raise _failure(
+                "reference.stale",
+                "Promotion source does not match the current policy Project.",
+                operation,
+            )
+        return self.compose(
+            study_id=source.study_spec.study_id,
+            experiment_id=source.experiment_spec.experiment_id,
+            record_dirty=source.code_identity.dirty,
+            context=operation,
+        ).application
+
     def _application(
         self,
         *,
@@ -773,6 +893,7 @@ class ProductionBootstrap:
         submissions: RunSubmissionService | None = None,
         comparisons: RunComparisonService | None = None,
         reproductions: RunReproductionService | None = None,
+        promotions: RunPromotionService | None = None,
         artifact_stores=None,
     ) -> ResearchApplication:
         snapshots = FileSpecificationSnapshotRepository(
@@ -800,6 +921,7 @@ class ProductionBootstrap:
             evidence=evidence,
             comparisons=comparisons,
             reproductions=reproductions,
+            promotions=promotions,
         )
 
     def _require_open(self, context: OperationContext) -> AnchoredPathResolver:

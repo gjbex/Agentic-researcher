@@ -20,8 +20,10 @@ resource fields, through JSON round trips. `semantic_intent_digest` implements
 `request-intent-v1`: it sorts named parameter/seed selections, tags Boolean,
 integer, float and string parameter values, and excludes the delivery key and
 display/preview flags. Actor, exact selectors, scientific values, environment
-change opt-in and promotion approval remain intent. Full requests use ordinary
-typed JSON so `1.0` remains a float; JCS bytes are for digest calculation.
+change opt-in remain intent. Promotion approval is execution control that binds
+the exact preview digest; it is excluded from semantic intent so preview and
+execution share one stable promotion identity. Full requests use ordinary typed
+JSON so `1.0` remains a float; JCS bytes are for digest calculation.
 WP6 now persists that projection, the original generated `RunRequest`, resolved
 exact targets, and the verified public result in the Project-scoped durable
 operations owner. Redelivery compares semantic intent and reuses the stored
@@ -41,6 +43,18 @@ delivery. Execution derives an internal request from the immutable source,
 freezes a distinct linked `RunV2`, and returns its exact evidence plus the source
 comparison. The only supported changed identity is the runtime environment, and
 only after the explicit request opt-in; the typed result records the change.
+
+WP11 applies the durable-delivery contract to `RunPromoteRequest`. Preview
+verifies the exact execution-only evidence graph, historical Specs, lifecycle,
+checks, durable payload owners, effective Project/Site policy, full record and
+artifact closure, and any native destination without reserving a delivery or
+creating a retention root. Execution requires `--approve-plan` for that exact
+canonical preview, allocates a stable promotion identity before backend effects,
+records the exact policy decision, protects frozen inputs and finalized outputs,
+creates the immutable `Promotion`, and appends the PROMOTED lifecycle event.
+Scientifically failed checks remain visible and eligible; process failure,
+incomplete closure, policy denial, changed payloads, comparison-bearing
+manifests, or changed native roots block the operation.
 
 ## Explicit v2 declarations and Run contracts
 

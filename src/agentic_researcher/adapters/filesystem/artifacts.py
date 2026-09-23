@@ -48,6 +48,7 @@ class LocalArtifactStore:
         self, request: ArtifactCaptureRequest, *, context: OperationContext
     ) -> ArtifactRef:
         """Copy exact source bytes to their immutable content address."""
+        artifact = self.plan_capture(request, context=context)
         expected = FileContentIdentity(
             digest=request.expected_digest,
             size_bytes=request.expected_size_bytes,
@@ -66,16 +67,8 @@ class LocalArtifactStore:
         logical_path = (
             f"{self._logical_root}/objects/sha256/{hexadecimal[:2]}/{hexadecimal}"
         )
-        artifact = ArtifactRef(
-            schema_version=1,
-            id=request.artifact_id,
-            uri=f"file:{logical_path}",
-            content_digest=digest,
-            size_bytes=expected.size_bytes,
-            media_type=request.media_type,
-            role=request.role,
-            owning_backend=self.owner_id,
-        )
+        if artifact.uri != f"file:{logical_path}":
+            raise AssertionError("planned artifact locator changed during capture")
         published_by_call = False
         self._inject("before-publish", logical_path)
         try:
@@ -161,6 +154,38 @@ class LocalArtifactStore:
                 },
             )
         return artifact
+
+    def plan_capture(
+        self, request: ArtifactCaptureRequest, *, context: OperationContext
+    ) -> ArtifactRef:
+        """Compute and verify an exact capture result without writing payloads."""
+        expected = FileContentIdentity(
+            digest=request.expected_digest,
+            size_bytes=request.expected_size_bytes,
+        )
+        if self._resolver.hash_file(request.source, context=context) != expected:
+            raise framework_failure(
+                "state.path-changed",
+                "The artifact source changed after its immutable binding was frozen.",
+                context=context,
+                retry="after-change",
+                effect="none",
+                details={"logical_path": request.source.logical_path},
+            )
+        hexadecimal = expected.digest.removeprefix("sha256:")
+        logical_path = (
+            f"{self._logical_root}/objects/sha256/{hexadecimal[:2]}/{hexadecimal}"
+        )
+        return ArtifactRef(
+            schema_version=1,
+            id=request.artifact_id,
+            uri=f"file:{logical_path}",
+            content_digest=expected.digest,
+            size_bytes=expected.size_bytes,
+            media_type=request.media_type,
+            role=request.role,
+            owning_backend=self.owner_id,
+        )
 
     def verify(self, artifact: ArtifactRef, *, context: OperationContext) -> None:
         """Verify metadata against exact bytes reread from this owner."""

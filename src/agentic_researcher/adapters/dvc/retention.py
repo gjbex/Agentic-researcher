@@ -202,11 +202,21 @@ class DvcRetentionRoots(DvcEvidenceQueries):
             )
         attempt = selected[0]
         history = self._lifecycle.read(run.id, context=context)
-        if project_run_state(history) != "verified" or any(
+        state = project_run_state(history)
+        if state not in {"verified", "promoted"} or any(
             event.run != run.exact_ref() for event in history
         ):
             raise self._error(
                 "state.not-ready", "Retention requires an exact VERIFIED Run.", context
+            )
+        if state == "promoted" and (
+            history[-1].selection is None
+            or history[-1].selection.id != selection.promotion_id
+        ):
+            raise self._error(
+                "conflict.already-exists",
+                "Run lifecycle is promoted by another selection.",
+                context,
             )
         executed = next(event for event in history if event.state == "executed")
         verified = history[-1]

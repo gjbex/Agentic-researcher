@@ -2,7 +2,7 @@
 
 - Status: active
 - Prepared: 2026-09-18
-- Updated: 2026-09-23 (WP10 explicit linked reproduction complete)
+- Updated: 2026-09-23 (WP11 policy-controlled local promotion complete)
 - Roadmap correspondence: [PLAN.md](../../PLAN.md) Milestone 4,
   "application services and CLI"
 - Governing documents: [PLAN.md](../../PLAN.md), [INTENT.md](../../INTENT.md),
@@ -212,7 +212,7 @@ even when inspection succeeds.
 
 ## Dependency-ordered work plan
 
-WP1 through WP10 are complete; work packages 11 through 13 remain planned. For
+WP1 through WP11 are complete; work packages 12 through 13 remain planned. For
 the remaining packages, proposed module names are placement guidance rather
 than existing capabilities; reuse existing modules and ports wherever their
 contracts fit. Do not create empty placeholders to represent future work.
@@ -541,7 +541,7 @@ Exit evidence:
 
 ### Work package 11: implement policy-controlled local promotion
 
-- Status: planned
+- Status: complete (2026-09-23)
 - Depends on: work packages 2 through 10
 
 Implement `run promote` as a real application use case, not a CLI alias for the
@@ -751,14 +751,14 @@ skipped in the base profile are not native compatibility evidence.
 - [x] Strict TOML and equivalent CLI overrides satisfy the reconciled frozen-plan
   parity contract without falsifying value origins.
 - [x] Unknown keys and invalid combinations fail before execution effects.
-- [ ] Meaningful mutating commands expose tested preview/resolved-plan behavior.
+- [x] Meaningful mutating commands expose tested preview/resolved-plan behavior.
 - [x] Same-key cold-process replay preserves the canonical original request.
 - [x] Status/query results distinguish current projections from exact snapshots.
-- [ ] Comparison uses verified exact attempts/manifests and payload identities.
-- [ ] Reproduction creates a new linked Run, never mutates the source Run.
-- [ ] Local promotion enforces policy/approval and protects its complete closure.
-- [ ] Negative scientific evidence remains visible and can be eligible for retention.
-- [ ] Unsupported comparison-bearing promotion fails before retention effects.
+- [x] Comparison uses verified exact attempts/manifests and payload identities.
+- [x] Reproduction creates a new linked Run, never mutates the source Run.
+- [x] Local promotion enforces policy/approval and protects its complete closure.
+- [x] Negative scientific evidence remains visible and can be eligible for retention.
+- [x] Unsupported comparison-bearing promotion fails before retention effects.
 - [ ] Study review assembly is clearly draft-only and cannot complete a Study.
 - [ ] Human/JSON streams and every applicable ADR exit status are independently tested.
 - [ ] The installed tiny-study workflow needs no researcher-issued DVC commands.
@@ -1168,7 +1168,8 @@ The final full locked DVC profile passed with **1265 passed in 1452.21s
 (0:24:12)**. Ruff lint and format, generated-schema freshness, offline lock
 freshness, and diff checks passed. MCP, schedulers, network remotes, hosted
 Python/DVC compatibility, and additional scientific workloads were not run.
-Reproduction, promotion, and synthesis remain WP10-WP12.
+At this WP9 checkpoint, reproduction, promotion, and synthesis remained
+WP10-WP12.
 
 ## WP10 verification record (2026-09-23)
 
@@ -1222,4 +1223,66 @@ The locked profile check admitted DVC **3.67.1**, and the final isolated full
 profile passed with **1272 passed in 2228.49s (0:37:08)**. Ruff lint and format,
 generated-schema freshness, offline lock freshness, and diff checks passed.
 MCP, schedulers, network remotes, hosted Python/DVC compatibility, and additional
-scientific workloads were not run. Promotion and synthesis remain WP11-WP12.
+scientific workloads were not run. At this WP10 checkpoint, promotion and
+synthesis remained WP11-WP12.
+
+## WP11 verification record (2026-09-23)
+
+WP11 wires installed `run promote` preview and execution through the public
+application facade. Promotion accepts an exact verified Run, manifest, and
+successful finalized attempt; re-verifies the immutable evidence graph,
+artifact payloads, scientific checks, and all three historical Spec snapshots;
+and evaluates the current Project and Site policy before creating effects.
+Preview is read-only and returns the exact proposed protection plan plus its
+approval digest. Execution requires that digest, records the actor, time,
+rationale, intended use, validation summary, governing Project, effective
+policy decision, and pre-promotion Run lifecycle, protects the complete closure,
+then appends `promoted` to the Run lifecycle.
+
+The local protection adapter verifies durable output artifacts and persists
+frozen input artifacts only after approval. The DVC composition additionally
+creates a deterministic protected Git ref for the exact attempt revision and
+verifies the ref and protected artifact roots from a fresh process. Same-intent
+cold replay re-verifies the closure and returns the exact stored Promotion;
+changed selections conflict before a second protection action. Denials,
+scientifically unsatisfied Runs, stale approval digests, missing historical
+Specs, and payload drift fail before promotion effects.
+
+Focused installed-command acceptance:
+
+```bash
+env UV_CACHE_DIR=/tmp/agentic-researcher-m3wp11-uv-cache \
+  uv run --isolated --locked --group dvc-test pytest \
+  tests/unit/test_m3_bootstrap.py -k promot -q
+```
+
+Result: **11 passed, 22 deselected in 28.30s**. These cases include missing
+historical Specs, inputs, artifacts, and validation records; process-failed
+evidence is rejected before promotion effects. The shared exact-selection guard
+also proves that an active attempt cannot become a citable exact reference
+(**1 passed in 0.47s**).
+
+Native-DVC promotion and retention acceptance:
+
+```bash
+env UV_CACHE_DIR=/tmp/agentic-researcher-m3wp11-uv-cache \
+  DVC_SITE_CACHE_DIR=/tmp/agentic-researcher-m3wp11-dvc-site \
+  uv run --isolated --locked --group dvc-test pytest \
+  tests/integration/test_promotion.py \
+  tests/integration/test_dvc_retention.py -q
+```
+
+Result: **4 passed in 136.14s (0:02:16)**. This covers protected-ref creation,
+an injected interruption after native-root creation, fresh-process recovery and
+replay, exact input and output artifact protection, and the existing
+retention-root behavior after the Run lifecycle advances. The final full locked
+DVC profile passed with **1289 passed in 1960.04s (0:32:40)**. An earlier run
+exposed a test-only `/proc` disappearance race in executor cleanup; the
+assertion now treats an already-exited child as success, and both timeout and
+cancellation variants pass in the final profile.
+
+Ruff lint and format, generated-schema freshness, offline lock freshness, and
+diff checks passed. MCP, schedulers, network remotes, hosted Python/DVC
+compatibility, and additional scientific workloads were not run. Promotion
+supersession, removal, garbage collection, and external publication are outside
+WP11; synthesis remains WP12.

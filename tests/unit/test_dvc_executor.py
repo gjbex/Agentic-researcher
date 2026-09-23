@@ -566,14 +566,15 @@ def test_real_control_process_timeout_and_cancellation_stop_stage_children(
     assert logs.closed
     child_pid = int(result.stdout_bytes.strip())
     child_stat = Path(f"/proc/{child_pid}/stat")
+
+    def child_is_running():
+        try:
+            state = child_stat.read_text().rsplit(")", 1)[1].split()[0]
+        except FileNotFoundError:
+            return False
+        return state != "Z"
+
     deadline = time.monotonic() + 1
-    while (
-        child_stat.exists()
-        and child_stat.read_text().rsplit(")", 1)[1].split()[0] != "Z"
-        and time.monotonic() < deadline
-    ):
+    while child_is_running() and time.monotonic() < deadline:
         time.sleep(0.01)
-    assert (
-        not child_stat.exists()
-        or child_stat.read_text().rsplit(")", 1)[1].split()[0] == "Z"
-    )
+    assert not child_is_running()

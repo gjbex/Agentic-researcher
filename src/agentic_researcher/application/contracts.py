@@ -547,7 +547,13 @@ def _require_kind(reference: RecordRef, kind: str) -> None:
 
 
 _DISPLAY_FIELDS = frozenset(
-    {"preview", "source_traces", "idempotency_key", "supplied_fields"}
+    {
+        "preview",
+        "source_traces",
+        "idempotency_key",
+        "supplied_fields",
+        "approve_plan",
+    }
 )
 
 

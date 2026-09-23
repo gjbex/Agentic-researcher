@@ -87,6 +87,12 @@ from agentic_researcher.ports.paths import (
     RootKind,
 )
 from agentic_researcher.ports.policies import PolicyAdmissionPort
+from agentic_researcher.ports.promotions import (
+    PromotionProtectionDestination,
+    PromotionProtectionPlan,
+    PromotionProtectionPort,
+    PromotionProtectionResult,
+)
 from agentic_researcher.ports.queries import (
     ImmutableRecordQueryRepository,
     RunLifecycleQueryRepository,
@@ -183,6 +189,10 @@ __all__ = [
     "PathEntry",
     "PathOperation",
     "PathResolverPort",
+    "PromotionProtectionDestination",
+    "PromotionProtectionPlan",
+    "PromotionProtectionPort",
+    "PromotionProtectionResult",
     "PolicyAdmissionPort",
     "PreparedExecution",
     "PinnedRoot",

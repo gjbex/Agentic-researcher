@@ -26,6 +26,7 @@ from agentic_researcher.application.evidence_selection import (
 from agentic_researcher.application.input_bindings import verify_declared_inputs
 from agentic_researcher.domain import (
     EvidenceSelection,
+    ExecutionAttempt,
     ExperimentSpec,
     ExperimentSpecV2,
     InputContentContract,
@@ -514,6 +515,12 @@ def test_selection_checks_exact_references_and_manifest_membership():
         validate_evidence_selection(
             selection, run=source, attempt=attempt, manifest=wrong_manifest
         )
+    active_data = attempt.model_dump(mode="python")
+    active_data["events"] = active_data["events"][:-1]
+    active_data["execution_context"] = None
+    active = ExecutionAttempt.model_validate(active_data)
+    with pytest.raises(ValueError, match="finalized before it is citable"):
+        active.exact_ref()
 
 
 def test_reproduction_requires_distinct_run_and_common_ancestry():
