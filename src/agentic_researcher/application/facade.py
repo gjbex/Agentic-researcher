@@ -57,6 +57,12 @@ class ComparisonCommands(Protocol):
     def compare(self, request, *, context: OperationContext): ...
 
 
+class ReproductionCommands(Protocol):
+    def preview(self, request, *, context: OperationContext): ...
+
+    def reproduce(self, request, *, context: OperationContext): ...
+
+
 class ResearchApplication:
     """Delegate stable operation methods without exposing adapters to interfaces."""
 
@@ -69,6 +75,7 @@ class ResearchApplication:
         submissions: SubmissionCommands | None = None,
         evidence: EvidenceCommands | None = None,
         comparisons: ComparisonCommands | None = None,
+        reproductions: ReproductionCommands | None = None,
     ) -> None:
         self._configuration = configuration
         self._studies = studies
@@ -76,6 +83,7 @@ class ResearchApplication:
         self._submissions = submissions
         self._evidence = evidence
         self._comparisons = comparisons
+        self._reproductions = reproductions
 
     def project_inspect(
         self, request: ProjectInspectRequest, *, context: OperationContext
@@ -139,8 +147,11 @@ class ResearchApplication:
     def run_reproduce(
         self, request: RunReproduceRequest, *, context: OperationContext
     ) -> BaseModel:
-        del request
-        _unavailable(context)
+        if self._reproductions is None:
+            _unavailable(context)
+        if request.preview:
+            return self._reproductions.preview(request, context=context)
+        return self._reproductions.reproduce(request, context=context)
 
     def run_promote(
         self, request: RunPromoteRequest, *, context: OperationContext

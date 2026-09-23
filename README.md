@@ -26,10 +26,10 @@ failure, process failure, timeout, cancellation, recovery, and idempotent
 redelivery through the library path. The narrow offline DVC adapter also passes
 clean-Git-clone library acceptance, including exact evidence reload, comparison,
 and protected local retention. The installed CLI now exposes inspection,
-validation, planning, synchronous submission/status, and exact comparison;
-there is still no MCP server.
+validation, planning, synchronous submission/status, exact comparison, and
+explicit linked reproduction; there is still no MCP server.
 
-The application API/CLI milestone is active. Its first nine work packages
+The application API/CLI milestone is active. Its first ten work packages
 supply accepted [command contracts](docs/application-command-contracts.md),
 [ADR 0011](docs/adr/0011-application-cli-and-local-workspaces.md), and a
 [native workspace capability spike](docs/dvc-workspace-spike.md). Production
@@ -39,9 +39,9 @@ historical Spec snapshots and reproduction linkage](docs/application-boundary-mo
 with explicit v2 contracts and v1 compatibility fixtures. The
 `agentic-researcher` entry point implements the complete command grammar and
 currently wires `project inspect`, Study inspection/validation/planning,
-Experiment validation/planning, synchronous Run submission, Run status, and
-exact Run comparison. Reproduction, promotion, and synthesis remain explicit
-capability errors until their later work packages land.
+Experiment validation/planning, synchronous Run submission, Run status, exact
+Run comparison, and explicit linked reproduction. Promotion and synthesis
+remain explicit capability errors until their later work packages land.
 
 ## Command-line interface
 
@@ -65,6 +65,12 @@ agentic-researcher --project /path/to/project run status --run <run-uuid>
 agentic-researcher --project /path/to/project --site-config /path/to/site.toml \
   run compare --left left-selection.json --right right-selection.json \
   --actor researcher:me --idempotency-key comparison-001
+agentic-researcher --project /path/to/project --site-config /path/to/site.toml \
+  run reproduce --source source-selection.json --preview \
+  --actor researcher:me --idempotency-key reproduction-001
+agentic-researcher --project /path/to/project --site-config /path/to/site.toml \
+  run reproduce --source source-selection.json \
+  --actor researcher:me --idempotency-key reproduction-001
 ```
 
 Global options precede the noun and verb. Each comparison input file contains
@@ -73,10 +79,15 @@ the invocation directory. Submission is synchronous: it returns only after
 execution, finalization, and verification, and requires a caller-owned
 idempotency key. Comparison preview verifies both exact evidence graphs and
 payloads without persisting a Comparison; execution creates one immutable
-Comparison and two successor manifests. Reproduction, promotion, and synthesis
-return `capability.unavailable` until their implementation packages are
-complete. DVC is not a base dependency and is not required for help or
-backend-independent inspection, validation, status, or local comparison.
+Comparison and two successor manifests. Reproduction requires a successful
+exact source selection and a prepared checkout/configuration matching its
+recorded Specs, code, inputs, executable, dependencies, Site profile, and
+scientific contract. It does not checkout code or rebuild an environment. A
+runtime-environment identity change is blocked unless `--allow-environment-change` is
+supplied; the change is then recorded and compared rather than presented as an
+exact match. Promotion and synthesis remain unavailable. DVC is not a base
+dependency and is not required for help or backend-independent inspection,
+validation, status, local comparison, or local reproduction.
 
 ## Design documents
 

@@ -16,6 +16,7 @@ from agentic_researcher.domain import (
     CodeIdentity,
     DvcStageExecution,
     ErrorCode,
+    EvidenceSelection,
     ExperimentSpec,
     FrameworkErrorRelated,
     IdentityValue,
@@ -371,6 +372,7 @@ class RunConfigurationService:
         site_selection: str | Path | None = None,
         plan_id: str,
         created_at: datetime,
+        reproduction_source: EvidenceSelection | None = None,
     ) -> PreparedRunPlan:
         """Return a validated plan without writing source or generated state."""
         try:
@@ -402,6 +404,15 @@ class RunConfigurationService:
                 plan_id=plan_id,
                 created_at=created_at,
             )
+            if reproduction_source is not None:
+                if not isinstance(plan, RunPlanV2):
+                    raise ConfigurationIssue(
+                        "capability.unsupported",
+                        "Linked reproduction requires version-two exact specifications.",
+                    )
+                plan = plan.model_copy(
+                    update={"reproduction_source": reproduction_source}
+                )
             plan.validate_for(context.study, context.experiment)
             self._loader.verify_portable(configuration)
             self._loader.verify_site(site_configuration)

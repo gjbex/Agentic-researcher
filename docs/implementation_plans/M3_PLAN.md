@@ -2,7 +2,7 @@
 
 - Status: active
 - Prepared: 2026-09-18
-- Updated: 2026-09-22 (WP9 exact comparison complete)
+- Updated: 2026-09-23 (WP10 explicit linked reproduction complete)
 - Roadmap correspondence: [PLAN.md](../../PLAN.md) Milestone 4,
   "application services and CLI"
 - Governing documents: [PLAN.md](../../PLAN.md), [INTENT.md](../../INTENT.md),
@@ -212,7 +212,7 @@ even when inspection succeeds.
 
 ## Dependency-ordered work plan
 
-WP1 through WP9 are complete; work packages 10 through 13 remain planned. For
+WP1 through WP10 are complete; work packages 11 through 13 remain planned. For
 the remaining packages, proposed module names are placement guidance rather
 than existing capabilities; reuse existing modules and ports wherever their
 contracts fit. Do not create empty placeholders to represent future work.
@@ -514,7 +514,7 @@ Exit evidence:
 
 ### Work package 10: implement explicit linked reproduction
 
-- Status: planned
+- Status: complete locally (2026-09-23)
 - Depends on: work packages 2 through 9
 
 Implement `run reproduce` readiness, preview, and execution. Select an exact source
@@ -1169,3 +1169,57 @@ The final full locked DVC profile passed with **1265 passed in 1452.21s
 freshness, and diff checks passed. MCP, schedulers, network remotes, hosted
 Python/DVC compatibility, and additional scientific workloads were not run.
 Reproduction, promotion, and synthesis remain WP10-WP12.
+
+## WP10 verification record (2026-09-23)
+
+WP10 wires installed `run reproduce` preview and execution through the public
+application facade for an exact successful source Run, manifest, and finalized
+attempt. The application service verifies the complete immutable source graph,
+artifact payloads, and all three historical Spec snapshots before deriving a
+new internal request. It requires the prepared Project, Study, Experiment,
+inputs, code, executable, dependencies, scientific values, resources, outputs,
+and validation checks to match; it performs no checkout, environment rebuild,
+or scientific override.
+
+Execution freezes a distinct `RunV2` with the exact `reproduction_source`, uses
+the ordinary local or isolated-DVC runtime, and compares successful reproduced
+evidence with the source. Semantic delivery and derived child keys make Run,
+attempt, manifest, artifact, and Comparison publication replay-safe. Preview is
+read-only. Missing historical Specs or input bytes, prepared-code drift, and
+Site-profile drift fail before launch. Runtime-environment drift is blocked by
+default; the explicit opt-in records the observed change in the result and
+Comparison. A reproduced scientific failure remains exit 10 rather than being
+presented as success.
+
+Focused local reproduction acceptance:
+
+```bash
+env UV_CACHE_DIR=/tmp/agentic-researcher-m3wp10-uv-cache \
+  uv run --locked pytest tests/unit/test_m3_bootstrap.py -k reproduc -q
+```
+
+Result: **7 passed, 15 deselected in 31.30s**. These cases cover successful
+reproduction, exact replay and changed-intent conflict, scientific failure,
+missing historical Spec, missing exact input, code/Site-profile mismatch,
+environment-change rejection/approval, immutable source bytes, and no duplicate
+Run.
+
+Native-DVC installed reproduction acceptance:
+
+```bash
+env UV_CACHE_DIR=/tmp/agentic-researcher-m3wp10-uv-cache \
+  DVC_SITE_CACHE_DIR=/tmp/agentic-researcher-m3wp10-dvc-site \
+  uv run --isolated --locked --group dvc-test pytest \
+  tests/integration/test_m3_bootstrap_dvc.py -q
+```
+
+Result: **1 passed in 206.46s (0:03:26)**. The installed command previews and
+executes from exact DVC evidence, creates a distinct linked Run and source
+Comparison, replays without duplicates, leaves the source Run unchanged, and
+releases its isolated allocation.
+
+The locked profile check admitted DVC **3.67.1**, and the final isolated full
+profile passed with **1272 passed in 2228.49s (0:37:08)**. Ruff lint and format,
+generated-schema freshness, offline lock freshness, and diff checks passed.
+MCP, schedulers, network remotes, hosted Python/DVC compatibility, and additional
+scientific workloads were not run. Promotion and synthesis remain WP11-WP12.

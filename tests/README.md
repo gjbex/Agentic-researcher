@@ -55,6 +55,32 @@ native DVC readiness, immutable Comparison publication, both successor
 manifests, same-key replay/conflict, payload-integrity failure, and independence
 from mutable workspace parameter values.
 
+M3 WP10 extends the installed local and DVC production cases with `run
+reproduce`. They verify a read-only exact-source preview, complete source graph,
+payload and historical-Spec checks, a distinct immutable source-linked Run,
+normal execution evidence, automatic source comparison, same-key replay and
+changed-intent conflict, no source-record mutation, and no leaked DVC workspace.
+Local cases also prove that missing historical Specs, unavailable input bytes,
+prepared-code or Site-profile drift, and an unapproved runtime-environment
+change fail before launch; the explicit environment opt-in records and compares
+the changed identity.
+
+Run the WP10 exact reproduction slice with:
+
+```bash
+env UV_CACHE_DIR=/tmp/agentic-researcher-m3wp10-uv-cache \
+  DVC_SITE_CACHE_DIR=/tmp/agentic-researcher-m3wp10-dvc-site \
+  uv run --isolated --locked --group dvc-test pytest \
+  tests/unit/test_m3_bootstrap.py \
+  tests/unit/test_m3_contracts.py \
+  tests/unit/test_m3_cli.py \
+  tests/unit/test_m3_exact_sources.py \
+  tests/unit/test_run_orchestration.py \
+  tests/unit/test_m3_comparison_delivery.py \
+  tests/unit/test_run_comparison.py \
+  tests/integration/test_m3_bootstrap_dvc.py -q
+```
+
 Run the WP9 exact public-comparison slice with:
 
 ```bash

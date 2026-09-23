@@ -7,8 +7,10 @@ from pydantic import BaseModel
 from agentic_researcher.application import (
     ComparisonPreview,
     ProjectInspection,
+    ReproductionPreview,
     RunComparisonResult,
     RunPlanPreview,
+    RunReproductionResult,
     RunStatusView,
     RunSubmissionResult,
     SpecificationValidationReport,
@@ -120,6 +122,23 @@ def render_human(value: BaseModel) -> str:
         ]
         lines.extend(_finding_lines(value.findings))
         return "\n".join(lines)
+    if isinstance(value, ReproductionPreview):
+        lines = [
+            f"Reproduction preview: {value.source.run.id}",
+            f"Environment change allowed: {str(value.allow_environment_change).lower()}",
+            f"Proposed effects: {', '.join(item.kind for item in value.plan.proposed_effects)}",
+        ]
+        lines.extend(_finding_lines(value.identity_findings))
+        return "\n".join(lines)
+    if isinstance(value, RunReproductionResult):
+        lines = [
+            f"Source Run: {value.source.run.id}",
+            f"Reproduced Run: {value.reproduced.selection.run.id}",
+            f"Outcome: {value.reproduced.outcome}",
+            f"Comparison: {value.comparison.comparison.id if value.comparison else 'unavailable'}",
+        ]
+        lines.extend(_finding_lines(value.environment_changes))
+        return "\n".join(lines)
     if isinstance(value, FrameworkError):
         return f"{value.error.code}: {value.error.message}"
     return value.__class__.__name__
@@ -134,6 +153,11 @@ def exit_status(value: BaseModel) -> int:
         if value.outcome == "invocation-unsuccessful":
             return 9
         if value.outcome == "checks-unsatisfied":
+            return 10
+    if isinstance(value, RunReproductionResult):
+        if value.reproduced.outcome == "invocation-unsuccessful":
+            return 9
+        if value.reproduced.outcome == "checks-unsatisfied":
             return 10
     return 0
 

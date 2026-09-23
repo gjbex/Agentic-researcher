@@ -34,6 +34,14 @@ Comparison reference, both append-only successor manifest references, and typed
 compatibility/readiness findings. Scalar and sequence differences remain in the
 immutable Comparison graph rather than being duplicated into the boundary DTO.
 
+WP10 applies it to `RunReproduceRequest`. Preview verifies the exact successful
+source graph, payloads, historical Specs, prepared scientific contract, code,
+toolchain, runtime environment, and capability limits without reserving a
+delivery. Execution derives an internal request from the immutable source,
+freezes a distinct linked `RunV2`, and returns its exact evidence plus the source
+comparison. The only supported changed identity is the runtime environment, and
+only after the explicit request opt-in; the typed result records the change.
+
 ## Explicit v2 declarations and Run contracts
 
 `StudySpec`, `ExperimentSpec`, `RunPlan` and `Run` retain their original v1
@@ -99,10 +107,10 @@ Run, manifest and finalized-attempt references. Freeze preserves it unchanged.
 `validate_evidence_selection` verifies exact digests and membership against
 resolved records; `validate_reproduction_source` additionally requires a
 SUCCEEDED source, a distinct Run and common Project/Study/Experiment ancestry.
-The latter must be called with the resolved source graph by WP10 orchestration;
-reference kinds alone cannot prove ancestry or attempt success. Reproduction
-requests have no scientific override fields. This package supplies linkage and
-validation, not reproduction execution.
+WP10 orchestration calls the latter with the resolved source graph; reference
+kinds alone cannot prove ancestry or attempt success. Reproduction requests have
+no scientific override fields, and execution preserves this exact linkage
+through the ordinary freeze and evidence path.
 
 ## Historical specifications
 

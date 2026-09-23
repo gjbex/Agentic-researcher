@@ -16,8 +16,11 @@ import pytest
 from agentic_researcher.adapters.filesystem import FilesystemConfigurationLoader
 from agentic_researcher.application import (
     ComparisonPreview,
+    ReproductionPreview,
     RunComparisonResult,
     RunPlanPreview,
+    RunReproduceRequest,
+    RunReproductionResult,
     RunStatusView,
     RunSubmissionResult,
     RunSubmitIntent,
@@ -27,6 +30,7 @@ from agentic_researcher.domain import (
     ExecutionAttempt,
     FrameworkError,
     RunRequest,
+    RunV2,
     raw_octets_digest,
     specification_ref,
 )
@@ -154,6 +158,30 @@ def _installed_command(
         STUDY_ID,
         "--experiment",
         experiment_id,
+        "--actor",
+        "researcher:test",
+        "--idempotency-key",
+        idempotency_key,
+    )
+
+
+def _reproduce_command(
+    project_root: Path,
+    site: Path,
+    source: str,
+    idempotency_key: str,
+) -> tuple[str, ...]:
+    return (
+        str(Path(sys.executable).with_name("agentic-researcher")),
+        "--project",
+        str(project_root),
+        "--site-config",
+        str(site),
+        "--json",
+        "run",
+        "reproduce",
+        "--source",
+        source,
         "--actor",
         "researcher:test",
         "--idempotency-key",
@@ -542,6 +570,339 @@ def test_installed_cli_compares_two_exact_local_runs(
     )
     assert native_preview.status == native_result.status == "unavailable"
     assert len(result.manifests) == 2
+
+
+def test_installed_cli_reproduces_one_exact_linked_local_run(
+    project_root: Path, tmp_path: Path
+) -> None:
+    _add_local_file_binding(project_root)
+    site = _site(tmp_path)
+    source_process = subprocess.run(
+        _installed_command(
+            project_root,
+            site,
+            "local-mesh-convergence",
+            "wp10-local-source",
+        ),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    assert source_process.returncode == 0, source_process.stdout
+    source_result = RunSubmissionResult.model_validate_json(source_process.stdout)
+    source_paths = tuple(
+        next(project_root.rglob(f"{reference.kind}/{reference.id}.json"))
+        for reference in (
+            source_result.selection.run,
+            source_result.selection.manifest,
+            source_result.selection.attempt,
+        )
+    )
+    source_payloads = tuple(path.read_bytes() for path in source_paths)
+    source_run = RunV2.model_validate_json(source_payloads[0])
+    materialized = project_root / "results/local-metrics.json"
+    materialized.unlink()
+
+    selection = tmp_path / "reproduction-source.json"
+    selection.write_text(source_result.selection.model_dump_json(), encoding="utf-8")
+    command = _reproduce_command(
+        project_root,
+        site,
+        selection.name,
+        "wp10-local-reproduction",
+    )
+    run_records = tuple(project_root.rglob("run/*.json"))
+    preview_process = subprocess.run(
+        (*command, "--preview"),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    preview = ReproductionPreview.model_validate_json(preview_process.stdout)
+    assert tuple(project_root.rglob("run/*.json")) == run_records
+
+    first_process = subprocess.run(
+        command,
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    first = RunReproductionResult.model_validate_json(first_process.stdout)
+    replay_process = subprocess.run(
+        command,
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    replay = RunReproductionResult.model_validate_json(replay_process.stdout)
+    conflict_process = subprocess.run(
+        tuple(
+            "researcher:other" if item == "researcher:test" else item
+            for item in command
+        ),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    conflict = FrameworkError.model_validate_json(conflict_process.stdout)
+
+    reproduced_path = next(
+        project_root.rglob(f"run/{first.reproduced.selection.run.id}.json")
+    )
+    reproduced_run = RunV2.model_validate_json(reproduced_path.read_bytes())
+    assert preview_process.returncode == first_process.returncode == 0
+    assert replay_process.returncode == 0
+    assert preview_process.stderr == first_process.stderr == replay_process.stderr == ""
+    assert all(item.status == "ready" for item in preview.identity_findings)
+    assert {item.kind for item in preview.plan.proposed_effects} == {
+        "delivery-create",
+        "spec-snapshot",
+        "record-create",
+        "execute",
+    }
+    assert first == replay
+    assert first.reproduced.selection.run != source_result.selection.run
+    assert first.comparison is not None
+    assert first.environment_changes == ()
+    assert reproduced_run.reproduction_source == source_result.selection
+    assert reproduced_run.parameters == source_run.parameters
+    assert reproduced_run.inputs == source_run.inputs
+    assert reproduced_run.validation_checks == source_run.validation_checks
+    assert tuple(path.read_bytes() for path in source_paths) == source_payloads
+    assert len(tuple(project_root.rglob("run/*.json"))) == len(run_records) + 1
+    assert conflict_process.returncode == 4
+    assert conflict.error.code == "conflict.idempotency"
+    assert conflict_process.stderr == ""
+
+
+def test_reproduction_preserves_scientific_failure_and_exit_status(
+    project_root: Path, tmp_path: Path
+) -> None:
+    _add_local_file_binding(project_root)
+    site = _site(tmp_path)
+    source_process = subprocess.run(
+        _installed_command(
+            project_root,
+            site,
+            "local-failing-validation",
+            "wp10-scientific-failure-source",
+        ),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    assert source_process.returncode == 10, source_process.stdout
+    source = RunSubmissionResult.model_validate_json(source_process.stdout)
+    (project_root / "results/local-invalid-metrics.json").unlink()
+    selection = tmp_path / "scientific-failure-source.json"
+    selection.write_text(source.selection.model_dump_json(), encoding="utf-8")
+
+    process = subprocess.run(
+        _reproduce_command(
+            project_root,
+            site,
+            selection.name,
+            "wp10-scientific-failure-reproduction",
+        ),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    result = RunReproductionResult.model_validate_json(process.stdout)
+
+    assert process.returncode == 10
+    assert process.stderr == ""
+    assert result.reproduced.outcome == "checks-unsatisfied"
+    assert result.reproduced.run_state == "verified"
+    assert result.comparison is not None
+
+
+@pytest.mark.parametrize("unavailable", ("snapshot", "input", "code", "site"))
+def test_reproduction_requires_exact_prepared_source_before_launch(
+    project_root: Path, tmp_path: Path, unavailable: str
+) -> None:
+    _add_local_file_binding(project_root)
+    site = _site(tmp_path)
+    source_process = subprocess.run(
+        _installed_command(
+            project_root,
+            site,
+            "local-mesh-convergence",
+            f"wp10-source-{unavailable}",
+        ),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    assert source_process.returncode == 0, source_process.stdout
+    source = RunSubmissionResult.model_validate_json(source_process.stdout)
+    materialized = project_root / "results/local-metrics.json"
+    materialized.unlink()
+    selection = tmp_path / f"{unavailable}-source.json"
+    selection.write_text(source.selection.model_dump_json(), encoding="utf-8")
+
+    if unavailable == "snapshot":
+        run_path = next(project_root.rglob(f"run/{source.selection.run.id}.json"))
+        run = RunV2.model_validate_json(run_path.read_bytes())
+        snapshot = (
+            project_root
+            / "results/records"
+            / run.project_spec.project_uid
+            / "specifications"
+            / run.project_spec.project_uid
+            / "experiment"
+            / run.study_spec.study_id
+            / run.experiment_spec.experiment_id
+            / f"{run.experiment_spec.revision}.json"
+        )
+        snapshot.unlink()
+    elif unavailable == "input":
+        (project_root / "data/analytic-reference.json").unlink()
+    elif unavailable == "code":
+        readme = project_root / "README.md"
+        readme.write_text(
+            readme.read_text(encoding="utf-8") + "\nChanged prepared code.\n",
+            encoding="utf-8",
+        )
+    else:
+        site.write_text(
+            site.read_text(encoding="utf-8").replace(
+                'profile_id = "wp3-test"',
+                'profile_id = "wp10-changed-site"',
+            ),
+            encoding="utf-8",
+        )
+
+    command = _reproduce_command(
+        project_root,
+        site,
+        selection.name,
+        f"wp10-unavailable-{unavailable}",
+    )
+    run_count = len(tuple(project_root.rglob("run/*.json")))
+    preview_process = subprocess.run(
+        (*command, "--preview"),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    if unavailable in {"code", "site"}:
+        preview = ReproductionPreview.model_validate_json(preview_process.stdout)
+        finding = next(
+            item
+            for item in preview.identity_findings
+            if item.code
+            == (
+                "reproduction.code"
+                if unavailable == "code"
+                else "reproduction.site-profile"
+            )
+        )
+        assert preview_process.returncode == 0
+        assert finding.status == "blocked"
+        execution = subprocess.run(
+            command,
+            cwd=tmp_path,
+            check=False,
+            text=True,
+            capture_output=True,
+        )
+        error = FrameworkError.model_validate_json(execution.stdout)
+        assert execution.returncode == 6
+        assert error.error.code == "capability.incompatible"
+    else:
+        error = FrameworkError.model_validate_json(preview_process.stdout)
+        assert preview_process.returncode == 3
+        assert error.error.code == "reference.not-found"
+    assert len(tuple(project_root.rglob("run/*.json"))) == run_count
+    assert not materialized.exists()
+
+
+def test_reproduction_requires_explicit_environment_change_opt_in(
+    project_root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _add_local_file_binding(project_root)
+    site = _site(tmp_path)
+    source_process = subprocess.run(
+        _installed_command(
+            project_root,
+            site,
+            "local-mesh-convergence",
+            "wp10-environment-source",
+        ),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    assert source_process.returncode == 0, source_process.stdout
+    source = RunSubmissionResult.model_validate_json(source_process.stdout)
+    (project_root / "results/local-metrics.json").unlink()
+    monkeypatch.setattr(
+        "agentic_researcher.adapters.local.planning.platform.python_version",
+        lambda: "changed-for-wp10-test",
+    )
+    context = OperationContext(
+        correlation_id="00000000-0000-4000-8000-000000000833",
+        operation="run.reproduce",
+        idempotency_key="wp10-environment-change",
+        reconciliation_operation="run.reproduce",
+    )
+    blocked_request = RunReproduceRequest(
+        schema_version=1,
+        source=source.selection,
+        actor="researcher:test",
+        idempotency_key="wp10-environment-blocked",
+    )
+    approved_request = blocked_request.model_copy(
+        update={
+            "idempotency_key": "wp10-environment-change",
+            "allow_environment_change": True,
+        }
+    )
+    with ProductionBootstrap(
+        project_selection=project_root,
+        site_selection=site,
+        context=context,
+    ) as bootstrap:
+        composition = bootstrap.compose(
+            study_id=STUDY_ID,
+            experiment_id="local-mesh-convergence",
+            context=context,
+        )
+        blocked = composition.reproduction.preview(blocked_request, context=context)
+        environment = next(
+            item
+            for item in blocked.identity_findings
+            if item.code == "reproduction.environment-change"
+        )
+        assert environment.status == "blocked"
+        with pytest.raises(FrameworkFailure) as caught:
+            composition.reproduction.reproduce(blocked_request, context=context)
+        assert caught.value.error.error.code == "capability.incompatible"
+
+        approved = composition.reproduction.preview(approved_request, context=context)
+        result = composition.reproduction.reproduce(approved_request, context=context)
+
+    assert all(item.status == "ready" for item in approved.identity_findings)
+    assert any(
+        item.code == "reproduction.environment-change-approved"
+        for item in approved.identity_findings
+    )
+    assert result.reproduced.outcome == "satisfied"
+    assert result.comparison is not None
+    assert tuple(item.code for item in result.environment_changes) == (
+        "reproduction.environment-changed",
+    )
 
 
 def test_installed_cli_timeout_is_finalized_and_not_a_native_exit(

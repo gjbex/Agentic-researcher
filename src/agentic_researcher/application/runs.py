@@ -20,6 +20,7 @@ from agentic_researcher.application.artifacts import (
 from agentic_researcher.application.configuration import RunConfigurationService
 from agentic_researcher.domain import (
     ArtifactRef,
+    EvidenceSelection,
     ExecutableBinding,
     ExecutionAttempt,
     FilesystemBinding,
@@ -149,6 +150,7 @@ class RunApplication:
         *,
         project_selection: str | Path | None,
         site_selection: str | Path | None = None,
+        reproduction_source: EvidenceSelection | None = None,
     ) -> RunResult:
         """Execute or reconcile one request with accurate aggregate effects."""
         # Ownership is separate from checkpoint locks. A busy delivery has no
@@ -158,6 +160,7 @@ class RunApplication:
                 request,
                 project_selection=project_selection,
                 site_selection=site_selection,
+                reproduction_source=reproduction_source,
             )
 
     def _execute_owned_run(
@@ -166,6 +169,7 @@ class RunApplication:
         *,
         project_selection: str | Path | None,
         site_selection: str | Path | None = None,
+        reproduction_source: EvidenceSelection | None = None,
     ) -> RunResult:
         context = _context(request)
         try:
@@ -173,6 +177,7 @@ class RunApplication:
                 request,
                 project_selection=project_selection,
                 site_selection=site_selection,
+                reproduction_source=reproduction_source,
             )
         except FrameworkFailure as error:
             try:
@@ -211,12 +216,27 @@ class RunApplication:
         """Execute through the selected runtime backend; never choose a fallback."""
         return self.execute_local_run(request, **selections)
 
+    def execute_reproduction(
+        self,
+        request: RunRequest,
+        *,
+        reproduction_source: EvidenceSelection,
+        **selections,
+    ) -> RunResult:
+        """Execute a distinct Run whose immutable contract names exact source evidence."""
+        return self.execute_local_run(
+            request,
+            reproduction_source=reproduction_source,
+            **selections,
+        )
+
     def _execute_local_run(
         self,
         request: RunRequest,
         *,
         project_selection: str | Path | None,
         site_selection: str | Path | None = None,
+        reproduction_source: EvidenceSelection | None = None,
     ) -> RunResult:
         """Implement the shared checkpointed execution state machine."""
         context = _context(request)
@@ -230,6 +250,7 @@ class RunApplication:
                 "site_selection": (
                     None if site_selection is None else str(site_selection)
                 ),
+                "reproduction_source": reproduction_source,
             }
         )
         reservation = self._runtime.operations.reserve(request_digest, context=context)
@@ -266,6 +287,15 @@ class RunApplication:
                 started_at,
                 reservation,
                 context,
+                reproduction_source,
+            )
+        if getattr(run, "reproduction_source", None) != reproduction_source:
+            raise framework_failure(
+                "integrity.digest-mismatch",
+                "Recovered Run reproduction linkage differs from the request.",
+                context=context,
+                retry="never",
+                effect="none",
             )
         if decision.outcome != "allow":
             self._runtime.operations.complete(
@@ -392,6 +422,7 @@ class RunApplication:
         started_at,
         reservation,
         context,
+        reproduction_source,
     ):
         prepared = self._configuration.prepare(
             request,
@@ -399,6 +430,7 @@ class RunApplication:
             site_selection=site_selection,
             plan_id=_stable_uuid4(request_digest, "run-plan"),
             created_at=started_at,
+            reproduction_source=reproduction_source,
         )
         run = prepared.freeze(
             run_id=_stable_uuid4(request_digest, "run"),

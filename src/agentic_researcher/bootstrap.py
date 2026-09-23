@@ -59,6 +59,7 @@ from agentic_researcher.application import (
     RunComparisonApplication,
     RunComparisonService,
     RunConfigurationService,
+    RunReproductionService,
     RunRuntime,
     RunSubmissionService,
     StudyQueryService,
@@ -76,6 +77,7 @@ from agentic_researcher.application.contracts import (
     CapabilityLimit,
     OwnerSummary,
     RunCompareRequest,
+    RunReproduceRequest,
 )
 from agentic_researcher.application.paths import (
     ProjectPathAuthorizer,
@@ -90,6 +92,7 @@ from agentic_researcher.domain import (
     RunLifecycleEvent,
     StudySpec,
     project_run_state,
+    site_profile_provenance,
     specification_ref,
 )
 from agentic_researcher.domain.input_bindings import DvcInputLocator
@@ -315,8 +318,9 @@ class ProductionComposition:
     executable_id: str
     runs: RunApplication
     submission: RunSubmissionService
+    reproduction: RunReproductionService
     application: ResearchApplication
-    comparison: RunComparisonApplication | None
+    comparison: RunComparisonApplication
     capabilities: tuple[CapabilityLimit, ...]
     owners: tuple[OwnerSummary, ...]
 
@@ -413,7 +417,6 @@ class ProductionBootstrap:
                 if backend.uri.startswith("file:")
             }
             logs = BoundedDiagnosticLogFactory(correlation_id=operation.correlation_id)
-            comparison = None
             prepare_artifacts = None
             if execution_kind == "local":
                 executor = LocalProcessExecutor()
@@ -424,6 +427,7 @@ class ProductionBootstrap:
                     executor=executor,
                     operation_context=operation,
                 )
+                queries = LocalEvidenceQueries(stores)
             else:
                 dvc_inputs = self._dvc_planning_inputs(bindings, operation)
                 admission = inspect_dvc_executable(
@@ -509,14 +513,14 @@ class ProductionBootstrap:
                     logs=logs,
                     runner=runner,
                 )
-                comparison = RunComparisonApplication(
-                    records=records,
-                    operations=FileIdempotencyRepository(
-                        operations_root, state_directory="comparisons"
-                    ),
-                    queries=queries,
-                    validator=ValidationEngine(stores),
-                )
+            comparison = RunComparisonApplication(
+                records=records,
+                operations=FileIdempotencyRepository(
+                    operations_root, state_directory="comparisons"
+                ),
+                queries=queries,
+                validator=ValidationEngine(stores),
+            )
             if project.storage.generated_records_backend not in stores:
                 raise _failure(
                     "capability.unavailable",
@@ -590,22 +594,40 @@ class ProductionBootstrap:
                 ),
                 record_dirty=record_dirty,
             )
-            comparison_commands = (
-                None
-                if comparison is None
-                else RunComparisonService(
-                    comparison=comparison,
-                    records=records,
-                    deliveries=FileDeliveryRepository(operations_root),
-                    project_uid=project.project_uid,
-                    generated_records_owner=project.storage.generated_records_backend,
-                )
+            comparison_commands = RunComparisonService(
+                comparison=comparison,
+                records=records,
+                deliveries=FileDeliveryRepository(operations_root),
+                project_uid=project.project_uid,
+                generated_records_owner=project.storage.generated_records_backend,
+            )
+            reproduction = RunReproductionService(
+                planning=planning,
+                runs=run_service,
+                comparisons=comparison_commands,
+                records=records,
+                specifications=snapshots,
+                artifact_stores=stores,
+                deliveries=FileDeliveryRepository(operations_root),
+                project_uid=project.project_uid,
+                project_selection=self.project_root,
+                site_selection=self.site_selection,
+                site_profile=(
+                    None
+                    if self.site_configuration is None
+                    else site_profile_provenance(
+                        self.site_configuration.profile.value,
+                        project_uid=project.project_uid,
+                    )
+                ),
+                generated_records_owner=project.storage.generated_records_backend,
             )
             application = self._application(
                 configuration=configuration_queries,
                 experiments=planning,
                 submissions=submission,
                 comparisons=comparison_commands,
+                reproductions=reproduction,
                 artifact_stores=stores,
             )
             return ProductionComposition(
@@ -617,6 +639,7 @@ class ProductionBootstrap:
                 executable_id=executable.id,
                 runs=run_service,
                 submission=submission,
+                reproduction=reproduction,
                 application=application,
                 comparison=comparison,
                 capabilities=capabilities,
@@ -716,6 +739,32 @@ class ProductionBootstrap:
             artifact_stores=stores,
         )
 
+    def reproduction_application(
+        self,
+        request: RunReproduceRequest,
+        *,
+        cancellation=None,
+        context: OperationContext | None = None,
+    ) -> ResearchApplication:
+        """Compose the source Run's exact Experiment without resolving labels."""
+        operation = context or self._context
+        self._require_open(operation)
+        records, _operations_root = self._repositories(operation)
+        source = records.read(request.source.run, Run, context=operation)
+        if source.project_spec != specification_ref(self.project):
+            raise _failure(
+                "reference.stale",
+                "The reproduction source does not match the prepared Project baseline.",
+                operation,
+            )
+        return self.compose(
+            study_id=source.study_spec.study_id,
+            experiment_id=source.experiment_spec.experiment_id,
+            record_dirty=source.code_identity.dirty,
+            cancellation=cancellation,
+            context=operation,
+        ).application
+
     def _application(
         self,
         *,
@@ -723,6 +772,7 @@ class ProductionBootstrap:
         experiments: ExperimentPlanningService | None = None,
         submissions: RunSubmissionService | None = None,
         comparisons: RunComparisonService | None = None,
+        reproductions: RunReproductionService | None = None,
         artifact_stores=None,
     ) -> ResearchApplication:
         snapshots = FileSpecificationSnapshotRepository(
@@ -749,6 +799,7 @@ class ProductionBootstrap:
             submissions=submissions,
             evidence=evidence,
             comparisons=comparisons,
+            reproductions=reproductions,
         )
 
     def _require_open(self, context: OperationContext) -> AnchoredPathResolver:

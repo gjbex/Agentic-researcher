@@ -4,7 +4,8 @@ M3 WP3 provides the production composition root, WP4 adds its safe DVC
 execution workflow, WP6 exposes preview and durable semantic submission, WP7
 adds the installed read-only CLI slice, and WP8 wires synchronous submission,
 status, foreground cancellation, and recovery. WP9 wires exact local and DVC
-comparison in `agentic_researcher.bootstrap`.
+comparison, and WP10 adds explicit linked reproduction, in
+`agentic_researcher.bootstrap`.
 `ProductionBootstrap` discovers and pins one Project, loads one explicitly
 selected Site profile without fallback, validates owner roots, and composes the
 existing application services through public ports.
@@ -162,8 +163,9 @@ with ProductionBootstrap(
 `ProductionBootstrap.application()` supplies the backend-independent public
 facade used by the installed command. The CLI currently wires `project inspect`,
 `study validate`, `study plan`, `study get`, `experiment validate`,
-`experiment plan`, `run submit`, `run status`, and `run compare`; planning and
-submission compose the selected Experiment before dispatch. Submission waits
+`experiment plan`, `run submit`, `run status`, `run compare`, and `run
+reproduce`; planning and submission compose the selected Experiment before
+dispatch. Submission waits
 for a terminal attempt, finalization, and verification. The first foreground
 SIGINT requests bounded executor cancellation; a second remains host
 interruption. Same-key redelivery enters the existing durable reconciliation
@@ -178,7 +180,21 @@ revision queries. Direct-argv Runs intentionally report native projection as
 unavailable and compare the verified artifact observations instead of inventing
 zero or workspace-derived values. Preview creates no delivery or evidence
 record. Execution stores the semantic request, immutable Comparison, both
-successor manifests, and an exact replay result. Commands assigned to WP10
-through WP12 fail with the typed `capability.unavailable` boundary error until
-their production services are wired. CLI handlers depend on the facade, not
-adapters or bootstrap internals.
+successor manifests, and an exact replay result.
+
+Reproduction begins from one exact successful Run/manifest/attempt selection. It
+verifies the complete source evidence graph and artifact payloads, loads all
+historical Spec snapshots, and derives the scientific values and resources from
+the immutable source Run. The prepared checkout must already match those Specs,
+inputs, code, executable, dependencies, and redacted Site-profile identity: the
+service does not checkout a revision, mutate parameters, rebuild dependencies,
+or change validation checks.
+Preview reports identity readiness and proposed effects without reserving a
+delivery. Execution creates one distinct `RunV2` carrying the exact
+`reproduction_source`, executes through the ordinary runtime, and, after a
+successful invocation, publishes the exact comparison with the source.
+Same-key replay reuses the linked Run and comparison. Runtime-environment drift
+is the sole supported change and requires `--allow-environment-change`; both the
+result and Comparison disclose it. Promotion and synthesis (WP11-WP12) still
+fail with the typed `capability.unavailable` boundary error. CLI handlers depend
+on the facade, not adapters or bootstrap internals.

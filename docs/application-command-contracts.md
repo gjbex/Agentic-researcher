@@ -1,10 +1,11 @@
 # Application API and CLI command contracts
 
 - Contract status: accepted by [ADR 0011](adr/0011-application-cli-and-local-workspaces.md)
-- Implementation status: WP9 adds exact local/DVC comparison, preview, and
-  durable replay to WP8's synchronous submission, status, cancellation, and
-  recovery; WP10-WP12 operations fail explicitly as unavailable
-- Date: 2026-09-22
+- Implementation status: WP10 adds exact linked local/DVC reproduction,
+  preview, environment-change opt-in, comparison, and durable replay to WP9's
+  exact comparison and WP8's execution/status path; WP11-WP12 operations fail
+  explicitly as unavailable
+- Date: 2026-09-23
 
 This matrix covers every operation in [roadmap milestone 4](../PLAN.md).
 Request/result names below are implemented in M3 WP2's
@@ -168,7 +169,7 @@ migrations; WP3 assembles trusted production bindings; WP4 implements and tests
 the isolated baseline and exact transfer/recovery proved in the spike. WP5/WP6
 implement queries and delivery/preview. WP7 installs the full grammar and
 dispatch facade and wires the read-only production slice. WP8 wires execution
-and status, WP9 wires comparison, and WP10 through WP12 retain reproduction,
-promotion, and draft review.
+and status, WP9 wires comparison, WP10 wires reproduction, and WP11-WP12 retain
+promotion and draft review.
 WP13 proves installed process/distribution acceptance. This document alone is
 not evidence that any of those later packages is complete.

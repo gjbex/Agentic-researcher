@@ -9,7 +9,9 @@ from agentic_researcher.adapters.filesystem import FilesystemConfigurationLoader
 from agentic_researcher.application import (
     ComparisonPreview,
     ComparisonSelection,
+    ReproductionPreview,
     RunComparisonResult,
+    RunReproductionResult,
     RunStatusView,
     RunSubmissionResult,
 )
@@ -19,6 +21,7 @@ from agentic_researcher.domain import (
     FrameworkError,
     RunParameterSelection,
     RunRequest,
+    RunV2,
     raw_octets_digest,
     specification_ref,
 )
@@ -220,7 +223,8 @@ def test_production_dvc_runs_use_isolated_workspaces_and_durable_owners(
         assert cli_status.projected_state.state == "verified"
         assert cli_submission.selection.attempt in cli_status.finalized_attempts
         source_readme = fixture.root / "README.md"
-        edited_readme = source_readme.read_bytes() + b"\nConcurrent researcher note.\n"
+        original_readme = source_readme.read_bytes()
+        edited_readme = original_readme + b"\nConcurrent researcher note.\n"
         allocator = composition.runs._runtime.executor.allocator
         original_allocate = allocator.allocate
 
@@ -359,6 +363,89 @@ def test_production_dvc_runs_use_isolated_workspaces_and_durable_owners(
         assert conflicting_process.returncode == 4
         assert conflict.error.code == "conflict.idempotency"
         assert conflicting_process.stderr == ""
+
+        # Reproduction requires a prepared baseline matching the source Run;
+        # restore only the researcher-controlled files changed by this test.
+        params.write_bytes(before[params])
+        source_readme.write_bytes(original_readme)
+        source_run_path = next(
+            fixture.root.rglob(f"run/{exact_selections[0].run.id}.json")
+        )
+        source_run_payload = source_run_path.read_bytes()
+        reproduce_command = (
+            str(command),
+            "--project",
+            str(fixture.root),
+            "--site-config",
+            str(site),
+            "--json",
+            "run",
+            "reproduce",
+            "--source",
+            selection_paths[0].name,
+            "--actor",
+            "researcher:test",
+            "--idempotency-key",
+            "wp10-dvc-cli",
+        )
+        run_records = tuple(fixture.root.rglob("run/*.json"))
+        reproduction_preview_process = subprocess.run(
+            (*reproduce_command, "--preview"),
+            cwd=tmp_path,
+            check=False,
+            text=True,
+            capture_output=True,
+        )
+        reproduction_preview = ReproductionPreview.model_validate_json(
+            reproduction_preview_process.stdout
+        )
+        assert reproduction_preview_process.returncode == 0
+        assert reproduction_preview_process.stderr == ""
+        assert all(
+            item.status == "ready" for item in reproduction_preview.identity_findings
+        )
+        assert tuple(fixture.root.rglob("run/*.json")) == run_records
+
+        reproduction_process = subprocess.run(
+            reproduce_command,
+            cwd=tmp_path,
+            check=False,
+            text=True,
+            capture_output=True,
+        )
+        reproduction = RunReproductionResult.model_validate_json(
+            reproduction_process.stdout
+        )
+        reproduction_replay_process = subprocess.run(
+            reproduce_command,
+            cwd=tmp_path,
+            check=False,
+            text=True,
+            capture_output=True,
+        )
+        reproduction_replay = RunReproductionResult.model_validate_json(
+            reproduction_replay_process.stdout
+        )
+        reproduced_run_path = next(
+            fixture.root.rglob(f"run/{reproduction.reproduced.selection.run.id}.json")
+        )
+        reproduced_run = RunV2.model_validate_json(reproduced_run_path.read_bytes())
+
+        assert reproduction_process.returncode == 0
+        assert reproduction_replay_process.returncode == 0
+        assert reproduction_process.stderr == reproduction_replay_process.stderr == ""
+        assert reproduction_replay == reproduction
+        assert reproduction.reproduced.outcome == "satisfied"
+        assert reproduction.comparison is not None
+        assert reproduction.environment_changes == ()
+        assert reproduced_run.reproduction_source == exact_selections[0]
+        assert (
+            reproduced_run.parameters
+            == RunV2.model_validate_json(source_run_payload).parameters
+        )
+        assert source_run_path.read_bytes() == source_run_payload
+        assert len(tuple(fixture.root.rglob("run/*.json"))) == len(run_records) + 1
+        assert not any(allocations.rglob("repository"))
 
     with ProductionBootstrap(
         project_selection=fixture.root,

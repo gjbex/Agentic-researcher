@@ -45,6 +45,7 @@ _PRODUCTION_OPERATIONS = frozenset(
         "run.submit",
         "run.status",
         "run.compare",
+        "run.reproduce",
     }
 )
 
@@ -100,15 +101,22 @@ def _production_application(
             retry="after-change",
             effect="none",
         )
-    if invocation.operation == "run.submit":
+    if invocation.operation in {"run.submit", "run.reproduce"}:
         with foreground_cancellation() as cancellation:
             with _bootstrap(invocation, context) as bootstrap:
-                yield _experiment_application(
-                    bootstrap,
-                    invocation,
-                    context,
-                    cancellation=cancellation,
-                )
+                if invocation.operation == "run.reproduce":
+                    yield bootstrap.reproduction_application(
+                        invocation.request,
+                        cancellation=cancellation,
+                        context=context,
+                    )
+                else:
+                    yield _experiment_application(
+                        bootstrap,
+                        invocation,
+                        context,
+                        cancellation=cancellation,
+                    )
         return
     with _bootstrap(invocation, context) as bootstrap:
         if invocation.operation == "run.compare":
