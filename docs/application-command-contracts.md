@@ -2,7 +2,7 @@
 
 - Contract status: accepted by [ADR 0011](adr/0011-application-cli-and-local-workspaces.md)
 - Implementation status: M3 is complete locally through WP13; accepted synthesis
-  remains roadmap milestone 6 and hosted compatibility is observed evidence only
+  remains roadmap milestone 7 and hosted compatibility is observed evidence only
 - Date: 2026-09-24
 
 This matrix covers every operation in [roadmap milestone 4](../PLAN.md).
@@ -162,7 +162,9 @@ Public cross-process cancellation/retry, data registration/materialization
 commands, lists/exports, MCP jobs/tasks, publication and autonomous approvals are
 not silently supplied by these twelve commands. `study synthesize` is only a
 review draft; accepted synthesis/claim dispositions and Study completion belong
-to roadmap milestone 6. Promotion is only the local execution-only closure slice.
+to roadmap milestone 7. Project/Site/environment onboarding and local data
+registration/materialization commands belong to roadmap milestone 5. Promotion
+is only the local execution-only closure slice.
 
 WP2 implements typed boundaries/bindings/history/linkage with explicit schema
 migrations; WP3 assembles trusted production bindings; WP4 implements and tests

@@ -1,0 +1,321 @@
+# Milestone 4 Implementation Plan: Researcher Onboarding and Provisioning
+
+- Status: planned
+- Prepared: 2026-09-24
+- Roadmap correspondence: [PLAN.md](../../PLAN.md) Milestone 5,
+  "researcher onboarding and provisioning"
+- Governing documents: [PLAN.md](../../PLAN.md), [INTENT.md](../../INTENT.md),
+  and the [accepted decisions](../adr/)
+- Depends on: the locally completed [M3 application API and CLI plan](M3_PLAN.md)
+
+## Outcome
+
+Milestone 4 turns the provisioned M3 command workflow into a safe
+checkout-to-first-run experience. A technically competent researcher can start
+from an empty directory or diagnose a compatible checkout, establish the
+portable Project structure and local execution bindings, register one local
+input, prepare a locked reference environment, and reach a verified first Run
+without test helpers, hand-authored Site plumbing, or direct DVC commands.
+
+This milestone improves onboarding; it does not infer scientific intent. The
+researcher remains responsible for the research question, assumptions,
+scientific code, parameter domains, validation criteria, and interpretation.
+Every generated or proposed scientific declaration remains visible and
+reviewable before execution.
+
+## Numbering note
+
+Implementation plans are zero-based. This `M4_PLAN.md` supplies roadmap
+milestone 5. Inserting this milestone preserves the identities of completed
+implementation plans M0 through M3; the MCP interface moves to implementation
+M5 / roadmap milestone 6, study synthesis and skills to M6 / roadmap milestone
+7, and bounded autonomy to M7 / roadmap milestone 8.
+
+## Starting point
+
+The checkout already provides:
+
+- an installed `agentic-researcher` CLI for inspection, validation, planning,
+  synchronous execution, status, comparison, linked reproduction, local
+  promotion, and draft-only Study review;
+- strict conventional Project, Study, Experiment, and Site schemas;
+- exact raw-octet input identities and immutable historical Spec snapshots;
+- direct-`argv` and isolated local-DVC execution through public application
+  services;
+- safe DVC input materialization and exact output verification through ports;
+  and
+- distribution checks proving that the base CLI installs independently of DVC.
+
+The missing user path is provisioning. Current acceptance begins only after a
+test helper has upgraded the fixture, created the Site profile and local DVC
+remote, and materialized the declared input. Reproduction verifies an already
+prepared checkout and environment; it does not prepare them.
+
+## Milestone boundaries
+
+### In scope
+
+- Deterministic creation of a new Project layout and strict starter documents.
+- Read-only adoption/readiness diagnosis for an existing checkout.
+- Creation of a new local Site profile with exact executable identities and
+  confined local owner/workspace roots.
+- Bounded preparation and verification of one locked Python/uv environment
+  profile.
+- Registration of local regular-file inputs with exact SHA-256 and size.
+- Local DVC initialization, pointer creation, local-remote binding, and initial
+  materialization through documented DVC CLI operations.
+- Safe installation of researcher-authored Study/Experiment documents at their
+  conventional locations after strict validation.
+- Preview, effect reporting, idempotent recovery, and typed conflicts for every
+  multi-step mutating operation.
+- Installed-command checkout-to-first-run and fresh-checkout reproduction
+  acceptance, with researcher documentation.
+
+### Deferred
+
+- Inferring claims, hypotheses, parameters, checks, or conclusions from source
+  code or prose; guided scientific design belongs to the later skills milestone.
+- Arbitrary URL download, network DVC remotes, object-store credentials, secret
+  management, or organization-wide Site provisioning.
+- Conda, Spack, Nix, containers, system packages, compilers, MPI, GPU drivers,
+  and scheduler environments; these require separate admitted profiles.
+- Executing Project-supplied install scripts or arbitrary shell hooks.
+- Lossless modification of arbitrary existing TOML. This milestone may create
+  absent files and install complete researcher-reviewed documents, but it does
+  not normalize or partially rewrite an occupied human-authored file.
+- Automatically committing, pushing, resetting, or rewriting Git history.
+- Remote execution, queues, sweeps, MCP, accepted Study synthesis, publication,
+  and bounded autonomy.
+
+## Governing design rules
+
+1. Onboarding is an application capability. CLI commands remain thin and the
+   later MCP layer must call the same services.
+2. Preview returns an exact typed effect plan. Execution rechecks source bytes,
+   destination absence, executable identity, policy, and root confinement.
+3. Existing files, Git/DVC metadata, environments, and directories are never
+   silently overwritten, reset, adopted, or deleted. Occupied destinations are
+   either an exact idempotent replay or a typed conflict.
+4. Portable Git-owned declarations, local Site configuration, generated
+   records, DVC objects, and transient workspaces remain separate owners.
+5. Scientific configuration comes from researcher-reviewed strict documents;
+   Site and environment discovery cannot supply scientific values.
+6. File identity is SHA-256 over exact octets plus size. DVC hashes remain
+   supporting backend provenance, never the framework's scientific identity.
+7. Environment preparation uses an explicit absolute admitted `uv` executable,
+   an exact lockfile, a closed argument builder, and `shell=False`. It never
+   evaluates a Project command string.
+8. Network need is reported before mutation. The offline acceptance uses a
+   populated package cache and local DVC remote; credential discovery is not
+   hidden inside onboarding.
+9. Generated templates contain no fabricated scientific claim. Placeholder or
+   incomplete drafts cannot pass validation or execution readiness.
+10. Onboarding records what was created, reused, verified, or left for the
+    researcher; it does not convert setup success into scientific evidence.
+
+## Target researcher flow
+
+WP1 freezes exact command names, but the supported operation sequence is:
+
+```text
+project init preview / execute
+  → project doctor
+  → environment prepare preview / execute / verify
+  → site init preview / execute / verify
+  → data register preview / execute
+  → study add / experiment add from researcher-reviewed strict TOML
+  → project doctor (execution ready)
+  → experiment plan
+  → run submit
+  → fresh checkout: environment/site prepare → data materialize → run reproduce
+```
+
+Ordinary Git review and commits remain visible researcher actions. The framework
+does not commit generated declarations or local bindings on the researcher's
+behalf.
+
+## Dependency-ordered work plan
+
+### Work package 1: accept onboarding contracts and ownership boundaries
+
+- Add an ADR reconciling new-file generation with ADR 0009's editing policy,
+  defining bootstrap trust for `uv`/DVC, local-input ownership, preview and
+  replay identity, and the portable/local/generated ownership split.
+- Freeze the public command/service matrix, request/result models, exit codes,
+  source selectors, and actor/idempotency requirements.
+- Define which effects require explicit plan-digest approval and which are safe
+  absent-file creation under an exact preview.
+- Specify an onboarding manifest or equivalent durable record that captures
+  exact requested effects and completed steps without becoming Run evidence.
+
+Exit evidence: accepted decision and command matrix cover every target-flow
+operation; no command requires an untyped override dictionary, command string,
+ambient executable lookup, or undocumented write.
+
+### Work package 2: add typed plans, previews, and recoverable delivery
+
+- Add strict public request, preview, result, effect, and readiness models.
+- Project effect plans onto canonical digests and persist multi-step delivery
+  descriptors before mutation.
+- Reuse the existing error taxonomy, confinement primitives, exact file tokens,
+  and idempotency/recovery patterns rather than creating a second transaction
+  system.
+- Test exact replay, changed-intent conflicts, concurrent destination creation,
+  partial failure, cold restart, and truthful effect reporting.
+
+Exit evidence: all onboarding operations can be previewed without mutation and
+their durable execution can reconcile or fail safely after every injected
+checkpoint.
+
+### Work package 3: implement safe Project initialization and adoption diagnosis
+
+- Create deterministic root metadata, ignore rules, conventional research
+  layout, and versioned starter assets only at absent paths.
+- Keep scientific starter documents visibly incomplete until the researcher
+  supplies claims, assumptions, inputs, parameters, expected outputs, and checks.
+- Add a read-only `project doctor` path for new and existing checkouts that
+  reports schema, Git, DVC, input, environment, Site, owner, and execution
+  readiness independently.
+- Never initialize within another Project boundary or adopt an ambiguous nested
+  repository without an exact selection.
+
+Exit evidence: repeated initialization is exact replay, any differing occupied
+path is a conflict, invalid/incomplete starters cannot execute, and doctor makes
+no authoritative-file or repository-state changes.
+
+### Work package 4: prepare and verify the locked reference environment
+
+- Support one explicit Python/uv profile rooted in committed `pyproject.toml`
+  and `uv.lock` identities.
+- Invoke an explicitly selected and fingerprinted `uv` through a closed command
+  builder; synchronize only with `--locked` semantics into a declared local
+  environment destination.
+- Record interpreter, lockfile, tool and installed-environment identities needed
+  by later Site binding and Run planning.
+- Report unavailable packages, network need, incompatible Python, occupied
+  environment, and post-install drift without silently relaxing the lock.
+
+Exit evidence: a fresh environment is prepared from the exact lock in the
+offline fixture, a second verification is idempotent, and lock/tool/interpreter
+drift blocks readiness with no fallback install mode.
+
+### Work package 5: create and verify local Site/tool bindings
+
+- Generate a complete strict SiteProfile v1 at an explicit absent path or the
+  conventional per-user path after preview.
+- Fingerprint exact absolute executables and bind the selected Project UID.
+- Create only explicitly approved, non-overlapping, symlink-free workspace and
+  local object-owner roots; verify their identities and permissions.
+- Never write secrets, credential placeholders, unsupported v1 fields, or a
+  Site file inside the Project.
+
+Exit evidence: the resulting Site file round-trips through the public model,
+passes production bootstrap, admits the prepared local/DVC executor, and fails
+safely for changed executables, unsafe roots, or occupied non-equivalent files.
+
+### Work package 6: register and materialize one local dataset
+
+- Accept one explicit local regular-file source and portable Project target.
+- Copy/import with exact pre/post SHA-256 and size checks, safe path confinement,
+  and no symlink or special-file acceptance.
+- For DVC ownership, invoke documented DVC CLI operations, bind a configured
+  Site-provided local filesystem remote through local DVC configuration, create
+  the pointer/lock state, and reuse the existing framework materialization
+  verifier. Never commit a host-specific remote path or credentials.
+- Return the exact portable input-binding object needed by a v2 ExperimentSpec;
+  install a complete researcher-reviewed Spec only at an absent conventional
+  path rather than editing an occupied TOML file.
+
+Exit evidence: after deleting the materialized payload and local cache in a
+fresh checkout, the installed framework restores and verifies the exact bytes
+from the declared disposable local remote without a researcher-issued DVC
+command.
+
+### Work package 7: converge reviewed specifications and readiness
+
+- Install complete researcher-authored Study and Experiment documents at their
+  conventional locations after strict parse, relationship, path, version, and
+  exact-binding validation.
+- Offer deterministic templates and machine-readable diagnostics, but require
+  the researcher to resolve every scientific placeholder.
+- Make `project doctor` report a stable ordered checklist whose final ready
+  state agrees with `experiment plan` admission.
+- Prove that validation, planning, and onboarding share model dispatch and input
+  verification rather than maintaining parallel rules.
+
+Exit evidence: the reference Project progresses from explicit gaps to execution
+ready, while fabricated defaults, stale bindings, invalid relationships, and
+unsupported capabilities remain blocking findings.
+
+### Work package 8: prove installed checkout-to-first-run usability
+
+- Build wheel and source archive, install each outside the checkout, and run the
+  onboarding workflow through independent `agentic-researcher` processes.
+- Start once from an empty directory and once from a clean clone with no
+  materialized data, prepared environment, Site profile, results, or transient
+  framework state.
+- Complete one verified Run, then reproduce and compare it from the fresh clone.
+- Document every command, expected generated file, local-only prerequisite,
+  review/commit boundary, output location, and unsupported capability.
+
+Exit evidence: the acceptance uses no private test helper after fixture source
+and offline package/data stores are supplied, no direct DVC command during
+researcher steps, and no hand-authored Site or exact-binding plumbing. The final
+Git diff contains only declared portable source changes; local Site state,
+caches, environments, workspaces, and results remain correctly untracked or
+external.
+
+## Verification strategy
+
+Run the smallest work-package tests first, followed by the complete locked base
+and DVC profiles when their capability is affected. The closure gate includes:
+
+```bash
+uv run --isolated --locked --no-group dvc-test pytest -q
+uv run --isolated --locked --group dvc-test pytest -q
+uv run --isolated --locked --no-group dvc-test ruff check .
+uv run --isolated --locked --no-group dvc-test ruff format --check .
+uv run --isolated --locked --no-group dvc-test python scripts/generate_schemas.py --check
+uv run --isolated --locked --no-group dvc-test python scripts/check_distribution.py
+uv run --isolated --locked --no-group dvc-test python scripts/check_markdown_links.py
+uv lock --check --offline
+git diff --check
+```
+
+Add fault-injection coverage at every operation checkpoint and installed-process
+tests for human/JSON output, exit categories, replay, and preview/no-effect
+semantics. Network, credentials, schedulers, accelerators, system-package
+installation, alternate environment managers, remote DVC storage, MCP, and
+hosted compatibility are not implied by local closure and must be recorded as
+unrun or unsupported.
+
+## Milestone acceptance checklist
+
+- [ ] Governing ADR and public onboarding command contracts are accepted.
+- [ ] All mutating operations have exact preview/effect plans and safe replay.
+- [ ] Project initialization never overwrites or normalizes occupied files.
+- [ ] Existing-checkout diagnosis is read-only and actionable.
+- [ ] One locked Python/uv environment can be prepared and exactly verified.
+- [ ] A strict local Site profile can be safely created and admitted.
+- [ ] One local input can be registered, bound, removed, and restored exactly.
+- [ ] Researcher-authored strict Specs can be installed without hidden defaults.
+- [ ] Doctor readiness and experiment planning agree.
+- [ ] Empty-directory first Run and fresh-checkout reproduction both pass
+  through installed commands without test-only setup or direct DVC commands.
+- [ ] Portable, local, generated, cached, and durable state remain separated.
+- [ ] Base/DVC tests, schema/lock freshness, Ruff, distribution, links, and diff
+  checks pass with unsupported integrations stated explicitly.
+
+## Risks and controls
+
+| Risk | Control |
+|---|---|
+| “Turnkey” implies inferred science | Require complete researcher-authored claims, parameters, inputs, outputs, and checks before readiness |
+| Initialization destroys an existing repository | Absent-path creation, exact path tokens, preview, and occupied-destination conflicts |
+| Environment convenience executes arbitrary code | Closed `uv --locked` adapter, explicit tool identity, no Project install hooks or shell strings |
+| Site generation leaks secrets or host paths into Git | Site stays outside Project, strict v1 fields only, ownership checks and documentation |
+| Data registration changes bytes or loses provenance | Exact pre/post SHA-256 and size, regular files only, typed owner/locator binding |
+| Framework duplicates DVC | Documented DVC CLI only; DVC retains pointer/cache/pipeline ownership |
+| Generated templates masquerade as valid science | Blocking placeholders and strict validation before planning/execution |
+| Acceptance passes only through fixtures | Installed empty-directory and fresh-clone subprocess workflows with a declared pre-test boundary |
+| Onboarding hides Git review | Never auto-commit/push/reset; expose portable changes for ordinary researcher review |

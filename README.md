@@ -104,7 +104,7 @@ and human results preserve candidate positive/negative outcomes, missing or
 unavailable evidence, and limitations, but do not interpret narrative
 predicates, accept claim dispositions, create a `StudySynthesis`, or complete a
 Study. Accepted synthesis and the full claim-evidence graph belong to roadmap
-milestone 6. DVC is not a base dependency and is not required for help or
+milestone 7. DVC is not a base dependency and is not required for help or
 backend-independent inspection, validation, status, local comparison, local
 reproduction, or local Study review.
 
@@ -114,6 +114,13 @@ Selection precedence is explicit `--site-config`, then
 `agentic-researcher/site.toml`; an invalid explicit selection never falls back.
 See the [production bootstrap guide](docs/production-bootstrap.md) for the strict
 v1 Site-profile shape and exact executable-binding requirements.
+
+The next planned milestone is
+[researcher onboarding and provisioning](docs/implementation_plans/M4_PLAN.md):
+safe Project/spec scaffolding, local Site and locked-environment preparation,
+local dataset registration/materialization, readiness diagnosis, and literal
+checkout-to-first-run acceptance. These are roadmap commitments, not current
+CLI capabilities.
 
 ## Design documents
 

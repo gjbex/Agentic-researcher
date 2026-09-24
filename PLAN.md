@@ -262,11 +262,12 @@ Recommended ownership is:
 | 2. Local walking skeleton | File repositories, local executor, manifests, and validations | One experiment runs locally and produces an immutable, inspectable record |
 | 3. DVC integration | DVC capability detection, materialization, execution, and comparison | The tiny experiment can be run, restored, and compared through DVC |
 | 4. Application API and CLI | Stable commands, linked reproduction, local promotion, and read-only Study review drafts | The CLI completes the bounded tiny-study workflow without direct DVC commands; accepted synthesis/publication remain later work |
-| 5. MCP interface | Typed tools and resources wrapping application services | MCP and CLI produce equivalent records and errors |
-| 6. Study synthesis and skills | Evidence map, synthesis workflow, and initial skills | Multiple experiments can support a reviewable study conclusion |
-| 7. Bounded autonomy | Policy decisions, budgets, approvals, and job handles | An agent can direct only policy-authorized framework operations; required process and resource enforcement fails closed when unavailable |
+| 5. Researcher onboarding and provisioning | Safe Project/spec scaffolding, local Site/tool setup, locked environment preparation, data registration/materialization, and readiness diagnosis | A researcher can go from a fresh checkout or empty directory plus a declared local input to a first verified Run without test helpers or hand-authored framework plumbing |
+| 6. MCP interface | Typed tools and resources wrapping application services | MCP and CLI produce equivalent records and errors |
+| 7. Study synthesis and skills | Evidence map, synthesis workflow, and initial skills | Multiple experiments can support a reviewable study conclusion |
+| 8. Bounded autonomy | Policy decisions, budgets, approvals, and job handles | An agent can direct only policy-authorized framework operations; required process and resource enforcement fails closed when unavailable |
 
-Milestones 0 through 6 constitute the first useful release. Milestone 7 should
+Milestones 0 through 7 constitute the first useful release. Milestone 8 should
 begin only after the deterministic application interfaces are stable.
 
 Milestones 0 through 4 are complete locally. The backend-independent domain,
@@ -274,8 +275,9 @@ local walking skeleton, DVC adapter, and application/CLI now provide strict
 configuration loading, immutable exact records, isolated synchronous local and
 DVC execution, comparison, linked reproduction, policy-controlled local
 promotion, and draft-only Study review. Hosted compatibility remains observed-CI
-evidence only. This completion does not claim an MCP server, accepted Study
-synthesis, publication, schedulers, network remotes, or bounded autonomy.
+evidence only. This completion does not claim checkout-to-first-run onboarding,
+an MCP server, accepted Study synthesis, publication, schedulers, network
+remotes, or bounded autonomy.
 
 ## Milestone 0: decisions and scaffold
 
@@ -549,7 +551,7 @@ complete local execution-only closure with explicit plan-bound operator approval
 comparison-bearing promotion is unsupported until peer closure is implemented.
 `study synthesize` assembles a read-only review draft, creates no accepted
 `StudySynthesis`, and cannot complete a Study. Accepted synthesis and claim
-dispositions belong to milestone 6; publication/autonomous approval are deferred.
+dispositions belong to milestone 7; publication/autonomous approval are deferred.
 
 The CLI should emit concise human-readable output by default and structured
 JSON through an explicit option. This gives researchers a direct interface and
@@ -584,7 +586,61 @@ Application services, rather than CLI commands or MCP functions, must enforce:
 - CLI exit codes distinguish invalid input, policy denial, unavailable
   capability, execution failure, and scientific validation failure.
 
-## Milestone 5: MCP interface
+## Milestone 5: researcher onboarding and provisioning
+
+Turn the completed, provisioned CLI workflow into a safe checkout-to-first-run
+experience for a technically competent researcher. The corresponding
+[zero-based M4 implementation plan](docs/implementation_plans/M4_PLAN.md)
+defines the dependency-ordered work packages and evidence.
+
+Provide application services and thin CLI commands for:
+
+- initializing a new Project from deterministic, versioned templates without
+  overwriting existing files;
+- diagnosing an existing checkout and reporting the smallest concrete steps
+  needed for execution readiness;
+- creating a new local Site profile, exact executable bindings, and confined
+  workspace/object-owner directories without weakening policy;
+- preparing and verifying a locked Python/uv environment through a closed,
+  reviewable command contract;
+- registering a declared local regular-file dataset, recording exact SHA-256
+  and size, and materializing it through the existing DVC port when selected;
+- generating strict Study and Experiment starter specifications whose
+  scientific claims, assumptions, parameters, and validation criteria remain
+  researcher-authored; and
+- previewing every proposed file, environment, DVC, or directory effect before
+  mutation, with durable replay for multi-step provisioning.
+
+The first slice is deliberately local and bounded. It does not infer scientific
+intent, download arbitrary URLs, execute installer scripts supplied by a
+Project, configure credentials, edit an existing TOML document losslessly,
+install operating-system/GPU/MPI dependencies, or promise portable environment
+reconstruction beyond the admitted locked Python profile. Existing Git/DVC
+metadata and human-authored files are never silently replaced or normalized.
+
+### Exit criteria
+
+- From an empty directory, a researcher can initialize a valid Project, create
+  reviewed Study/Experiment specifications, bind one local input, prepare the
+  locked reference environment and Site profile, and complete a verified Run
+  using only installed `agentic-researcher` commands plus ordinary Git and
+  scientific source editing.
+- From a clean checkout of the resulting Project, a second fresh environment
+  can follow committed instructions, restore the registered input from a
+  disposable local DVC remote, and reproduce/compare the Run without test-only
+  setup code or hand-issued DVC commands.
+- An adoption/readiness command reports missing tools, bindings, inputs,
+  environment identity, writable owners, and unsupported requirements without
+  mutation.
+- All mutating onboarding commands provide an exact preview, refuse occupied or
+  ambiguous destinations, and are idempotent or fail with a typed conflict.
+- Generated files are deterministic, schema-valid, path-confined, secret-free,
+  and clearly separate portable Git-owned declarations from local Site state and
+  generated records.
+- Documentation contains one copyable checkout-to-first-run workflow and names
+  every remaining external prerequisite and unsupported platform capability.
+
+## Milestone 6: MCP interface
 
 Wrap the proven application services with typed MCP tools and resources.
 
@@ -625,7 +681,7 @@ MCP task support can be added later.
 - No MCP handler directly contains domain, adapter, or policy logic.
 - Tool results conform to their declared output schemas.
 
-## Milestone 6: study synthesis and skills
+## Milestone 7: study synthesis and skills
 
 Implement an evidence graph:
 
@@ -664,7 +720,7 @@ study complete.
 - A completed study cannot omit its required synthesis record.
 - Skills use only documented MCP tools and do not bypass application policy.
 
-## Milestone 7: bounded autonomy
+## Milestone 8: bounded autonomy
 
 Only after the deterministic application interfaces are stable, add an
 autonomous controller:
@@ -774,11 +830,14 @@ Do not include the following in the first implementation:
 
 ## Current implementation focus
 
-Begin Milestone 2 with the local walking skeleton: add repository ports and
-filesystem adapters, configuration loading, application services, a confined
-local executor, validation evaluation, and durable record persistence for the
-tiny study. Preserve the completed domain contracts and keep DVC, MCP, and
-scheduler integrations deferred to their own milestones.
+Begin roadmap Milestone 5 with the dependency-ordered
+[M4 onboarding and provisioning plan](docs/implementation_plans/M4_PLAN.md).
+First accept its ownership, preview, bootstrap-trust, environment, and local-data
+contracts; then implement safe Project initialization, readiness diagnosis,
+locked-environment/Site preparation, local input registration, and the installed
+checkout-to-first-run acceptance. Keep MCP at roadmap milestone 6 until these
+application/CLI services are stable, and do not pull synthesis, schedulers,
+network remotes, or autonomy into onboarding.
 
 ## References
 

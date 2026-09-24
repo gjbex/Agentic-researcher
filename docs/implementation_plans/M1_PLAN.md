@@ -98,7 +98,7 @@ before building the adapters that consume them.
   comparisons, remotes, and retention roots; these belong to Milestone 3.
 - Public CLI commands, JSON/human presentation, and exit-code mapping; these
   belong to Milestone 4 even though M2 implements their application errors.
-- MCP tools, resources, and SDK dependencies; these belong to Milestone 5.
+- MCP tools, resources, and SDK dependencies; these belong to roadmap Milestone 6.
 - Study synthesis orchestration, evidence-map updates, promotion, publication,
   archive, retention, and destructive cleanup.
 - Scheduler, workflow-engine, container, namespace, and remote executors.

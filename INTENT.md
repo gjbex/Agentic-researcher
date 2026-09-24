@@ -54,6 +54,9 @@ constitute accepted Study synthesis, publication, or MCP capability.
 
 - Make experimental inputs, parameters, code, environment, outputs, and
   validation evidence traceable.
+- Let a researcher safely initialize or diagnose a local Project, provision its
+  locked environment, Site bindings, and declared inputs, and reach a first Run
+  without test-only setup or hidden framework plumbing.
 - Preserve the scientific intent of a study and the acceptance criteria of its
   experiments.
 - Provide a DVC-first workflow without requiring a second experiment tracker.
