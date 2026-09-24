@@ -1,8 +1,8 @@
 # Milestone 4 Implementation Plan: Researcher Onboarding and Provisioning
 
-- Status: active; WP1-WP2 complete locally (2026-09-24)
+- Status: active; WP1-WP3 complete locally (2026-09-24)
 - Prepared: 2026-09-24
-- Updated: 2026-09-24 (WP2 typed plans and recoverable delivery)
+- Updated: 2026-09-24 (WP3 Project initialization and readiness diagnosis)
 - Roadmap correspondence: [PLAN.md](../../PLAN.md) Milestone 5,
   "researcher onboarding and provisioning"
 - Governing documents: [PLAN.md](../../PLAN.md), [INTENT.md](../../INTENT.md),
@@ -295,8 +295,8 @@ unrun or unsupported.
 
 - [x] Governing ADR and public onboarding command contracts are accepted.
 - [x] All mutating operations have exact preview/effect plans and safe replay.
-- [ ] Project initialization never overwrites or normalizes occupied files.
-- [ ] Existing-checkout diagnosis is read-only and actionable.
+- [x] Project initialization never overwrites or normalizes occupied files.
+- [x] Existing-checkout diagnosis is read-only and actionable.
 - [ ] One locked Python/uv environment can be prepared and exactly verified.
 - [ ] A strict local Site profile can be safely created and admitted.
 - [ ] One local input can be registered, bound, removed, and restored exactly.
@@ -379,6 +379,46 @@ expected argparse usage error because the current checker requires explicit
 corrected. Native DVC, network data, credentials, alternate environment
 managers, MCP, schedulers, accelerators, and hosted compatibility were not run
 because WP2 adds no such integration.
+
+## WP3 verification record (2026-09-24)
+
+WP3 adds the exact `project init` planner/executor and read-only `project doctor`
+through the existing `ResearchApplication` facade and installed CLI. The
+`local-dvc-v1` preview assigns one Project UID and projects complete
+`project.toml`, ignore rules, documentation, conventional directories, and
+versioned inactive Study/Experiment drafting aids into exact UTF-8 bytes and an
+ordered plan digest. Execution accepts only that supported template projection,
+rechecks the absent/empty symlink-free destination, journals under the
+destination-scoped platform bootstrap owner, creates with no-follow exclusive
+file publication while rejecting symlinked path components and never replacing
+existing directory entries, and publishes immutable provisioning provenance
+under the new Project's generated record root. It never invokes or initializes
+Git/DVC.
+
+Doctor performs no reservation or repair. It returns stable independent schema,
+Git, DVC, exact-input, locked-environment, Site, generated-owner, and aggregate
+execution findings, including a report with an unavailable Project UID when an
+existing `project.toml` is invalid. Starter scientific documents remain outside
+the active discovery tree and fail strict Study/Experiment validation until a
+researcher replaces every incomplete scientific field through later reviewed
+Spec installation.
+
+Focused WP3/onboarding/CLI/schema/package verification passed with **269 tests**.
+The complete locked base profile passed with **1362 tests and 62 expected
+native-DVC skips in 215.44s (0:03:35)**. Repository-wide Ruff lint and format,
+generated-schema freshness, the offline lock check, **202** repository-local
+Markdown links, and `git diff --check` passed. Fresh DVC-free wheel and source
+archive installations both exercised init preview, execution, replay, and
+doctor; the installed schema count remained **94**. The wheel SHA-256 was
+`7dc4a094fcb262e1f98c1c39ddbf3a0562754f2c350878627e33b332b59ab301` and
+the source archive SHA-256 was
+`d0015b7341e4d0843f94a910ce0e407a9583894873f31d52f707abc100f66608`.
+The first final distribution-smoke invocation used a cache missing Pydantic and
+failed on unavailable sandbox DNS before installation; the same fresh artifacts
+passed through the established offline distribution cache. Native DVC, network
+data, credentials, environment preparation, Site creation, alternate environment
+managers, MCP, schedulers, accelerators, and hosted compatibility were not run
+because WP3 neither invokes nor changes those integrations.
 
 ## Risks and controls
 

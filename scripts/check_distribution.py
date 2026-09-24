@@ -68,6 +68,7 @@ def _check_artifact(
         environment_root = root / "environment"
         environment = os.environ.copy()
         environment.pop("PYTHONPATH", None)
+        environment["XDG_STATE_HOME"] = str(root / "state")
         _run(
             (uv, "venv", "--python", sys.executable, str(environment_root)),
             cwd=root,
@@ -116,6 +117,75 @@ print(json.dumps({
         if not help_result.stdout.startswith("usage: agentic-researcher"):
             raise RuntimeError("installed command did not expose its public help")
 
+        initialized_project = root / "initialized-project"
+        initialization = json.loads(
+            _run(
+                (
+                    str(command),
+                    "--json",
+                    "project",
+                    "init",
+                    "--destination",
+                    str(initialized_project),
+                    "--template",
+                    "local-dvc-v1",
+                    "--project-id",
+                    "distribution-smoke",
+                    "--title",
+                    "Distribution smoke Project",
+                    "--owner",
+                    "Distribution checker",
+                    "--actor",
+                    "distribution-check",
+                    "--preview",
+                ),
+                cwd=root,
+                environment=environment,
+            ).stdout
+        )
+        if initialization["plan"]["operation"] != "project.init":
+            raise RuntimeError("installed command returned an unexpected init plan")
+        if initialized_project.exists():
+            raise RuntimeError(
+                "installed initialization preview created its destination"
+            )
+        plan_path = root / "project-init-plan.json"
+        plan_path.write_text(json.dumps(initialization), encoding="utf-8")
+        initialization_command = (
+            str(command),
+            "--json",
+            "project",
+            "init",
+            "--plan",
+            plan_path.name,
+            "--approve-plan",
+            initialization["plan_digest"],
+            "--actor",
+            "distribution-check",
+            "--idempotency-key",
+            "distribution-project-init",
+        )
+        initialized = json.loads(
+            _run(
+                initialization_command,
+                cwd=root,
+                environment=environment,
+            ).stdout
+        )
+        replayed = json.loads(
+            _run(
+                initialization_command,
+                cwd=root,
+                environment=environment,
+            ).stdout
+        )
+        if initialized["status"] != "completed" or replayed["status"] != "replayed":
+            raise RuntimeError(
+                "installed Project initialization did not replay exactly"
+            )
+        if not (initialized_project / "project.toml").is_file():
+            raise RuntimeError("installed Project initialization omitted project.toml")
+
         copied_project = root / "project"
         shutil.copytree(project, copied_project)
         inspection = json.loads(
@@ -134,6 +204,22 @@ print(json.dumps({
         )
         if inspection["project"]["project_id"] != "tiny-study":
             raise RuntimeError("installed command inspected an unexpected Project")
+        diagnosis = json.loads(
+            _run(
+                (
+                    str(command),
+                    "--project",
+                    str(copied_project),
+                    "--json",
+                    "project",
+                    "doctor",
+                ),
+                cwd=root,
+                environment=environment,
+            ).stdout
+        )
+        if diagnosis["operation"] != "project.doctor":
+            raise RuntimeError("installed command returned an unexpected diagnosis")
         if (copied_project / ".research").exists() or (
             copied_project / "results"
         ).exists():

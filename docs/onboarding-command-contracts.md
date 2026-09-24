@@ -2,8 +2,8 @@
 
 - Contract status: accepted by
   [ADR 0012](adr/0012-researcher-onboarding-and-provisioning.md)
-- Implementation status: M4 WP2 typed boundary and recoverable-delivery
-  foundation implemented; onboarding commands and concrete effects remain WP3+
+- Implementation status: M4 WP3 Project initialization and readiness diagnosis
+  implemented; environment, Site, data, and Spec operations remain WP4+
 - Date: 2026-09-24
 
 This matrix covers [roadmap milestone 5](../PLAN.md), implemented through the
@@ -290,8 +290,9 @@ batch provisioning.
 
 ## Implementation gate
 
-M4 WP2 now implements the [public boundary models and shared recoverable
-delivery semantics](onboarding-boundary-models.md). It does not add parser
-entries, operation-specific planners, filesystem/environment/DVC mutations, or
-a checkout-to-first-run workflow. Those require WP3 through WP8 in order.
-Until then, existing CLI help must not advertise these commands as implemented.
+M4 WP2 implements the [public boundary models and shared recoverable delivery
+semantics](onboarding-boundary-models.md). WP3 implements the `project init` and
+`project doctor` parser, application, filesystem, bootstrap-state, rendering,
+and installed-command paths described above. It does not initialize Git or DVC,
+prepare an environment/Site, register data, install active scientific Specs, or
+provide a checkout-to-first-run workflow. Those remain WP4 through WP8.

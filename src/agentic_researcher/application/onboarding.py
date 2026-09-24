@@ -792,6 +792,7 @@ class _ReadinessReport(_BoundaryModel):
 
 class ProjectReadinessReport(_ReadinessReport):
     operation: Literal["project.doctor"] = "project.doctor"
+    project_uid: UUIDv4String | None
 
 
 class EnvironmentVerificationReport(_ReadinessReport):

@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import tomllib
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -17,7 +18,11 @@ from agentic_researcher.application import (
     EvidenceExclusion,
     ExperimentPlanRequest,
     ExperimentValidateRequest,
+    ProjectDoctorRequest,
+    ProjectInitExecutionRequest,
+    ProjectInitPreviewRequest,
     ProjectInspectRequest,
+    ProvisioningPlanDocument,
     RunCompareRequest,
     RunPromoteRequest,
     RunReproduceRequest,
@@ -78,6 +83,24 @@ def build_parser() -> argparse.ArgumentParser:
     project = nouns.add_parser("project", help="Project discovery commands")
     project_verbs = project.add_subparsers(dest="verb", required=True)
     project_verbs.add_parser("inspect", help="inspect Project membership and readiness")
+    project_init = project_verbs.add_parser(
+        "init", help="preview or execute exact Project initialization"
+    )
+    project_init.add_argument("--destination", metavar="DIRECTORY")
+    project_init.add_argument("--template", choices=("local-dvc-v1",))
+    project_init.add_argument("--project-id", metavar="SLUG")
+    project_init.add_argument("--title")
+    project_init.add_argument("--owner", action="append", default=[])
+    project_init.add_argument("--plan", metavar="FILE")
+    project_init.add_argument("--approve-plan", metavar="SHA256")
+    project_init.add_argument("--actor")
+    project_init.add_argument("--idempotency-key")
+    project_init.add_argument("--preview", action="store_true")
+    project_doctor = project_verbs.add_parser(
+        "doctor", help="report independent Project readiness without repair"
+    )
+    project_doctor.add_argument("--study", metavar="SLUG")
+    project_doctor.add_argument("--experiment", metavar="SLUG")
 
     study = nouns.add_parser("study", help="Study commands")
     study_verbs = study.add_subparsers(dest="verb", required=True)
@@ -159,6 +182,12 @@ def parse_cli(arguments: Sequence[str] | None = None) -> CliInvocation:
     namespace = build_parser().parse_args(arguments)
     operation = f"{namespace.noun}.{namespace.verb}"
     try:
+        if operation == "project.init" and (
+            namespace.project is not None or namespace.site_config is not None
+        ):
+            raise CliUsageError(
+                "project init does not accept --project or --site-config"
+            )
         request = _request(operation, namespace)
     except (ValidationError, ValueError, OSError, json.JSONDecodeError) as error:
         if isinstance(error, CliUsageError):
@@ -176,6 +205,14 @@ def parse_cli(arguments: Sequence[str] | None = None) -> CliInvocation:
 def _request(operation: str, values: argparse.Namespace) -> BaseModel:
     if operation == "project.inspect":
         return ProjectInspectRequest(schema_version=1)
+    if operation == "project.init":
+        return _project_init_request(values)
+    if operation == "project.doctor":
+        return ProjectDoctorRequest(
+            schema_version=1,
+            study_id=values.study,
+            experiment_id=values.experiment,
+        )
     if operation == "study.validate":
         return StudyValidateRequest(schema_version=1, study=_study_selector(values))
     if operation == "study.plan":
@@ -262,6 +299,65 @@ def _request(operation: str, values: argparse.Namespace) -> BaseModel:
             **_mutation_fields(values),
         )
     raise CliUsageError(f"unsupported command operation {operation!r}")
+
+
+def _project_init_request(values: argparse.Namespace) -> BaseModel:
+    if values.plan is not None:
+        forbidden = {
+            "--destination": values.destination,
+            "--template": values.template,
+            "--project-id": values.project_id,
+            "--title": values.title,
+            "--owner": values.owner,
+            "--preview": values.preview,
+        }
+        supplied = tuple(name for name, value in forbidden.items() if value)
+        if supplied:
+            raise CliUsageError(
+                "plan execution cannot combine --plan with " + ", ".join(supplied)
+            )
+        if not values.actor or not values.idempotency_key or not values.approve_plan:
+            raise CliUsageError(
+                "plan execution requires --actor, --idempotency-key, and --approve-plan"
+            )
+        plan = _load_json(values.plan, ProvisioningPlanDocument)
+        return ProjectInitExecutionRequest(
+            schema_version=1,
+            plan=plan,
+            actor=values.actor,
+            idempotency_key=values.idempotency_key,
+            approved_plan_digest=values.approve_plan,
+        )
+
+    required = {
+        "--destination": values.destination,
+        "--template": values.template,
+        "--project-id": values.project_id,
+        "--title": values.title,
+        "--owner": values.owner,
+        "--actor": values.actor,
+    }
+    missing = tuple(name for name, value in required.items() if not value)
+    if missing or not values.preview:
+        suffix = ", ".join(missing) if missing else "--preview"
+        raise CliUsageError(f"project init preview requires {suffix}")
+    if values.idempotency_key is not None or values.approve_plan is not None:
+        raise CliUsageError(
+            "project init preview does not accept --idempotency-key or --approve-plan"
+        )
+    destination = Path(values.destination)
+    if not destination.is_absolute():
+        destination = Path.cwd().resolve(strict=True) / destination
+    destination = Path(os.path.abspath(destination))
+    return ProjectInitPreviewRequest(
+        schema_version=1,
+        actor=values.actor,
+        destination=str(destination),
+        template=values.template,
+        project_id=values.project_id,
+        title=values.title,
+        owners=tuple(values.owner),
+    )
 
 
 def _add_study_selector(parser: argparse.ArgumentParser) -> None:

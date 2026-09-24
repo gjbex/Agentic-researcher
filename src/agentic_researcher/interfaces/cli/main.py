@@ -24,6 +24,7 @@ from agentic_researcher.interfaces.cli.rendering import (
     render_human,
     render_json,
 )
+from agentic_researcher.onboarding_bootstrap import project_onboarding_application
 from agentic_researcher.ports import (
     CancellationPort,
     FrameworkFailure,
@@ -36,6 +37,8 @@ ApplicationFactory = Callable[
 ]
 _PRODUCTION_OPERATIONS = frozenset(
     {
+        "project.init",
+        "project.doctor",
         "project.inspect",
         "study.validate",
         "study.plan",
@@ -103,6 +106,9 @@ def _production_application(
             retry="after-change",
             effect="none",
         )
+    if invocation.operation in {"project.init", "project.doctor"}:
+        yield project_onboarding_application(invocation, context)
+        return
     if invocation.operation in {"run.submit", "run.reproduce"}:
         with foreground_cancellation() as cancellation:
             with _bootstrap(invocation, context) as bootstrap:
@@ -196,6 +202,8 @@ def _input_error(message: str, context: OperationContext) -> FrameworkError:
 
 def _infer_operation(arguments: Sequence[str]) -> str:
     pairs = {
+        ("project", "init"),
+        ("project", "doctor"),
         ("project", "inspect"),
         ("study", "validate"),
         ("study", "plan"),

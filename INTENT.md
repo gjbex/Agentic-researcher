@@ -56,7 +56,8 @@ Implementation M4 / roadmap milestone 5 is governed by
 bounded local path from Project initialization or checkout diagnosis through
 locked environment, Site and exact-input provisioning to the first verified
 Run. WP2 implements its typed public plans and shared recoverable-delivery
-semantics, but concrete onboarding operations and commands remain WP3+.
+semantics. WP3 implements exact Project initialization plus read-only readiness
+diagnosis; environment, Site, data, and reviewed-spec provisioning remain WP4+.
 
 ## Goals
 

@@ -42,7 +42,8 @@ with explicit v2 contracts and v1 compatibility fixtures. The
 currently wires `project inspect`, Study inspection/validation/planning,
 Experiment validation/planning, synchronous Run submission, Run status, exact
 Run comparison, explicit linked reproduction, policy-controlled local
-promotion, and draft-only Study review assembly.
+promotion, draft-only Study review assembly, exact `project init`, and read-only
+`project doctor`.
 
 The completion evidence includes a provisioned clean-clone workflow using only
 `agentic-researcher` during researcher steps, plus independent wheel and source
@@ -66,6 +67,14 @@ one public JSON document:
 
 ```bash
 agentic-researcher --project /path/to/project project inspect
+agentic-researcher --json project init --destination /path/to/new-project \
+  --template local-dvc-v1 --project-id my-project --title "My project" \
+  --owner "Researcher Name" --actor researcher:me --preview \
+  > project-init-plan.json
+agentic-researcher --json project init --plan project-init-plan.json \
+  --approve-plan sha256:<digest-from-plan> --actor researcher:me \
+  --idempotency-key initialize-my-project
+agentic-researcher --project /path/to/project project doctor
 agentic-researcher --project /path/to/project --json \
   experiment plan --study my-study --experiment my-experiment --source-traces
 agentic-researcher --project /path/to/project --site-config /path/to/site.toml \
@@ -115,18 +124,22 @@ Selection precedence is explicit `--site-config`, then
 See the [production bootstrap guide](docs/production-bootstrap.md) for the strict
 v1 Site-profile shape and exact executable-binding requirements.
 
-The next planned milestone is
+The active milestone is
 [researcher onboarding and provisioning](docs/implementation_plans/M4_PLAN.md):
 safe Project/spec scaffolding, local Site and locked-environment preparation,
 local dataset registration/materialization, readiness diagnosis, and literal
-checkout-to-first-run acceptance. These are roadmap commitments, not current
-CLI capabilities. WP1 has accepted the
+checkout-to-first-run acceptance. WP1 has accepted the
 [ownership decision](docs/adr/0012-researcher-onboarding-and-provisioning.md)
 and [command contracts](docs/onboarding-command-contracts.md). WP2 now provides
 the [typed boundary/effect models and recoverable delivery
-foundation](docs/onboarding-boundary-models.md). WP3 next implements safe
-Project initialization and read-only adoption diagnosis; no onboarding command
-is advertised yet.
+foundation](docs/onboarding-boundary-models.md). WP3 adds safe Project
+initialization and read-only adoption diagnosis and is now implemented:
+initialization creates only exact approved starter bytes, journals before the
+Project exists, publishes immutable operational provenance, and never invokes
+Git or DVC; doctor reports schema, Git, DVC, input, environment, Site, owner,
+and execution readiness without repair. See the
+[Project onboarding guide](docs/project-onboarding.md). Environment, Site, data,
+and reviewed-spec provisioning remain WP4-WP7 rather than current capability.
 
 ## Design documents
 

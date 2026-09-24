@@ -21,6 +21,16 @@ now covers port materialization, passing/scientific-failing/process-failing
 execution, timeout, cancellation, dirty/stale admission, input/output corruption,
 cold graph reload, redelivery/conflict, comparison, retention, and recovery.
 
+M4 WP3 adds `unit/test_m4_project_onboarding.py`. It covers deterministic exact
+preview with no destination or bootstrap-state creation, absent/empty boundary
+admission, occupied and nested-Project rejection, approved CLI execution,
+immutable manifest publication, exact same-key replay, concurrent occupation,
+strict rejection of the inactive Study/Experiment drafting aids, stable
+eight-dimension readiness findings, and a byte-for-byte proof that doctor makes
+no Project changes. `scripts/check_distribution.py` repeats initialization
+preview, execution, replay, and doctor through fresh wheel and source-archive
+installations with DVC absent.
+
 M3 WP6 adds `unit/test_m3_delivery.py` and the production-composition cases in
 `unit/test_m3_bootstrap.py`. They cover atomic durable delivery ownership,
 payload/digest integrity, independent-process same-key replay without extra

@@ -7,6 +7,12 @@ from agentic_researcher.adapters.filesystem.configuration import (
 from agentic_researcher.adapters.filesystem.deliveries import FileDeliveryRepository
 from agentic_researcher.adapters.filesystem.inputs import FileInputVerifier
 from agentic_researcher.adapters.filesystem.paths import AnchoredPathResolver
+from agentic_researcher.adapters.filesystem.project_onboarding import (
+    FileProjectManifestPublisher,
+    FilesystemProjectDestinationInspector,
+    FilesystemProjectDoctor,
+    ProjectFilesystemEffectExecutor,
+)
 from agentic_researcher.adapters.filesystem.repositories import (
     FileAttemptOrdinalRepository,
     FileEvidenceQueryRepository,
@@ -29,9 +35,13 @@ __all__ = [
     "FileIdempotencyRepository",
     "FileInputVerifier",
     "FileLifecycleJournal",
+    "FileProjectManifestPublisher",
     "FileRecordRepository",
     "FileSpecificationRepository",
     "FileSpecificationSnapshotRepository",
     "FilesystemConfigurationLoader",
+    "FilesystemProjectDestinationInspector",
+    "FilesystemProjectDoctor",
     "LocalArtifactStore",
+    "ProjectFilesystemEffectExecutor",
 ]

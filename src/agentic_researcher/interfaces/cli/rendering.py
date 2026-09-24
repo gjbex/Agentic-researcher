@@ -6,8 +6,11 @@ from pydantic import BaseModel
 
 from agentic_researcher.application import (
     ComparisonPreview,
+    ProjectInitializationResult,
     ProjectInspection,
+    ProjectReadinessReport,
     PromotionPreview,
+    ProvisioningPlanDocument,
     ReproductionPreview,
     RunComparisonResult,
     RunPlanPreview,
@@ -43,6 +46,31 @@ def render_json(value: BaseModel) -> str:
 
 def render_human(value: BaseModel) -> str:
     """Render concise summaries while retaining exact identifiers."""
+    if isinstance(value, ProvisioningPlanDocument):
+        lines = [
+            f"{value.plan.operation} preview",
+            f"Plan digest: {value.plan_digest}",
+            f"Project UID: {value.plan.project_uid}",
+            f"Destination: {value.plan.destination_binding}",
+            f"Proposed effects: {len(value.plan.effects)}",
+        ]
+        lines.extend(_finding_lines(value.plan.readiness))
+        return "\n".join(lines)
+    if isinstance(value, ProjectInitializationResult):
+        lines = [
+            f"Project initialization: {value.status}",
+            f"Manifest: {value.manifest.id}",
+            f"Completed effects: {len(value.effects)}",
+        ]
+        lines.extend(_finding_lines(value.remaining_readiness))
+        return "\n".join(lines)
+    if isinstance(value, ProjectReadinessReport):
+        lines = [
+            f"Project readiness: {value.status}",
+            f"Project UID: {value.project_uid or 'unavailable'}",
+        ]
+        lines.extend(_finding_lines(value.findings))
+        return "\n".join(lines)
     if isinstance(value, ProjectInspection):
         lines = [
             f"Project {value.project.project_id} revision {value.project.revision}",

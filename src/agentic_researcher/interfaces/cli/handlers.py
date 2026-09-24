@@ -15,6 +15,8 @@ class CommandApplication(Protocol):
 
 
 _METHODS = {
+    "project.init": "project_init",
+    "project.doctor": "project_doctor",
     "project.inspect": "project_inspect",
     "study.validate": "study_validate",
     "study.plan": "study_plan",

@@ -134,6 +134,10 @@ from agentic_researcher.application.paths import (
     ProjectPathAuthorizer,
     portable_path_parts,
 )
+from agentic_researcher.application.project_onboarding import (
+    ProjectInitializationService,
+    ProjectOnboardingCommands,
+)
 from agentic_researcher.application.promotion import RunPromotionService
 from agentic_researcher.application.reproduction import RunReproductionService
 from agentic_researcher.application.runs import (
@@ -207,10 +211,12 @@ __all__ = [
     "ProjectInitializationResult",
     "ProjectInitExecutionRequest",
     "ProjectInitPreviewRequest",
+    "ProjectInitializationService",
     "ProjectInspectRequest",
     "ProjectInspection",
     "ProjectPathAuthorizer",
     "ProjectReadinessReport",
+    "ProjectOnboardingCommands",
     "ProvisioningCompletion",
     "ProvisioningDeliveryService",
     "ProvisioningDocumentProjection",

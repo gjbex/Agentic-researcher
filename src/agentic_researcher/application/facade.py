@@ -33,6 +33,12 @@ class ConfigurationCommands(Protocol):
     def validate_experiment(self, request, *, context: OperationContext): ...
 
 
+class ProjectProvisioningCommands(Protocol):
+    def project_init(self, request, *, context: OperationContext): ...
+
+    def project_doctor(self, request, *, context: OperationContext): ...
+
+
 class StudyCommands(Protocol):
     def get(self, request, *, context: OperationContext): ...
 
@@ -79,7 +85,8 @@ class ResearchApplication:
     def __init__(
         self,
         *,
-        configuration: ConfigurationCommands,
+        configuration: ConfigurationCommands | None = None,
+        onboarding: ProjectProvisioningCommands | None = None,
         studies: StudyCommands | None = None,
         experiments: ExperimentCommands | None = None,
         submissions: SubmissionCommands | None = None,
@@ -90,6 +97,7 @@ class ResearchApplication:
         reviews: StudyReviewCommands | None = None,
     ) -> None:
         self._configuration = configuration
+        self._onboarding = onboarding
         self._studies = studies
         self._experiments = experiments
         self._submissions = submissions
@@ -99,19 +107,39 @@ class ResearchApplication:
         self._promotions = promotions
         self._reviews = reviews
 
+    def project_init(
+        self, request: BaseModel, *, context: OperationContext
+    ) -> BaseModel:
+        if self._onboarding is None:
+            _unavailable(context)
+        return self._onboarding.project_init(request, context=context)
+
+    def project_doctor(
+        self, request: BaseModel, *, context: OperationContext
+    ) -> BaseModel:
+        if self._onboarding is None:
+            _unavailable(context)
+        return self._onboarding.project_doctor(request, context=context)
+
     def project_inspect(
         self, request: ProjectInspectRequest, *, context: OperationContext
     ) -> BaseModel:
+        if self._configuration is None:
+            _unavailable(context)
         return self._configuration.inspect(request, context=context)
 
     def study_validate(
         self, request: StudyValidateRequest, *, context: OperationContext
     ) -> BaseModel:
+        if self._configuration is None:
+            _unavailable(context)
         return self._configuration.validate_study(request, context=context)
 
     def study_plan(
         self, request: StudyPlanRequest, *, context: OperationContext
     ) -> BaseModel:
+        if self._configuration is None:
+            _unavailable(context)
         return self._configuration.plan_study(request, context=context)
 
     def study_get(
@@ -124,6 +152,8 @@ class ResearchApplication:
     def experiment_validate(
         self, request: ExperimentValidateRequest, *, context: OperationContext
     ) -> BaseModel:
+        if self._configuration is None:
+            _unavailable(context)
         return self._configuration.validate_experiment(request, context=context)
 
     def experiment_plan(
