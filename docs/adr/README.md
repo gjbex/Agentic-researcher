@@ -42,4 +42,6 @@ sections:
 - [ADR 0010: Dependency management and lockfile policy](0010-dependency-management-and-locking.md)
   — accepted
 - [ADR 0011: Application commands, delivery identity, and local workspaces](0011-application-cli-and-local-workspaces.md)
-  — accepted; M3 contracts and prerequisites, not implemented CLI
+  — accepted; implemented by M3
+- [ADR 0012: Researcher onboarding, provisioning, and source ownership](0012-researcher-onboarding-and-provisioning.md)
+  — accepted; M4 contracts, runtime implementation pending

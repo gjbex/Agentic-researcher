@@ -16,7 +16,7 @@ that depend on it.
 
 ## Accepted domain foundations
 
-ADRs 0001 through 0011 are accepted and authoritative. In particular, ADRs
+ADRs 0001 through 0012 are accepted and authoritative. In particular, ADRs
 0001 and 0003 establish the domain hierarchy and DVC mapping summarized here.
 
 ### Separate `Run` from `ExecutionAttempt`
@@ -591,7 +591,10 @@ Application services, rather than CLI commands or MCP functions, must enforce:
 Turn the completed, provisioned CLI workflow into a safe checkout-to-first-run
 experience for a technically competent researcher. The corresponding
 [zero-based M4 implementation plan](docs/implementation_plans/M4_PLAN.md)
-defines the dependency-ordered work packages and evidence.
+defines the dependency-ordered work packages and evidence. Its accepted
+[ADR 0012](docs/adr/0012-researcher-onboarding-and-provisioning.md) and
+[command/service matrix](docs/onboarding-command-contracts.md) govern source,
+tool, input, preview, approval, replay, and provisioning-record ownership.
 
 Provide application services and thin CLI commands for:
 
@@ -832,12 +835,14 @@ Do not include the following in the first implementation:
 
 Begin roadmap Milestone 5 with the dependency-ordered
 [M4 onboarding and provisioning plan](docs/implementation_plans/M4_PLAN.md).
-First accept its ownership, preview, bootstrap-trust, environment, and local-data
-contracts; then implement safe Project initialization, readiness diagnosis,
-locked-environment/Site preparation, local input registration, and the installed
-checkout-to-first-run acceptance. Keep MCP at roadmap milestone 6 until these
-application/CLI services are stable, and do not pull synthesis, schedulers,
-network remotes, or autonomy into onboarding.
+WP1 has accepted its ownership, preview, bootstrap-trust, environment, local-data
+and provisioning-manifest contracts. Continue with WP2's strict public request,
+plan, effect, result and manifest models plus recoverable delivery semantics;
+then implement safe Project initialization, readiness diagnosis,
+locked-environment/Site preparation, local input registration, and installed
+checkout-to-first-run acceptance in dependency order. Keep MCP at roadmap
+milestone 6 until these application/CLI services are stable, and do not pull
+synthesis, schedulers, network remotes, or autonomy into onboarding.
 
 ## References
 

@@ -1,7 +1,8 @@
 # Milestone 4 Implementation Plan: Researcher Onboarding and Provisioning
 
-- Status: planned
+- Status: active; WP1 complete locally (2026-09-24)
 - Prepared: 2026-09-24
+- Updated: 2026-09-24 (WP1 accepted contracts and ownership boundaries)
 - Roadmap correspondence: [PLAN.md](../../PLAN.md) Milestone 5,
   "researcher onboarding and provisioning"
 - Governing documents: [PLAN.md](../../PLAN.md), [INTENT.md](../../INTENT.md),
@@ -291,7 +292,7 @@ unrun or unsupported.
 
 ## Milestone acceptance checklist
 
-- [ ] Governing ADR and public onboarding command contracts are accepted.
+- [x] Governing ADR and public onboarding command contracts are accepted.
 - [ ] All mutating operations have exact preview/effect plans and safe replay.
 - [ ] Project initialization never overwrites or normalizes occupied files.
 - [ ] Existing-checkout diagnosis is read-only and actionable.
@@ -305,6 +306,37 @@ unrun or unsupported.
 - [ ] Portable, local, generated, cached, and durable state remain separated.
 - [ ] Base/DVC tests, schema/lock freshness, Ruff, distribution, links, and diff
   checks pass with unsupported integrations stated explicitly.
+
+## WP1 verification record (2026-09-24)
+
+WP1 adds accepted
+[ADR 0012](../adr/0012-researcher-onboarding-and-provisioning.md) and the
+normative [onboarding command/service matrix](../onboarding-command-contracts.md).
+Together they freeze ten stable application operations, their CLI forms, eleven
+public contract model families, source/tool/input ownership, bootstrap trust,
+plan-bound approval, the exact-binding exception for materialization, semantic
+replay, error/exit behavior, and the immutable `ProvisioningManifest` boundary.
+
+The contracts deliberately add no parser entries, boundary schemas, services,
+tool invocation, filesystem mutation, or advertised runtime capability. Those
+remain dependency-ordered WP2 through WP8 work. The roadmap, intent, README, ADR
+index, M3 command-contract handoff, and implementation-plan index now point to
+the accepted M4 boundary without presenting it as implemented behavior.
+
+A focused contract audit found all **10** stable operations in both the ADR and
+matrix and all **11** named public contract model families in the matrix. The
+repository-local Markdown checker resolved **195** links. The final locked base
+profile passed with **1261 tests and 62 expected native-DVC skips in 124.20s
+(0:02:04)**. Repository-wide Ruff lint and format, generated-schema freshness,
+offline lock freshness, and `git diff --check` passed.
+
+The first direct `python scripts/check_markdown_links.py` invocation did not
+start because the checkout's `.python-version` selects an ambient pyenv Python
+3.11 that is not installed. Running the same checker through the required
+isolated locked uv environment passed; this was an environment/bootstrap
+failure, not a link failure. Native DVC, network data, credentials, alternate
+environment managers, MCP, schedulers, accelerators, and hosted compatibility
+were not run for this contract-only package.
 
 ## Risks and controls
 

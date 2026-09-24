@@ -164,7 +164,9 @@ not silently supplied by these twelve commands. `study synthesize` is only a
 review draft; accepted synthesis/claim dispositions and Study completion belong
 to roadmap milestone 7. Project/Site/environment onboarding and local data
 registration/materialization commands belong to roadmap milestone 5. Promotion
-is only the local execution-only closure slice.
+is only the local execution-only closure slice. Their accepted future surface is
+specified separately in the
+[onboarding command contracts](onboarding-command-contracts.md).
 
 WP2 implements typed boundaries/bindings/history/linkage with explicit schema
 migrations; WP3 assembles trusted production bindings; WP4 implements and tests

@@ -120,7 +120,10 @@ The next planned milestone is
 safe Project/spec scaffolding, local Site and locked-environment preparation,
 local dataset registration/materialization, readiness diagnosis, and literal
 checkout-to-first-run acceptance. These are roadmap commitments, not current
-CLI capabilities.
+CLI capabilities. WP1 has accepted the
+[ownership decision](docs/adr/0012-researcher-onboarding-and-provisioning.md)
+and [command contracts](docs/onboarding-command-contracts.md); implementation
+begins with the typed boundary/effect models in WP2.
 
 ## Design documents
 

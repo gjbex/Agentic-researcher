@@ -50,6 +50,13 @@ transfer exact native revisions/payloads to declared durable owners. These are
 implemented by the locally completed M3 application/CLI milestone. They do not
 constitute accepted Study synthesis, publication, or MCP capability.
 
+Implementation M4 / roadmap milestone 5 is governed by
+[ADR 0012](docs/adr/0012-researcher-onboarding-and-provisioning.md) and the
+[onboarding command contracts](docs/onboarding-command-contracts.md). It adds a
+bounded local path from Project initialization or checkout diagnosis through
+locked environment, Site and exact-input provisioning to the first verified
+Run. Its accepted contracts do not themselves establish runtime capability.
+
 ## Goals
 
 - Make experimental inputs, parameters, code, environment, outputs, and
