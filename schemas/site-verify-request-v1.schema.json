@@ -1,0 +1,21 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "operation": {
+      "const": "site.verify",
+      "default": "site.verify",
+      "title": "Operation",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "schema_version"
+  ],
+  "title": "SiteVerifyRequest",
+  "type": "object"
+}

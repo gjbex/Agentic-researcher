@@ -836,9 +836,9 @@ Do not include the following in the first implementation:
 Begin roadmap Milestone 5 with the dependency-ordered
 [M4 onboarding and provisioning plan](docs/implementation_plans/M4_PLAN.md).
 WP1 has accepted its ownership, preview, bootstrap-trust, environment, local-data
-and provisioning-manifest contracts. Continue with WP2's strict public request,
-plan, effect, result and manifest models plus recoverable delivery semantics;
-then implement safe Project initialization, readiness diagnosis,
+and provisioning-manifest contracts. WP2 implements the strict public request,
+plan, effect, result and manifest models plus recoverable delivery semantics.
+Continue with WP3's safe Project initialization and readiness diagnosis, then
 locked-environment/Site preparation, local input registration, and installed
 checkout-to-first-run acceptance in dependency order. Keep MCP at roadmap
 milestone 6 until these application/CLI services are stable, and do not pull

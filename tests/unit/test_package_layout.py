@@ -49,6 +49,10 @@ def test_wp2_public_contracts_and_ports_are_exported() -> None:
     assert ports.SpecificationSnapshotRepository.__name__ == (
         "SpecificationSnapshotRepository"
     )
+    assert application.ProvisioningPlanDocument.__name__ == ("ProvisioningPlanDocument")
+    assert application.ProvisioningDeliveryService.__name__ == (
+        "ProvisioningDeliveryService"
+    )
 
 
 def test_domain_imports_remain_backend_independent() -> None:

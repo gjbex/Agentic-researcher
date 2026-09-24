@@ -1,0 +1,206 @@
+{
+  "$defs": {
+    "DatasetSelection": {
+      "additionalProperties": false,
+      "properties": {
+        "dataset_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Dataset Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "dataset",
+          "title": "Kind",
+          "type": "string"
+        },
+        "study_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Study Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "study_id",
+        "dataset_id"
+      ],
+      "title": "DatasetSelection",
+      "type": "object"
+    },
+    "InputSelection": {
+      "additionalProperties": false,
+      "properties": {
+        "experiment_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Experiment Id",
+          "type": "string"
+        },
+        "input_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Input Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "input",
+          "title": "Kind",
+          "type": "string"
+        },
+        "study_id": {
+          "maxLength": 63,
+          "minLength": 1,
+          "not": {
+            "enum": [
+              "current",
+              "latest"
+            ]
+          },
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Study Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "study_id",
+        "experiment_id",
+        "input_id"
+      ],
+      "title": "InputSelection",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "actor": {
+      "minLength": 1,
+      "title": "Actor",
+      "type": "string"
+    },
+    "backend_id": {
+      "maxLength": 63,
+      "minLength": 1,
+      "not": {
+        "enum": [
+          "current",
+          "latest"
+        ]
+      },
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+      "title": "Backend Id",
+      "type": "string"
+    },
+    "dvc_metadata": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Dvc Metadata"
+    },
+    "license_access": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "License Access"
+    },
+    "operation": {
+      "const": "data.register",
+      "default": "data.register",
+      "title": "Operation",
+      "type": "string"
+    },
+    "origin": {
+      "minLength": 1,
+      "title": "Origin",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "selection": {
+      "discriminator": {
+        "mapping": {
+          "dataset": "#/$defs/DatasetSelection",
+          "input": "#/$defs/InputSelection"
+        },
+        "propertyName": "kind"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/DatasetSelection"
+        },
+        {
+          "$ref": "#/$defs/InputSelection"
+        }
+      ],
+      "title": "Selection"
+    },
+    "source": {
+      "minLength": 1,
+      "title": "Source",
+      "type": "string"
+    },
+    "target": {
+      "minLength": 1,
+      "title": "Target",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "actor",
+    "source",
+    "target",
+    "backend_id",
+    "selection",
+    "origin"
+  ],
+  "title": "DataRegisterPreviewRequest",
+  "type": "object"
+}

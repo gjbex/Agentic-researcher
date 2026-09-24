@@ -1,0 +1,27 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "environment": {
+      "minLength": 1,
+      "title": "Environment",
+      "type": "string"
+    },
+    "operation": {
+      "const": "environment.verify",
+      "default": "environment.verify",
+      "title": "Operation",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "schema_version",
+    "environment"
+  ],
+  "title": "EnvironmentVerifyRequest",
+  "type": "object"
+}

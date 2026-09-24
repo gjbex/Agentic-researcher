@@ -55,7 +55,8 @@ Implementation M4 / roadmap milestone 5 is governed by
 [onboarding command contracts](docs/onboarding-command-contracts.md). It adds a
 bounded local path from Project initialization or checkout diagnosis through
 locked environment, Site and exact-input provisioning to the first verified
-Run. Its accepted contracts do not themselves establish runtime capability.
+Run. WP2 implements its typed public plans and shared recoverable-delivery
+semantics, but concrete onboarding operations and commands remain WP3+.
 
 ## Goals
 

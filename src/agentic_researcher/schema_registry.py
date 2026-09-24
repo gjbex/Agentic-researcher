@@ -11,6 +11,7 @@ from pydantic import TypeAdapter
 from pydantic.json_schema import JsonSchemaValue
 
 from agentic_researcher.application.contracts import PUBLIC_BOUNDARY_MODELS
+from agentic_researcher.application.onboarding import PUBLIC_ONBOARDING_MODELS
 from agentic_researcher.domain import (
     ArtifactRef,
     Comparison,
@@ -107,8 +108,19 @@ PUBLIC_M3_SCHEMAS = (
     for model in PUBLIC_BOUNDARY_MODELS
 )
 
+PUBLIC_M4_SCHEMAS = tuple(
+    PublicSchema(
+        re.sub(r"(?<!^)(?=[A-Z])", "-", model.__name__).lower() + "-v1.schema.json",
+        model,
+    )
+    for model in PUBLIC_ONBOARDING_MODELS
+)
+
 PUBLIC_SCHEMAS = tuple(
-    sorted(PUBLIC_M2_SCHEMAS + PUBLIC_M3_SCHEMAS, key=lambda item: item.filename)
+    sorted(
+        PUBLIC_M2_SCHEMAS + PUBLIC_M3_SCHEMAS + PUBLIC_M4_SCHEMAS,
+        key=lambda item: item.filename,
+    )
 )
 
 
@@ -130,6 +142,7 @@ __all__ = [
     "PUBLIC_M1_SCHEMAS",
     "PUBLIC_M2_SCHEMAS",
     "PUBLIC_M3_SCHEMAS",
+    "PUBLIC_M4_SCHEMAS",
     "PUBLIC_SCHEMAS",
     "PublicSchema",
 ]

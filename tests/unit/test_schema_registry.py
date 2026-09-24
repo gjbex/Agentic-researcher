@@ -11,6 +11,7 @@ import pytest
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
 import agentic_researcher.domain as domain
+from agentic_researcher.application.onboarding import PUBLIC_ONBOARDING_MODELS
 from agentic_researcher.domain import (
     ArtifactRef,
     Comparison,
@@ -38,6 +39,7 @@ from agentic_researcher.domain import (
 from agentic_researcher.schema_registry import (
     PUBLIC_M1_SCHEMAS,
     PUBLIC_M2_SCHEMAS,
+    PUBLIC_M4_SCHEMAS,
     PUBLIC_SCHEMAS,
     PublicSchema,
 )
@@ -189,6 +191,9 @@ def test_registry_contains_every_public_root_once_in_filename_order() -> None:
     )
     for registration in PUBLIC_M2_SCHEMAS:
         assert registration.root_type is EXPECTED_PUBLIC_ROOTS[registration.filename]
+    assert {item.root_type for item in PUBLIC_M4_SCHEMAS} == set(
+        PUBLIC_ONBOARDING_MODELS
+    )
 
 
 def test_milestone_1_compatibility_view_keeps_original_roots() -> None:

@@ -1,0 +1,51 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "actor": {
+      "minLength": 1,
+      "title": "Actor",
+      "type": "string"
+    },
+    "environment": {
+      "minLength": 1,
+      "title": "Environment",
+      "type": "string"
+    },
+    "operation": {
+      "const": "environment.prepare",
+      "default": "environment.prepare",
+      "title": "Operation",
+      "type": "string"
+    },
+    "profile": {
+      "const": "python-uv-v1",
+      "title": "Profile",
+      "type": "string"
+    },
+    "python": {
+      "minLength": 1,
+      "title": "Python",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "uv": {
+      "minLength": 1,
+      "title": "Uv",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "actor",
+    "profile",
+    "uv",
+    "python",
+    "environment"
+  ],
+  "title": "EnvironmentPreparePreviewRequest",
+  "type": "object"
+}

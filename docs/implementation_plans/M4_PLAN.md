@@ -1,8 +1,8 @@
 # Milestone 4 Implementation Plan: Researcher Onboarding and Provisioning
 
-- Status: active; WP1 complete locally (2026-09-24)
+- Status: active; WP1-WP2 complete locally (2026-09-24)
 - Prepared: 2026-09-24
-- Updated: 2026-09-24 (WP1 accepted contracts and ownership boundaries)
+- Updated: 2026-09-24 (WP2 typed plans and recoverable delivery)
 - Roadmap correspondence: [PLAN.md](../../PLAN.md) Milestone 5,
   "researcher onboarding and provisioning"
 - Governing documents: [PLAN.md](../../PLAN.md), [INTENT.md](../../INTENT.md),
@@ -277,7 +277,8 @@ uv run --isolated --locked --group dvc-test pytest -q
 uv run --isolated --locked --no-group dvc-test ruff check .
 uv run --isolated --locked --no-group dvc-test ruff format --check .
 uv run --isolated --locked --no-group dvc-test python scripts/generate_schemas.py --check
-uv run --isolated --locked --no-group dvc-test python scripts/check_distribution.py
+uv run --isolated --locked --no-group dvc-test python scripts/check_distribution.py \
+  --project examples/tiny-study dist/*.whl dist/*.tar.gz
 uv run --isolated --locked --no-group dvc-test python scripts/check_markdown_links.py
 uv lock --check --offline
 git diff --check
@@ -293,7 +294,7 @@ unrun or unsupported.
 ## Milestone acceptance checklist
 
 - [x] Governing ADR and public onboarding command contracts are accepted.
-- [ ] All mutating operations have exact preview/effect plans and safe replay.
+- [x] All mutating operations have exact preview/effect plans and safe replay.
 - [ ] Project initialization never overwrites or normalizes occupied files.
 - [ ] Existing-checkout diagnosis is read-only and actionable.
 - [ ] One locked Python/uv environment can be prepared and exactly verified.
@@ -337,6 +338,47 @@ isolated locked uv environment passed; this was an environment/bootstrap
 failure, not a link failure. Native DVC, network data, credentials, alternate
 environment managers, MCP, schedulers, accelerators, and hosted compatibility
 were not run for this contract-only package.
+
+## WP2 verification record (2026-09-24)
+
+WP2 adds the strict public onboarding models in
+[`application/onboarding.py`](../../src/agentic_researcher/application/onboarding.py)
+and the [boundary/recovery guide](../onboarding-boundary-models.md). Seven
+mutation families now have operation-specific preview plans, six plan-bound
+families have exact approval requests, materialization retains its declared
+exact-binding exception, and the three read-only operations have typed
+request/report pairs. Thirty-eight new top-level roots are registered and
+generated, bringing the installed public schema set to **94**.
+
+The shared `ProvisioningDeliveryService` composes the existing durable delivery
+and idempotency ports. It persists the exact plan and manifest identity before
+the first effect, checkpoints ordered typed terminal effects, verifies prior
+effects on cold restart, rejects changed intent at the same key, and re-verifies
+completed effects before replay. It deliberately supplies no filesystem, uv,
+Site, or DVC mutation implementation; those operation-specific planners and
+effect executors remain WP3 through WP7.
+
+Focused onboarding, schema-registry, and package-boundary verification passed
+with **225 tests**. Fault injection passed after both checkpoints in the
+two-effect reference delivery; exact replay, changed-intent conflict,
+concurrent occupied-destination conflict, cold restart, and changed-byte replay
+failure are covered. The complete locked base profile passed with **1355 tests
+and 62 expected native-DVC skips in 172.84s (0:02:52)**. Repository-wide Ruff
+lint and format, generated-schema freshness, the offline lock check, **201**
+repository-local Markdown links, and `git diff --check` passed.
+
+Fresh wheel and source archive installations outside the checkout both passed
+the distribution check with DVC absent and all **94** schemas installed. The
+wheel SHA-256 was
+`6e4c9b9a5c0317b70fe17f755d8275af69ce70b779c202b7ac9a2e72380c2e11`; the
+source archive SHA-256 was
+`d2402e12df1299f4fbecc42dce6e5be8108afd1d9a5b4a71fba635e5af9db646`.
+The plan's former argument-free distribution-check example produced the
+expected argparse usage error because the current checker requires explicit
+`--project` and artifact arguments; the verification command above is now
+corrected. Native DVC, network data, credentials, alternate environment
+managers, MCP, schedulers, accelerators, and hosted compatibility were not run
+because WP2 adds no such integration.
 
 ## Risks and controls
 

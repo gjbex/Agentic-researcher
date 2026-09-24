@@ -122,8 +122,11 @@ local dataset registration/materialization, readiness diagnosis, and literal
 checkout-to-first-run acceptance. These are roadmap commitments, not current
 CLI capabilities. WP1 has accepted the
 [ownership decision](docs/adr/0012-researcher-onboarding-and-provisioning.md)
-and [command contracts](docs/onboarding-command-contracts.md); implementation
-begins with the typed boundary/effect models in WP2.
+and [command contracts](docs/onboarding-command-contracts.md). WP2 now provides
+the [typed boundary/effect models and recoverable delivery
+foundation](docs/onboarding-boundary-models.md). WP3 next implements safe
+Project initialization and read-only adoption diagnosis; no onboarding command
+is advertised yet.
 
 ## Design documents
 
