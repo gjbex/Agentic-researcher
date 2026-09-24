@@ -2,8 +2,8 @@
 
 - Status: complete (2026-09-09)
 - Prepared: 2026-09-07
-- Governing documents: [PLAN.md](PLAN.md), [INTENT.md](INTENT.md), and the
-  accepted decisions in [docs/adr/](docs/adr/)
+- Governing documents: [PLAN.md](../../PLAN.md), [INTENT.md](../../INTENT.md), and the
+  accepted decisions in [docs/adr/](../adr/)
 
 ## Outcome
 

@@ -14,6 +14,12 @@ Schema roots. The registry is defined in
 - the typed `RunRequest` application input; and
 - the trusted, non-secret `SiteProfile` bootstrap contract.
 
+The M3 application boundary adds strict request/result schemas, portable input
+bindings, v2 specification/Run contracts, exact evidence selections,
+reproduction and promotion results, and the draft-only `StudyReviewDraft`. The
+registry currently contains 56 public roots. A review draft schema is not an
+accepted `StudySynthesis` and does not establish runtime capability by itself.
+
 The Project, RunPlan, Run, and ExecutionAttempt roots also contain the M2
 contract foundation for durable generated-record ownership, required executor
 capabilities, selected site provenance, exact per-value source/request
@@ -21,8 +27,8 @@ provenance, and structured attempt runtime facts. These schemas define data
 contracts; the configuration tests separately prove TOML loading and RunPlan
 resolution. Schema presence alone is not runtime capability evidence. Separate
 contract and clean-clone end-to-end tests now prove the filesystem repositories,
-anchored resolver, Project policy, and local/DVC execution paths. WP10 adds no
-public schema roots: DVC identities use the existing typed evidence contracts;
+anchored resolver, Project policy, and local/DVC execution paths. WP9-WP12 reuse
+the typed M3 boundary roots: DVC identities use existing evidence contracts and
 retention receipts remain backend records, not a new domain persistence model.
 
 Nested value objects are emitted under each root schema's `$defs`; they are not

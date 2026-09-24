@@ -5,8 +5,8 @@ Tests are added with the implementation milestone they validate:
 - `unit/` covers domain models, lifecycle rules, configuration, and validation;
 - `contract/` covers adapter implementations against shared behavior;
 - `integration/` covers real local tools such as Git and DVC;
-- `e2e/` covers complete application workflows through the tiny study and will
-  later cover equivalent CLI and MCP surfaces.
+- `e2e/` covers complete application and installed-CLI workflows through the
+  tiny study; equivalent MCP acceptance remains deferred.
 
 Unit, adapter-contract, and local end-to-end tests exist. The local tiny-study
 test copies the Project, runs only inside that disposable copy, reloads exact
@@ -64,6 +64,35 @@ Local cases also prove that missing historical Specs, unavailable input bytes,
 prepared-code or Site-profile drift, and an unapproved runtime-environment
 change fail before launch; the explicit environment opt-in records and compares
 the changed identity.
+
+M3 WP11-WP12 add installed local promotion and read-only Study-review coverage
+in `unit/test_m3_bootstrap.py`, plus native DVC protection in
+`integration/test_promotion.py`. They prove plan-bound approval, complete
+execution-only protection, replay/recovery, visible negative science, and a
+draft inventory that cannot create an accepted synthesis or complete a Study.
+
+M3 WP13 adds `e2e/test_tiny_study_cli.py`. Starting from a disposable clean Git
+clone whose exact DVC input is materialized through the framework port, every
+researcher step is an independent installed `agentic-researcher` process. The
+test covers inspection, strict validation, source-traced planning, pre-effect
+invalid input, preview, two parameterized Runs, replay, current/exact status,
+comparison, linked reproduction, native promotion, evidence query, and draft
+review. It issues no researcher DVC command and never restores/reset source
+files. `unit/test_m3_cli.py` independently covers every ADR error category and
+nonzero completed outcome in both human and JSON stream modes.
+
+Run the final installed researcher acceptance with:
+
+```bash
+env UV_CACHE_DIR=/tmp/agentic-researcher-m3wp13-uv-cache \
+  DVC_SITE_CACHE_DIR=/tmp/agentic-researcher-m3wp13-dvc-site \
+  uv run --isolated --locked --group dvc-test \
+  pytest tests/e2e/test_tiny_study_cli.py -q
+```
+
+Build/install acceptance uses `scripts/check_distribution.py` as documented in
+the root README. CI runs it for both the wheel and source archive in fresh
+base-only environments and uploads the built artifacts.
 
 Run the WP10 exact reproduction slice with:
 

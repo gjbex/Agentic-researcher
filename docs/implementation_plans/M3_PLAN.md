@@ -1,8 +1,9 @@
 # Milestone 3 Implementation Plan: Application API and CLI
 
-- Status: active
+- Status: complete locally (2026-09-24); hosted compatibility remains
+  observed-CI evidence only
 - Prepared: 2026-09-18
-- Updated: 2026-09-23 (WP12 read-only Study review draft complete)
+- Updated: 2026-09-24 (WP13 installed-CLI acceptance and milestone closure)
 - Roadmap correspondence: [PLAN.md](../../PLAN.md) Milestone 4,
   "application services and CLI"
 - Governing documents: [PLAN.md](../../PLAN.md), [INTENT.md](../../INTENT.md),
@@ -185,12 +186,11 @@ execution, comparison, path, or evidence subsystems.
 
 ## Target researcher flow
 
-The accepted command name is `agentic-researcher`. WP9 installs its complete
-grammar and wires the slice through exact local and DVC comparison. The
-[WP1 matrix](../application-command-contracts.md) defines spellings and selectors;
-later work packages progressively wire the remaining operations. The following
-is the complete target capability sequence, not a claim that every step is
-currently executable:
+The accepted command name is `agentic-researcher`. The installed command now
+exposes the complete bounded M3 capability sequence below through the same
+public application facade. The
+[WP1 matrix](../application-command-contracts.md) defines its spellings and
+selectors:
 
 ```text
 project inspect
@@ -212,10 +212,8 @@ even when inspection succeeds.
 
 ## Dependency-ordered work plan
 
-WP1 through WP12 are complete; work package 13 remains planned. For
-the remaining packages, proposed module names are placement guidance rather
-than existing capabilities; reuse existing modules and ports wherever their
-contracts fit. Do not create empty placeholders to represent future work.
+All thirteen work packages are complete locally. Hosted endpoint results remain
+observed CI evidence rather than an inference from this local completion.
 
 ### Work package 1: reconcile the public command and scope contracts
 
@@ -610,7 +608,7 @@ Exit evidence:
 
 ### Work package 13: installed-CLI acceptance, documentation, and closure
 
-- Status: planned
+- Status: complete (2026-09-24)
 - Depends on: work packages 1 through 12
 
 Add a clean-checkout, installed-distribution acceptance family using independent
@@ -759,12 +757,12 @@ skipped in the base profile are not native compatibility evidence.
 - [x] Local promotion enforces policy/approval and protects its complete closure.
 - [x] Negative scientific evidence remains visible and can be eligible for retention.
 - [x] Unsupported comparison-bearing promotion fails before retention effects.
-- [ ] Study review assembly is clearly draft-only and cannot complete a Study.
-- [ ] Human/JSON streams and every applicable ADR exit status are independently tested.
-- [ ] The installed tiny-study workflow needs no researcher-issued DVC commands.
-- [ ] Focused/full tests, schema/lock freshness, Ruff, and build/install checks pass.
-- [ ] Documentation and CI describe observed capability and compatibility honestly.
-- [ ] Deferred integrations and unrun environments are explicitly recorded.
+- [x] Study review assembly is clearly draft-only and cannot complete a Study.
+- [x] Human/JSON streams and every applicable ADR exit status are independently tested.
+- [x] The installed tiny-study workflow needs no researcher-issued DVC commands.
+- [x] Focused/full tests, schema/lock freshness, Ruff, and build/install checks pass.
+- [x] Documentation and CI describe observed capability and compatibility honestly.
+- [x] Deferred integrations and unrun environments are explicitly recorded.
 
 ## Risks and controls
 
@@ -1329,3 +1327,60 @@ passed. MCP, schedulers, network remotes, hosted Python/DVC compatibility, and
 additional scientific workloads were not run. Accepted synthesis, full claim
 disposition, retention from synthesis, and Study completion remain roadmap
 milestone 6; WP13 remains for installed-distribution end-to-end closure.
+
+## WP13 verification record (2026-09-24)
+
+WP13 adds one clean-clone researcher workflow in
+`tests/e2e/test_tiny_study_cli.py`. Fixture setup creates the disposable
+Git/DVC repository, local remote, exact input binding, and materialized input;
+every researcher step after setup is a separate installed
+`agentic-researcher` process. The workflow covers human and JSON inspection,
+strict validation, source-traced planning, parser-level pre-effect rejection,
+preview and execution of two parameterized Runs, cold replay, current and exact
+status, exact comparison, linked reproduction, plan-bound native promotion,
+Study evidence query, and draft-only review assembly. It issues no researcher
+DVC command, does not restore or reset source files, releases every allocation,
+leaves Git clean, and creates no accepted `StudySynthesis`.
+
+Focused installed-command and stream/status acceptance passed:
+
+```bash
+env UV_CACHE_DIR=/tmp/agentic-researcher-m3wp13-uv-cache \
+  uv run --isolated --locked --no-group dvc-test pytest \
+  tests/unit/test_m3_cli.py \
+  tests/unit/test_project_metadata.py \
+  tests/unit/test_package_layout.py \
+  tests/unit/test_schema_registry.py \
+  tests/integration/test_m3_cli_subprocess.py -q
+```
+
+Result: **174 passed in 4.63s**. `test_m3_cli.py` independently covers every
+ADR 0007 framework-error category and both completed nonzero outcome statuses
+in human and JSON modes. The clean installed DVC workflow passed with **1 passed
+in 193.93s (0:03:13)**. The existing controlled process/scientific failures,
+timeouts, cancellation, exact recovery, and no-rerun cases remain covered by
+the full suite rather than being replaced by the successful researcher path.
+
+The base profile passed with **1255 passed and 62 expected native-DVC skips in
+131.18s (0:02:11)**. The final full locked DVC profile passed with **1317
+passed in 1880.68s (0:31:20)** under CPython **3.11.16**. The live profile
+freshness check confirmed locked/reference DVC **3.67.1** and newest admitted
+patch **3.67.1**.
+
+`scripts/check_distribution.py` verifies the wheel and source archive in two
+fresh temporary environments outside the checkout. Each artifact installs from
+its published metadata, imports without an editable source path, leaves DVC
+absent, exposes installed help, performs read-only JSON Project inspection, and
+renders the same **56** public schemas as the committed registry. The check
+prints each artifact's exact SHA-256 for retained build evidence. The local
+Markdown checker resolves repository-local links offline. CI now repeats the
+distribution/link checks, uploads both artifacts, keeps the base Python
+3.11-3.14 matrix, and runs native DVC at its configured 3.11 and 3.14 endpoints.
+
+Repository-wide Ruff lint and format, generated-schema freshness, lock
+freshness, Markdown links, YAML parsing, and diff checks passed. Hosted CI was
+not run from this checkout; its configured matrix is not recorded as an
+observed hosted pass. MCP, schedulers, network remotes, resource sandboxing,
+additional scientific workloads, accepted synthesis/claim disposition,
+external publication, and later retention/garbage-collection capabilities were
+not run or implemented and remain explicitly deferred.

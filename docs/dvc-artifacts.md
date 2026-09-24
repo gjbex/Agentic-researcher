@@ -3,8 +3,9 @@
 Implementation milestone 2, work packages 6 through 9 provide library-level
 file-object restoration, exact artifact verification, and synchronous
 DVC-stage Run execution/recovery, exact-attempt metrics, and framework
-comparison, and create-once local retention roots. There is no public CLI, MCP
-transport, or promotion service yet.
+comparison, and create-once local retention roots. These M2 library contracts
+now support the installed CLI and promotion service implemented by M3; MCP
+transport remains deferred.
 
 ## Execute and recover one Run
 

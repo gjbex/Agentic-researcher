@@ -13,10 +13,11 @@ import pytest
 
 from agentic_researcher.application import (
     ProjectInspection,
+    RunSubmissionResult,
     RunSubmitIntent,
     SpecificationValidationReport,
 )
-from agentic_researcher.domain import FrameworkError
+from agentic_researcher.domain import EvidenceSelection, FrameworkError
 from agentic_researcher.interfaces.cli.cancellation import foreground_cancellation
 from agentic_researcher.interfaces.cli.handlers import dispatch
 from agentic_researcher.interfaces.cli.main import main
@@ -351,6 +352,120 @@ def test_human_errors_use_stderr_and_category_exit_status(exact_inputs) -> None:
     assert status == 6
     assert stdout.getvalue() == ""
     assert stderr.getvalue().startswith("capability.unavailable:")
+
+
+@pytest.mark.parametrize(
+    ("code", "expected"),
+    [
+        ("input.invalid", 2),
+        ("reference.not-found", 3),
+        ("conflict.idempotency", 4),
+        ("state.precondition-failed", 4),
+        ("policy.denied", 5),
+        ("capability.unavailable", 6),
+        ("integrity.digest-mismatch", 7),
+        ("storage.unavailable", 8),
+        ("execution.failed", 9),
+        ("internal.unexpected", 70),
+    ],
+)
+@pytest.mark.parametrize("json_output", [False, True])
+def test_every_error_category_has_stable_human_and_json_streams(
+    code: str, expected: int, json_output: bool
+) -> None:
+    failure = framework_failure(
+        code,
+        "Controlled category failure.",
+        context=_context("project.inspect"),
+        retry="never",
+        effect="none",
+    )
+    application = _Application(failure=failure)
+    stdout = io.StringIO()
+    stderr = io.StringIO()
+    arguments = (
+        ("--json", "project", "inspect")
+        if json_output
+        else (
+            "project",
+            "inspect",
+        )
+    )
+
+    status = main(
+        arguments,
+        application_factory=lambda *_: nullcontext(application),
+        stdout=stdout,
+        stderr=stderr,
+    )
+
+    assert status == expected
+    if json_output:
+        assert FrameworkError.model_validate_json(stdout.getvalue()).error.code == code
+        assert stdout.getvalue().count("\n") == 1
+        assert stderr.getvalue() == ""
+    else:
+        assert stdout.getvalue() == ""
+        assert stderr.getvalue() == f"{code}: Controlled category failure.\n"
+
+
+@pytest.mark.parametrize(
+    ("outcome", "run_state", "expected"),
+    [
+        ("invocation-unsuccessful", "failed", 9),
+        ("checks-unsatisfied", "verified", 10),
+    ],
+)
+@pytest.mark.parametrize("json_output", [False, True])
+def test_completed_nonzero_outcomes_are_results_in_both_stream_modes(
+    exact_inputs,
+    outcome: str,
+    run_state: str,
+    expected: int,
+    json_output: bool,
+) -> None:
+    selection = EvidenceSelection.model_validate_json(
+        Path(exact_inputs["selection"]).read_text(encoding="utf-8")
+    )
+    result = RunSubmissionResult(
+        schema_version=1,
+        selection=selection,
+        outcome=outcome,
+        run_state=run_state,
+        findings=(),
+    )
+    application = _Application(result=result)
+    stdout = io.StringIO()
+    stderr = io.StringIO()
+    arguments = (
+        "run",
+        "submit",
+        "--study",
+        "study-a",
+        "--experiment",
+        "experiment-a",
+        "--actor",
+        "researcher:test",
+        "--idempotency-key",
+        "outcome-stream-test",
+    )
+    if json_output:
+        arguments = ("--json", *arguments)
+
+    status = main(
+        arguments,
+        application_factory=lambda *_: nullcontext(application),
+        stdout=stdout,
+        stderr=stderr,
+    )
+
+    assert status == expected
+    assert stderr.getvalue() == ""
+    if json_output:
+        assert RunSubmissionResult.model_validate_json(stdout.getvalue()) == result
+        assert stdout.getvalue().count("\n") == 1
+    else:
+        assert f"Outcome: {outcome}" in stdout.getvalue()
 
 
 def test_invalid_validation_report_uses_exit_two() -> None:

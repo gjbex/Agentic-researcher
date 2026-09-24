@@ -13,7 +13,8 @@ and executes Runs, reloads exact evidence, compares two Runs, and verifies a
 protected local retention root. Fault cases never mutate this source fixture.
 See [the acceptance guide](../../docs/dvc-acceptance.md) for focused commands,
 dirty-state policy, revision linkage, ownership, recovery, and retention limits.
-This is application/library capability, not a public CLI or MCP workflow.
+The separate installed-CLI acceptance is
+`tests/e2e/test_tiny_study_cli.py`; MCP remains deferred.
 
 This directory contains the small deterministic study used by contract,
 integration, and end-to-end tests throughout the implementation plan. Its
@@ -99,8 +100,7 @@ paths are confined, but the ordinary child process is explicitly recorded as
 `not-sandboxed`; wall timeout and cancellation are enforced, while CPU, memory,
 and GPU limits are not.
 
-There is no public CLI yet. Run the complete local workflow through its
-library-level acceptance test:
+Run the local library workflow with:
 
 ```bash
 uv run --locked pytest tests/e2e/test_tiny_study_local.py -q
@@ -109,6 +109,21 @@ uv run --locked pytest tests/e2e/test_tiny_study_local.py -q
 The test operates only on disposable copies, reloads the immutable evidence
 graph from disk, and proves that same-key redelivery returns the original
 records without launching another child.
+
+The installed DVC researcher workflow is:
+
+```bash
+env UV_CACHE_DIR=/tmp/agentic-researcher-m3wp13-uv-cache \
+  DVC_SITE_CACHE_DIR=/tmp/agentic-researcher-m3wp13-dvc-site \
+  uv run --isolated --locked --group dvc-test \
+  pytest tests/e2e/test_tiny_study_cli.py -q
+```
+
+Fixture setup creates the isolated Git/DVC repository, local remote, and exact
+input materialization. Every researcher action thereafter uses the installed
+`agentic-researcher` command: inspect, validate, plan, submit, status, compare,
+reproduce, promote, query, and assemble a draft review. The workflow does not
+reset or restore researcher files and does not imply accepted synthesis.
 
 ## Offline DVC fixture
 
@@ -231,9 +246,11 @@ The tests cover process success versus scientific failed findings and restart
 boundaries from submission through manifest publication. Interrupted submission
 is reconciled, never rerun; unknown outcomes remain LOST without invented exit
 status. Ambiguous/active effects block, and automatic DVC retries are disabled.
-There is no public CLI/MCP or promotion orchestration. WP9 supplies a separate
-caller-authorized local retention primitive, described in the linked DVC
-contract; execution alone does not establish protected retention.
+This historical library slice does not itself exercise the public CLI, MCP, or
+promotion orchestration. The installed workflow above now covers CLI promotion;
+MCP remains deferred. WP9 supplies the separate caller-authorized local
+retention primitive described in the linked DVC contract; execution alone does
+not establish protected retention.
 See the linked DVC contract for developer wiring and current limits.
 
 ## Exact metrics and framework comparison

@@ -515,11 +515,12 @@ sandboxing, and broad scientific workloads remain outside this evidence.
 
 The zero-based [M3 implementation plan](docs/implementation_plans/M3_PLAN.md)
 turns this milestone into dependency-ordered work packages and acceptance
-evidence. It is active: WP1 command decisions and the native workspace spike,
-WP2 typed boundaries and exact-source contracts, WP3 trusted production
-bootstrap/composition, and WP4 isolated DVC execution with exact durable
-transfer are complete. Facade/query services, durable delivery, and CLI
-commands remain to be implemented.
+evidence. It is complete locally: all thirteen packages now cover the accepted
+contracts, trusted composition, durable delivery, the installed CLI, execution,
+exact queries, comparison, linked reproduction, local/native protection, and
+draft-only Study review. A clean-clone end-to-end test uses only the installed
+command during researcher steps. Hosted compatibility remains limited to
+actually observed CI results; MCP and accepted synthesis are later milestones.
 The accepted [command/service matrix](docs/application-command-contracts.md)
 and [ADR 0011](docs/adr/0011-application-cli-and-local-workspaces.md) govern its
 typed selectors, effects, preview, replay, policy and exit semantics.

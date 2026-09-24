@@ -30,7 +30,7 @@ validation, planning, synchronous submission/status, exact comparison,
 explicit linked reproduction, policy-controlled local promotion, and read-only
 Study review drafts; there is still no MCP server.
 
-The application API/CLI milestone is active. Its first twelve work packages
+The application API/CLI milestone is complete. Its thirteen work packages
 supply accepted [command contracts](docs/application-command-contracts.md),
 [ADR 0011](docs/adr/0011-application-cli-and-local-workspaces.md), and a
 [native workspace capability spike](docs/dvc-workspace-spike.md). Production
@@ -43,6 +43,12 @@ currently wires `project inspect`, Study inspection/validation/planning,
 Experiment validation/planning, synchronous Run submission, Run status, exact
 Run comparison, explicit linked reproduction, policy-controlled local
 promotion, and draft-only Study review assembly.
+
+The completion evidence includes a clean-clone installed workflow using only
+`agentic-researcher` during researcher steps, plus independent wheel and source
+archive installations. This does not imply an MCP server, accepted Study
+synthesis, publication, network-remote support, or hosted compatibility beyond
+the observed CI matrix.
 
 ## Command-line interface
 
@@ -124,6 +130,22 @@ uv run --locked ruff check .
 uv run --locked ruff format --check .
 ```
 
+Build and validate both distribution formats in clean environments with:
+
+```bash
+uv build --out-dir dist
+uv run --locked --no-group dvc-test python scripts/check_distribution.py \
+  --project examples/tiny-study dist/*.whl dist/*.tar.gz
+uv run --locked --no-group dvc-test python scripts/check_markdown_links.py
+```
+
+The distribution check installs each artifact into a separate temporary
+environment outside the checkout, confirms DVC is absent from the base package,
+compares all installed public schemas with the committed set, exercises command
+help and JSON Project inspection, and reports artifact SHA-256 values. See the
+[test guide](tests/README.md) for the complete local and native-DVC acceptance
+commands.
+
 The committed `uv.lock` records the development environments. DVC is isolated
 in the opt-in `dvc-test` dependency group; it is not a base-package dependency.
 The MCP SDK remains deferred to its implementation milestone. The DVC adapter
@@ -137,8 +159,8 @@ successor evidence manifests. Scientific sequences remain artifact-owned and
 are evaluated by the shared validator. An exact caller-authorized execution
 manifest can now be protected by a create-once local DVC retention branch and
 an immutable, independently reverified receipt. This is not promotion
-orchestration or remote durability; the primitive is not yet wired as the public
-promotion command, and there is no MCP transport.
+orchestration or remote durability by itself; M3 now wires it into the public
+promotion command with policy and approval checks. There is no MCP transport.
 
 Run the complete clean-clone workflow without mutating the source fixture:
 
