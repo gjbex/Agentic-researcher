@@ -127,7 +127,7 @@ def site_profile_projection(
             {}
             if project is None
             else project.model_dump(
-                mode="python",
+                mode="json",
                 exclude={"project_uid"},
                 exclude_none=False,
                 exclude_unset=False,

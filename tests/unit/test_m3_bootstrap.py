@@ -1849,6 +1849,36 @@ def test_explicit_invalid_site_has_no_fallback(project_root: Path, tmp_path: Pat
     assert caught.value.code == "reference.not-found"
 
 
+def test_bootstrap_discovers_environment_and_default_site_profiles(
+    project_root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    environment_site = _site(tmp_path)
+    monkeypatch.setenv("AGENTIC_RESEARCHER_SITE_CONFIG", str(environment_site))
+    with ProductionBootstrap(
+        project_selection=project_root,
+        site_selection=None,
+        context=_context(),
+    ) as bootstrap:
+        assert bootstrap.site_selection == environment_site
+        assert bootstrap.site_configuration is not None
+        assert bootstrap.site_configuration.profile.value.profile_id == "wp3-test"
+
+    monkeypatch.delenv("AGENTIC_RESEARCHER_SITE_CONFIG")
+    config_home = tmp_path / "config"
+    default_site = config_home / "agentic-researcher" / "site.toml"
+    default_site.parent.mkdir(parents=True)
+    shutil.copy2(environment_site, default_site)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(config_home))
+    with ProductionBootstrap(
+        project_selection=project_root,
+        site_selection=None,
+        context=_context(),
+    ) as bootstrap:
+        assert bootstrap.site_selection == default_site
+        assert bootstrap.site_configuration is not None
+        assert bootstrap.site_configuration.profile.value.profile_id == "wp3-test"
+
+
 def test_local_composition_does_not_admit_dvc_from_path(
     project_root: Path, tmp_path: Path
 ) -> None:

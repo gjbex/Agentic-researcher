@@ -44,11 +44,14 @@ Experiment validation/planning, synchronous Run submission, Run status, exact
 Run comparison, explicit linked reproduction, policy-controlled local
 promotion, and draft-only Study review assembly.
 
-The completion evidence includes a clean-clone installed workflow using only
+The completion evidence includes a provisioned clean-clone workflow using only
 `agentic-researcher` during researcher steps, plus independent wheel and source
-archive installations. This does not imply an MCP server, accepted Study
-synthesis, publication, network-remote support, or hosted compatibility beyond
-the observed CI matrix.
+archive installations. Test setup supplies the host-specific Site profile,
+upgrades the copied fixture to its exact-input v2 contract, seeds the disposable
+local DVC remote, and materializes the declared input before the researcher
+sequence begins. This does not imply checkout-to-run data provisioning, an MCP
+server, accepted Study synthesis, publication, network-remote support, or hosted
+compatibility beyond the observed CI matrix.
 
 ## Command-line interface
 
@@ -104,6 +107,13 @@ Study. Accepted synthesis and the full claim-evidence graph belong to roadmap
 milestone 6. DVC is not a base dependency and is not required for help or
 backend-independent inspection, validation, status, local comparison, local
 reproduction, or local Study review.
+
+Site configuration is bootstrap data rather than scientific configuration.
+Selection precedence is explicit `--site-config`, then
+`AGENTIC_RESEARCHER_SITE_CONFIG`, then the conventional per-user
+`agentic-researcher/site.toml`; an invalid explicit selection never falls back.
+See the [production bootstrap guide](docs/production-bootstrap.md) for the strict
+v1 Site-profile shape and exact executable-binding requirements.
 
 ## Design documents
 

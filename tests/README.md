@@ -71,15 +71,17 @@ in `unit/test_m3_bootstrap.py`, plus native DVC protection in
 execution-only protection, replay/recovery, visible negative science, and a
 draft inventory that cannot create an accepted synthesis or complete a Study.
 
-M3 WP13 adds `e2e/test_tiny_study_cli.py`. Starting from a disposable clean Git
-clone whose exact DVC input is materialized through the framework port, every
-researcher step is an independent installed `agentic-researcher` process. The
-test covers inspection, strict validation, source-traced planning, pre-effect
-invalid input, preview, two parameterized Runs, replay, current/exact status,
-comparison, linked reproduction, native promotion, evidence query, and draft
-review. It issues no researcher DVC command and never restores/reset source
-files. `unit/test_m3_cli.py` independently covers every ADR error category and
-nonzero completed outcome in both human and JSON stream modes.
+M3 WP13 adds `e2e/test_tiny_study_cli.py`. Starting from a provisioned disposable
+Git clone whose copied Specs are upgraded to the v2 exact-input contract and
+whose DVC input is materialized through the framework port, every researcher
+step is an independent installed `agentic-researcher` process. The test covers
+inspection, strict validation, source-traced planning, pre-effect invalid input,
+preview, two parameterized Runs, replay, current/exact status, comparison,
+linked reproduction, native promotion, evidence query, and draft review. It
+issues no researcher DVC command and never restores/reset source files. This is
+not checkout-to-run data-provisioning evidence. `unit/test_m3_cli.py`
+independently covers every ADR error category and nonzero completed outcome in
+both human and JSON stream modes.
 
 Run the final installed researcher acceptance with:
 
@@ -388,13 +390,12 @@ validation, promotion, and Study completion.
 
 ## Schema-version entry points
 
-The currently implemented versioned models are `ProjectSpec`, `StudySpec`,
-`ExperimentSpec`, `RunPlan`, `RunRequest`, `Run`, `ExecutionAttempt`,
-`StudyLifecycleEvent`, `RunLifecycleEvent`, `ArtifactRef`, `Observation`,
-`ValidationResult`, `Comparison`, `RunEvidenceManifest`, `StudySynthesis`,
-`PolicyDecision`, `FrameworkError`, and `SiteProfile`; each accepts only
-`schema_version = 1`. New top-level generated records must establish the same
-explicit v1 boundary and be registered in `agentic_researcher.schema_registry`.
+Every public root has an explicit supported-version boundary. Most established
+records currently accept only `schema_version = 1`; M3 additionally implements
+v2 `StudySpec`, `ExperimentSpec`, `RunPlan`, and `Run` contracts while preserving
+v1 decoding and canonical digests. New top-level generated records must declare
+their supported versions deliberately and be registered in
+`agentic_researcher.schema_registry`.
 `unit/test_configuration_loading.py` additionally proves root-version dispatch
 before a parsed source is interpreted as a specific domain model.
 

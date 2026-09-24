@@ -14,7 +14,9 @@ protected local retention root. Fault cases never mutate this source fixture.
 See [the acceptance guide](../../docs/dvc-acceptance.md) for focused commands,
 dirty-state policy, revision linkage, ownership, recovery, and retention limits.
 The separate installed-CLI acceptance is
-`tests/e2e/test_tiny_study_cli.py`; MCP remains deferred.
+`tests/e2e/test_tiny_study_cli.py`; it provisions a disposable copy as described
+below rather than presenting this historical multi-milestone fixture as a
+checkout-to-run CLI example. MCP remains deferred.
 
 This directory contains the small deterministic study used by contract,
 integration, and end-to-end tests throughout the implementation plan. Its
@@ -119,11 +121,14 @@ env UV_CACHE_DIR=/tmp/agentic-researcher-m3wp13-uv-cache \
   pytest tests/e2e/test_tiny_study_cli.py -q
 ```
 
-Fixture setup creates the isolated Git/DVC repository, local remote, and exact
-input materialization. Every researcher action thereafter uses the installed
-`agentic-researcher` command: inspect, validate, plan, submit, status, compare,
-reproduce, promote, query, and assemble a draft review. The workflow does not
-reset or restore researcher files and does not imply accepted synthesis.
+Fixture setup creates the isolated Git/DVC repository and local remote, upgrades
+the copied Study/Experiment to the implemented v2 exact-input contract, and
+materializes the declared input through the framework adapter. Every researcher
+action thereafter uses the installed `agentic-researcher` command: inspect,
+validate, plan, submit, status, compare, reproduce, promote, query, and assemble
+a draft review. The workflow therefore proves the CLI sequence for a provisioned
+Project; it does not prove checkout-to-run data provisioning. It does not reset
+or restore researcher files and does not imply accepted synthesis.
 
 ## Offline DVC fixture
 

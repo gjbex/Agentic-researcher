@@ -1,10 +1,9 @@
 # Application API and CLI command contracts
 
 - Contract status: accepted by [ADR 0011](adr/0011-application-cli-and-local-workspaces.md)
-- Implementation status: WP12 adds exact read-only Study review drafts with
-  explicit inclusions/exclusions, conservative candidate associations, gaps,
-  and limitations; accepted synthesis remains roadmap milestone 6
-- Date: 2026-09-23
+- Implementation status: M3 is complete locally through WP13; accepted synthesis
+  remains roadmap milestone 6 and hosted compatibility is observed evidence only
+- Date: 2026-09-24
 
 This matrix covers every operation in [roadmap milestone 4](../PLAN.md).
 Request/result names below are implemented in M3 WP2's
@@ -25,10 +24,12 @@ agentic-researcher [--project <directory>] [--site-config <bootstrap-path>] [--j
 
 `--project` selects a directory containing root-level `project.toml`, relative
 to the authorized invocation directory; omission uses the existing discovery
-rules. It cannot
-grant access outside authorized roots. Trusted Site selection follows ADR 0009;
-an explicit invalid file fails without fallback. `--site-config` is a bootstrap
-binding selection, not a scientific override. It does not alter Project UID.
+rules. It cannot grant access outside authorized roots. Trusted Site selection
+follows ADR 0009: `--site-config` takes precedence over
+`AGENTIC_RESEARCHER_SITE_CONFIG`, which takes precedence over the conventional
+per-user `site.toml`. An explicit CLI or environment selection fails without
+fallback. `--site-config` is a bootstrap binding selection, not a scientific
+override. It does not alter Project UID.
 Capabilities are composed lazily: inspection/help do not require DVC or execution
 admission. `--source-traces` on plan/preview requests controls display only.
 

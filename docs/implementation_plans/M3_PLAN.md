@@ -4,6 +4,7 @@
   observed-CI evidence only
 - Prepared: 2026-09-18
 - Updated: 2026-09-24 (WP13 installed-CLI acceptance and milestone closure)
+- Post-closure alignment: 2026-09-24 (ADR 0009 Site discovery and documentation)
 - Roadmap correspondence: [PLAN.md](../../PLAN.md) Milestone 4,
   "application services and CLI"
 - Governing documents: [PLAN.md](../../PLAN.md), [INTENT.md](../../INTENT.md),
@@ -13,17 +14,17 @@
 
 ## Outcome
 
-Milestone 3 will turn the existing library execution path into a researcher-
-usable, installed command-line interface backed by public application services.
-A researcher will be able to inspect a Project, validate and plan its Study and
+Milestone 3 turns the existing library execution path into a researcher-usable,
+installed command-line interface backed by public application services. A
+researcher can inspect a Project, validate and plan its Study and
 Experiments, execute the tiny study without invoking DVC directly, inspect exact
 Run evidence, compare Runs, request a linked reproduction, retain eligible
 evidence through local promotion, and assemble a Study review draft.
 
-Application services will own discovery, typed requests, planning, admission,
+Application services own discovery, typed requests, planning, admission,
 idempotency, execution, exact evidence queries, and policy enforcement. CLI
-handlers will parse arguments, call those services, and render their typed
-results. They will not contain a second implementation of scientific resolution,
+handlers parse arguments, call those services, and render their typed results.
+They do not contain a second implementation of scientific resolution,
 backend selection, lifecycle transitions, or retention policy.
 
 The first release is synchronous and local. Promotion is an explicit retention
@@ -614,8 +615,10 @@ Exit evidence:
 Add a clean-checkout, installed-distribution acceptance family using independent
 CLI processes, not in-process handler calls or test-only runtime injection. Reuse
 the analytic tiny-study program and disposable local DVC fixture; fixture setup
-may seed Git/DVC metadata and a local remote, but researcher workflow steps must
-not invoke DVC directly or restore baseline files in a helper.
+may seed Git/DVC metadata and a local remote, migrate the copied fixture to its
+implemented exact-input Spec revision, and materialize that declared input
+through the existing framework port. Researcher workflow steps after that setup
+boundary must not invoke DVC directly or restore baseline files in a helper.
 
 Exercise inspection, strict validation, plans/source traces, preview, two
 parameterized Runs, status, exact comparison, linked reproduction, eligible local
@@ -662,12 +665,12 @@ process/distribution coverage rather than delaying all verification to the end.
 
 ### Focused checks
 
-Add focused tests beside each new service/adapter and a CLI subprocess family.
-Candidate future paths include `tests/unit/test_application_queries.py`,
-`tests/unit/test_request_deliveries.py`, `tests/unit/test_reproduction.py`,
-`tests/unit/test_promotion.py`, `tests/integration/test_cli.py`, and
-`tests/e2e/test_tiny_study_cli.py`. They are planned, not currently runnable test
-targets. Record actual filenames and exact successful commands as packages land.
+Focused tests live beside each service/adapter and in CLI subprocess families.
+The implemented M3 destinations include `tests/unit/test_m3_discovery.py`,
+`tests/unit/test_m3_delivery.py`, `tests/unit/test_m3_comparison_delivery.py`,
+`tests/unit/test_m3_bootstrap.py`, `tests/integration/test_m3_cli_subprocess.py`,
+`tests/integration/test_promotion.py`, and `tests/e2e/test_tiny_study_cli.py`.
+The package verification records below retain the exact successful commands.
 
 Use controllable fakes for service orchestration and real disposable files,
 processes, Git repositories, and the locked DVC executable for boundary claims.
@@ -1330,10 +1333,11 @@ milestone 6; WP13 remains for installed-distribution end-to-end closure.
 
 ## WP13 verification record (2026-09-24)
 
-WP13 adds one clean-clone researcher workflow in
+WP13 adds one provisioned clean-clone researcher workflow in
 `tests/e2e/test_tiny_study_cli.py`. Fixture setup creates the disposable
-Git/DVC repository, local remote, exact input binding, and materialized input;
-every researcher step after setup is a separate installed
+Git/DVC repository and local remote, upgrades the copied Specs to the v2 exact
+input-binding revision, and materializes that input through the framework port;
+every researcher step after this declared setup boundary is a separate installed
 `agentic-researcher` process. The workflow covers human and JSON inspection,
 strict validation, source-traced planning, parser-level pre-effect rejection,
 preview and execution of two parameterized Runs, cold replay, current and exact
@@ -1341,6 +1345,11 @@ status, exact comparison, linked reproduction, plan-bound native promotion,
 Study evidence query, and draft-only review assembly. It issues no researcher
 DVC command, does not restore or reset source files, releases every allocation,
 leaves Git clean, and creates no accepted `StudySynthesis`.
+
+This acceptance proves the bounded command sequence for a provisioned Project.
+It does not claim that the historical multi-milestone source fixture is a
+checkout-to-run CLI tutorial or that M3 added a public data-materialization
+command.
 
 Focused installed-command and stream/status acceptance passed:
 
@@ -1384,3 +1393,30 @@ observed hosted pass. MCP, schedulers, network remotes, resource sandboxing,
 additional scientific workloads, accepted synthesis/claim disposition,
 external publication, and later retention/garbage-collection capabilities were
 not run or implemented and remain explicitly deferred.
+
+## Post-closure Site-discovery alignment record (2026-09-24)
+
+The production bootstrap now implements ADR 0009's exact precedence: an explicit
+bootstrap selection, `AGENTIC_RESEARCHER_SITE_CONFIG`, the conventional per-user
+Site file, then an absent profile. Explicit and environment selections never
+fall back after an error, and a relative `XDG_CONFIG_HOME` is rejected rather
+than made current-directory dependent. The accepted ADR, command contract,
+production guide, CLI help, roadmap summaries, schema/test guides, and
+provisioned tiny-study acceptance wording were synchronized with implemented
+capability. The Site provenance fixture now binds the normative
+`site-provenance-v1` vector to the implemented strict v1 model; the unchanged
+bytes and digest for the earlier proposed external-root/credential shape remain
+as an explicitly historical canonicalization-compatibility vector. The domain
+projection emits JSON arrays rather than Python tuples, as required by its
+I-JSON contract.
+
+Focused configuration/bootstrap/CLI verification passed with **89 tests** before
+the final relative-XDG guard; the complete configuration/bootstrap modules then
+passed with **51 tests**. The Site projection and canonicalization checks passed
+with **26 tests**. The final base profile passed with **1261 tests and 62
+expected native-DVC skips in 143.62s (0:02:23)**. Repository-wide Ruff lint and
+format, generated-schema freshness, lock freshness, all **161** repository-local
+Markdown links, and `git diff --check` passed. Both documented full SiteProfile
+TOML examples validated against the public v1 model. Native-DVC tests were not
+rerun for this bootstrap-selection/documentation correction; WP13's recorded
+locked DVC evidence remains the latest native result.

@@ -14,7 +14,7 @@
       "digest": "sha256:46ad3b53714545c6a86652085d1d49b9e8e9e830d8c1f26674a0c5306826082c"
     },
     {
-      "name": "site-provenance-v1",
+      "name": "historical-site-shape-canonicalization",
       "projected_value": {
         "schema_version": 1,
         "profile_id": "local-hpc",
@@ -43,6 +43,43 @@
       },
       "canonical_utf8": "{\"global\":{},\"profile_id\":\"local-hpc\",\"project\":{\"credentials\":{\"dvc-remote\":{\"provider\":\"environment\",\"variable\":\"DVC_REMOTE_TOKEN\"}},\"external_data_roots\":{\"reference-data\":{\"path\":\"/research/shared/reference-data\"}},\"scratch_roots\":{\"large-checkpoints\":{\"maximum_retention_hours\":72,\"path\":\"/scratch/research-runs\"}}},\"project_uid\":\"00000000-0000-4000-8000-000000000000\",\"redacted_fields\":[],\"schema_version\":1}",
       "digest": "sha256:208a363337580120f8478bafd5870c737a06add2b6cb89849ec854c71670a172"
+    },
+    {
+      "name": "site-provenance-v1",
+      "projected_value": {
+        "schema_version": 1,
+        "profile_id": "local-hpc",
+        "project_uid": "00000000-0000-4000-8000-000000000000",
+        "global": {},
+        "project": {
+          "executables": [
+            {
+              "id": "python",
+              "path": "/opt/agentic-researcher/venv/bin/python",
+              "identity": {
+                "kind": "raw-file-sha256",
+                "value": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+              }
+            }
+          ],
+          "dvc_workspace": {
+            "allocation_root": "/srv/agentic-researcher/workspaces",
+            "object_remote_root": "/srv/agentic-researcher/dvc-objects",
+            "remote_name": "durable"
+          },
+          "resource_limits": null,
+          "approval_rules": [
+            {
+              "action": "network-access",
+              "decision": "deny",
+              "reason": "Local execution is offline by default."
+            }
+          ]
+        },
+        "redacted_fields": []
+      },
+      "canonical_utf8": "{\"global\":{},\"profile_id\":\"local-hpc\",\"project\":{\"approval_rules\":[{\"action\":\"network-access\",\"decision\":\"deny\",\"reason\":\"Local execution is offline by default.\"}],\"dvc_workspace\":{\"allocation_root\":\"/srv/agentic-researcher/workspaces\",\"object_remote_root\":\"/srv/agentic-researcher/dvc-objects\",\"remote_name\":\"durable\"},\"executables\":[{\"id\":\"python\",\"identity\":{\"kind\":\"raw-file-sha256\",\"value\":\"sha256:0000000000000000000000000000000000000000000000000000000000000000\"},\"path\":\"/opt/agentic-researcher/venv/bin/python\"}],\"resource_limits\":null},\"project_uid\":\"00000000-0000-4000-8000-000000000000\",\"redacted_fields\":[],\"schema_version\":1}",
+      "digest": "sha256:e4641fc1877984919d1b10ec9322829eaf9842c4483df8d0388863543dbc9f9a"
     },
     {
       "name": "unicode-member-order",

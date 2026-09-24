@@ -232,3 +232,60 @@ def test_site_profile_requires_an_exact_absolute_path(project_root: Path) -> Non
     with pytest.raises(ConfigurationIssue) as missing:
         loader.load_site(project_root / "missing" / "site.toml")
     assert missing.value.code == "reference.not-found"
+
+
+def test_site_discovery_uses_explicit_environment_and_default_precedence(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    loader = FilesystemConfigurationLoader()
+    config_home = tmp_path / "config"
+    default = config_home / "agentic-researcher" / "site.toml"
+    default.parent.mkdir(parents=True)
+    default.write_text("default", encoding="utf-8")
+    environment = tmp_path / "environment.toml"
+    environment.write_text("environment", encoding="utf-8")
+    explicit = tmp_path / "explicit.toml"
+    explicit.write_text("explicit", encoding="utf-8")
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(config_home))
+    monkeypatch.setenv("AGENTIC_RESEARCHER_SITE_CONFIG", str(environment))
+
+    assert loader.discover_site(explicit) == explicit
+    assert loader.discover_site(None) == environment
+
+    monkeypatch.delenv("AGENTIC_RESEARCHER_SITE_CONFIG")
+    assert loader.discover_site(None) == default
+
+    default.unlink()
+    assert loader.discover_site(None) is None
+
+
+def test_invalid_environment_site_selection_does_not_fall_back(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    loader = FilesystemConfigurationLoader()
+    config_home = tmp_path / "config"
+    default = config_home / "agentic-researcher" / "site.toml"
+    default.parent.mkdir(parents=True)
+    default.write_text("schema_version = 1\n", encoding="utf-8")
+    missing = tmp_path / "missing-site.toml"
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(config_home))
+    monkeypatch.setenv("AGENTIC_RESEARCHER_SITE_CONFIG", str(missing))
+
+    selected = loader.discover_site(None)
+
+    assert selected == missing
+    with pytest.raises(ConfigurationIssue) as captured:
+        loader.load_site(selected)
+    assert captured.value.code == "reference.not-found"
+
+
+def test_site_discovery_rejects_relative_xdg_config_home(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("AGENTIC_RESEARCHER_SITE_CONFIG", raising=False)
+    monkeypatch.setenv("XDG_CONFIG_HOME", "relative-config")
+
+    with pytest.raises(ConfigurationIssue) as captured:
+        FilesystemConfigurationLoader().discover_site(None)
+
+    assert captured.value.code == "input.path-invalid"

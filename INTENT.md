@@ -1,7 +1,7 @@
 # Intent: Agentic Computational Experiment Framework
 
 - Status: active architectural summary
-- Last updated: 2026-09-07
+- Last updated: 2026-09-24
 
 ## Purpose
 
@@ -47,7 +47,8 @@ historical Specs and input bindings, distinct linked reproduction Runs, local
 operator-approved execution-only promotion, and read-only Study review drafts.
 Fresh independent DVC execution checkouts preserve researcher source files and
 transfer exact native revisions/payloads to declared durable owners. These are
-accepted contracts, not implemented CLI capability or accepted Study synthesis.
+implemented by the locally completed M3 application/CLI milestone. They do not
+constitute accepted Study synthesis, publication, or MCP capability.
 
 ## Goals
 

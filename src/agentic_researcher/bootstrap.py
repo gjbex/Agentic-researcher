@@ -353,7 +353,7 @@ class ProductionBootstrap:
         try:
             self.anchor = self._loader.discover_project(project_selection)
             self.project_document = self._loader.load_project(self.anchor)
-            self.site_selection = self._site_path(site_selection)
+            self.site_selection = self._loader.discover_site(site_selection)
             self.site_configuration = self._loader.load_site(self.site_selection)
             self._loader.verify_site(self.site_configuration)
             self.project = self.project_document.value
@@ -993,15 +993,6 @@ class ProductionBootstrap:
                 "state.not-ready", "Production bootstrap is closed.", context
             )
         return self._resolver
-
-    def _site_path(self, selection: str | Path | None) -> Path | None:
-        if selection is None:
-            return None
-        path = Path(selection)
-        if not path.is_absolute():
-            # Preserve the loader's explicit no-fallback contract and error.
-            return path
-        return path.absolute()
 
     def _preflight_roots(self) -> None:
         uid = self.project.project_uid

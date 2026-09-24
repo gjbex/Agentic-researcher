@@ -153,7 +153,8 @@ include `identifiers.py`, `canonicalization.py`, and `references.py`.
   exact raw-octet file digest.
 - Test every vector in
   `docs/adr/fixtures/canonical-digest-v1.json`, including negative zero,
-  Unicode member ordering, dependency and site projections, and raw bytes.
+  Unicode member ordering, dependency and current site projections, the
+  retained historical site-shape compatibility vector, and raw bytes.
 - Add rejection tests for naive timestamps, non-finite numbers, unsafe
   integers, lone surrogates, unsupported values, and projection ambiguity.
 

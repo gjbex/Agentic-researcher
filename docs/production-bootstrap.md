@@ -9,8 +9,18 @@ policy-controlled local promotion. WP12 adds exact read-only Study review
 draft assembly, in
 `agentic_researcher.bootstrap`.
 `ProductionBootstrap` discovers and pins one Project, loads one explicitly
-selected Site profile without fallback, validates owner roots, and composes the
-existing application services through public ports.
+selected or conventionally discovered Site profile, validates owner roots, and
+composes the existing application services through public ports. Site selection
+uses this no-merge precedence:
+
+1. the explicit CLI/library bootstrap selection (`--site-config`);
+2. `AGENTIC_RESEARCHER_SITE_CONFIG`; then
+3. `${XDG_CONFIG_HOME:-$HOME/.config}/agentic-researcher/site.toml` when present.
+
+An invalid explicit or environment-selected file fails without falling back.
+If the conventional file is absent, the runtime has no Site bindings and
+operations requiring an executable or DVC workspace report that capability as
+unavailable.
 
 Execution requires an absolute Site executable binding with an exact
 `raw-file-sha256` identity. Direct-`argv` composition selects the binding named
@@ -62,11 +72,32 @@ execution additionally requires a trusted Site binding with three non-secret
 values:
 
 ```toml
+schema_version = 1
+profile_id = "local-reference"
+
+[[projects]]
+project_uid = "00000000-0000-4000-8000-000000000001"
+approval_rules = []
+
 [projects.dvc_workspace]
 allocation_root = "/srv/agentic-researcher/workspaces"
 object_remote_root = "/srv/agentic-researcher/dvc-objects"
 remote_name = "durable"
+
+[[projects.executables]]
+id = "dvc"
+path = "/opt/agentic-researcher/bin/dvc"
+
+[projects.executables.identity]
+kind = "raw-file-sha256"
+value = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
 ```
+
+Replace the Project UID, absolute roots, executable path, and placeholder digest
+with the selected Project and exact installed executable. The digest is SHA-256
+over the executable's raw bytes. Unknown fields—including currently unsupported
+credential, external-data-root, and scratch-root catalogs—fail strict v1
+validation.
 
 Both roots must already exist as absolute, distinct, non-overlapping,
 symlink-free directories outside the Project. Each attempt receives a private

@@ -2,7 +2,8 @@
 
 - Status: accepted
 - Date: 2026-09-05
-- Amended: 2026-09-18 (scientific parity and portable input binding, ADR 0011)
+- Amended: 2026-09-24 (Site discovery precedence and implemented v1 shape;
+  scientific parity and portable input binding remain governed by ADR 0011)
 
 ## Context
 
@@ -71,7 +72,7 @@ The framework recognizes four classes of configuration:
 | Class | Examples | Authority and lifetime |
 |---|---|---|
 | Portable declarations | Project policy and defaults, Study defaults, Experiment design and values, and synthesis drafts | Human-authored TOML owned by Git; specifications are revisioned under ADR 0004 |
-| Site configuration | External-root and scratch bindings, executable locations, credential-provider references, site ceilings | Trusted local bootstrap input; never part of portable scientific identity |
+| Site configuration | Executable locations, isolated-DVC workspace roots, site ceilings, and approval rules; later schemas may add external-root catalogs and credential-provider references | Trusted local bootstrap input; never part of portable scientific identity |
 | Run request | Parameter selections, seeds, and permitted resource or environment overrides | Typed application request, validated once and consumed when a Run is frozen |
 | Resolved records | Frozen Run, value origins, capability report, attempt bindings, evidence manifests, and accepted syntheses | Generated JSON or JSONL owned and finalized under ADR 0002 |
 
@@ -245,7 +246,8 @@ or inherited; it does not describe all three cases as missing.
 
 ### Treat site configuration as binding and constraint, not precedence
 
-Site configuration sits outside the scientific-value precedence stack. It may:
+Site configuration sits outside the scientific-value precedence stack. The
+architecture permits versioned SiteProfile schemas to:
 
 - bind a Project-declared external data root to a physical read-only root;
 - bind a scratch requirement to a bounded root or allocator;
@@ -267,19 +269,23 @@ deny or further bound an operation but cannot weaken a Project denial or an
 unbypassable framework invariant. A conflict is reported before an avoidable
 side effect; site configuration does not silently rewrite the requested Run.
 
-The first release loads at most one site file. For an interactive local CLI or
-library process, the default location is the platform's per-user configuration
-directory, conventionally
-`${XDG_CONFIG_HOME:-$HOME/.config}/agentic-researcher/site.toml` on Unix-like
-systems; other operating-system locations remain part of the deferred platform
-support policy. A deployment may select one exact absolute site-file path at
-process bootstrap with
-`AGENTIC_RESEARCHER_SITE_CONFIG`. When that variable is set, the selected file
-must exist and validate; there is no fallback or merge with the per-user file.
+The first release loads at most one site file. Selection precedence is:
+
+1. one explicit bootstrap selection, exposed by the local CLI as
+   `--site-config <absolute-path>`;
+2. the exact absolute path in `AGENTIC_RESEARCHER_SITE_CONFIG`; then
+3. the platform's per-user configuration directory, conventionally
+   `${XDG_CONFIG_HOME:-$HOME/.config}/agentic-researcher/site.toml` on Unix-like
+   systems.
+
+Other operating-system locations remain part of the deferred platform-support
+policy. An explicit bootstrap or environment selection must exist and validate;
+there is no fallback or merge after either is selected. A missing conventional
+default means that the Site profile is absent.
 
 An MCP or shared service fixes its site-file selection before accepting
-requests. MCP arguments and application operations cannot select another file
-or add bindings. No site file is discovered inside the Project, and
+requests. MCP tool arguments and application operations cannot select another
+file or add bindings. No site file is discovered inside the Project, and
 `.research/` is never an implicit configuration source because it is
 disposable generated state. With no selected or default site file, the site
 profile is empty and any operation needing a binding or restricted capability
@@ -287,30 +293,40 @@ reports it as unavailable.
 
 The site file has its own `schema_version` and stable `profile_id`. Project-
 specific bindings are scoped by the `project_uid` established by ADR 0004, not
-only by a reusable human `project_id`. A representative shape is:
+only by a reusable human `project_id`. The implemented first-release shape is a
+strict array of Project bindings:
 
 ```toml
 schema_version = 1
 profile_id = "local-hpc"
 
-[projects."00000000-0000-4000-8000-000000000000".external_data_roots.reference-data]
-path = "/research/shared/reference-data"
+[[projects]]
+project_uid = "00000000-0000-4000-8000-000000000000"
 
-[projects."00000000-0000-4000-8000-000000000000".scratch_roots.large-checkpoints]
-path = "/scratch/research-runs"
-maximum_retention_hours = 72
+[projects.dvc_workspace]
+allocation_root = "/scratch/agentic-researcher/workspaces"
+object_remote_root = "/research/agentic-researcher/dvc-objects"
+remote_name = "durable"
 
-[projects."00000000-0000-4000-8000-000000000000".credentials.dvc-remote]
-provider = "environment"
-variable = "DVC_REMOTE_TOKEN"
+[[projects.executables]]
+id = "dvc"
+path = "/opt/agentic-researcher/bin/dvc"
+
+[projects.executables.identity]
+kind = "raw-file-sha256"
+value = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+
+[[projects.approval_rules]]
+action = "artifact-promotion"
+decision = "require-approval"
+reason = "A local operator must approve the exact promotion plan."
 ```
 
-Environment lookup is allowed here only because the trusted site profile names
-the exact bootstrap or secret reference. The secret value is passed directly
-to the owning adapter, is never interpolated into portable configuration, and
-is never written to a Run, attempt, diagnostic, or digest input. Records retain
-the provider kind and non-secret reference needed to explain how the capability
-was obtained.
+The current `SiteProfile` supports executable bindings, isolated-DVC workspace
+bindings, resource ceilings, and approval rules. External-data roots, scratch
+root catalogs, credential providers, and secret lookup are extension points, not
+members of schema version 1. They require a later schema version and adapter
+contract; unknown fields fail strict validation rather than being ignored.
 
 Site configuration is validated and pinned at bootstrap. Its canonical
 redacted digest, schema version, profile identifier, selected Project section,
@@ -345,20 +361,24 @@ materialized, or an empty object when the profile has no section for that
 Project. Other Projects' sections, the site file path, TOML presentation, and
 environment or secret lookup results are excluded.
 
-The first-release SiteProfile schema accepts credential-provider kinds and
-non-secret lookup references, but never secret values. Consequently those
-provider and reference fields are included in `global` or `project`, while
-`redacted_fields` is always an empty array. Encountering secret material in the
-source is a validation error rather than an instruction to hash a replacement
-value. Supporting source fields whose values must be redacted would require a
-new SiteProfile schema and canonicalization projection that defines their JSON
-Pointer entries and replacement rules. With no selected site file, provenance
-records `site_profile = null` and no site digest; it does not hash an invented
-empty profile.
+The first-release SiteProfile schema accepts no secret-bearing fields, so
+`redacted_fields` is always an empty array. Encountering secret material or an
+unknown credential-provider field in the source is a validation error rather
+than an instruction to hash a replacement value. Supporting source fields whose
+values must be redacted requires a new SiteProfile schema and canonicalization
+projection that defines their JSON Pointer entries and replacement rules. With
+no selected site file, provenance records `site_profile = null` and no site
+digest; it does not hash an invented empty profile.
 
 The `site-provenance-v1` fixture in
 [`fixtures/canonical-digest-v1.json`](fixtures/canonical-digest-v1.json) is
-normative. Credential values obtained at runtime never enter its input.
+normative and is generated from the supported SiteProfile v1 fields. The
+separate `historical-site-shape-canonicalization` vector preserves the
+canonical bytes and digest of an earlier proposed shape solely as an
+`ar-jcs-v1` compatibility vector; its external-root, scratch-root, and
+credential members are not accepted SiteProfile v1 input and are not part of
+the current site-provenance projection. Credential values obtained at runtime
+never enter the normative projection.
 Planning provenance stores `projection = "site-provenance-v1"`,
 `canonicalization = "ar-jcs-v1"`, and the algorithm-qualified digest so a
 future projection cannot be mistaken for this one.
@@ -482,8 +502,10 @@ attempt.
   values, independent of whether they use the CLI, library, or MCP interface.
 - Portable specifications remain reviewable in Git and do not acquire host
   paths or credentials.
-- Site administrators can bind shared data, scratch, tools, and credentials and
-  can impose stricter limits without becoming authors of scientific intent.
+- In SiteProfile v1, site administrators can bind installed tools and isolated
+  DVC workspace roots and can impose stricter resource or approval limits
+  without becoming authors of scientific intent. Shared external-data catalogs
+  and credential-provider bindings remain deferred to a later schema.
 - An absent field has a precise meaning, while explicit false, zero, empty, and
   disable values remain distinguishable.
 - Generic deep merge, environment overlays, includes, and arbitrary dotted

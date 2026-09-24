@@ -66,7 +66,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--project", type=Path, help="directory containing project.toml"
     )
     parser.add_argument(
-        "--site-config", type=Path, help="explicit trusted Site TOML file"
+        "--site-config",
+        type=Path,
+        help="explicit trusted Site TOML file (overrides environment/default)",
     )
     parser.add_argument(
         "--json", action="store_true", help="emit one machine-readable JSON document"

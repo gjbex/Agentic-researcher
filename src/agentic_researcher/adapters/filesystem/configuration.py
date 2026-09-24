@@ -38,6 +38,9 @@ from agentic_researcher.domain.versions import ExperimentSpecV2, StudySpecV2
 
 ModelT = TypeVar("ModelT", bound=BaseModel)
 _SLUG_ADAPTER = TypeAdapter(HumanSlug)
+_SITE_CONFIG_ENVIRONMENT = "AGENTIC_RESEARCHER_SITE_CONFIG"
+_SITE_CONFIG_DIRECTORY = "agentic-researcher"
+_SITE_CONFIG_FILENAME = "site.toml"
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,6 +62,41 @@ class _FileToken:
 
 class FilesystemConfigurationLoader:
     """Discover and load exact UTF-8 TOML documents without editing them."""
+
+    def discover_site(self, selection: str | Path | None) -> Path | None:
+        """Resolve ADR 0009's explicit, environment, and default Site precedence."""
+        if selection is not None:
+            return Path(selection)
+
+        environment_selection = os.environ.get(_SITE_CONFIG_ENVIRONMENT)
+        if environment_selection is not None:
+            # Preserve even an empty or relative explicit environment selection so
+            # ``load_site`` rejects it instead of silently falling back.
+            return Path(environment_selection)
+
+        config_home = os.environ.get("XDG_CONFIG_HOME")
+        if config_home:
+            root = Path(config_home)
+            if not root.is_absolute():
+                raise ConfigurationIssue(
+                    "input.path-invalid",
+                    "XDG_CONFIG_HOME must be absolute for Site profile discovery.",
+                    details={"path": config_home},
+                )
+        else:
+            root = Path.home() / ".config"
+        default = root / _SITE_CONFIG_DIRECTORY / _SITE_CONFIG_FILENAME
+        try:
+            default.lstat()
+        except FileNotFoundError:
+            return None
+        except OSError as error:
+            raise ConfigurationIssue(
+                "storage.unavailable",
+                "The conventional Site profile path cannot be inspected.",
+                details={"path": str(default)},
+            ) from error
+        return default.absolute()
 
     def discover_project(self, selection: str | Path | None) -> ProjectAnchor:
         if selection is None:

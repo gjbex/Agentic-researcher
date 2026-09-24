@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import pytest
 from pydantic import ValidationError
 
@@ -147,6 +150,44 @@ def test_site_provenance_excludes_other_projects_and_physical_source_location() 
             project_uid=DOMAIN_TEST_VALUES.project_uid,
         )
         == provenance
+    )
+
+
+def test_site_provenance_matches_normative_canonical_fixture() -> None:
+    fixture_path = (
+        Path(__file__).parents[2]
+        / "docs"
+        / "adr"
+        / "fixtures"
+        / "canonical-digest-v1.json"
+    )
+    fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+    vector = next(
+        item for item in fixture["vectors"] if item["name"] == "site-provenance-v1"
+    )
+    expected = vector["projected_value"]
+    project = {"project_uid": expected["project_uid"], **expected["project"]}
+    profile = SiteProfile.model_validate(
+        {
+            "schema_version": expected["schema_version"],
+            "profile_id": expected["profile_id"],
+            "projects": [project],
+        }
+    )
+
+    assert (
+        site_profile_projection(
+            profile,
+            project_uid=expected["project_uid"],
+        )
+        == expected
+    )
+    assert (
+        site_profile_provenance(
+            profile,
+            project_uid=expected["project_uid"],
+        ).digest
+        == vector["digest"]
     )
 
 

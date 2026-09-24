@@ -1,7 +1,7 @@
 # Implementation Plan
 
 - Status: active
-- Last updated: 2026-09-18
+- Last updated: 2026-09-24
 - Related intent: [INTENT.md](INTENT.md)
 
 ## Implementation strategy
@@ -269,14 +269,13 @@ Recommended ownership is:
 Milestones 0 through 6 constitute the first useful release. Milestone 7 should
 begin only after the deterministic application interfaces are stable.
 
-Milestones 0 through 2 are complete. The backend-independent domain includes
-all listed specifications, immutable generated records, exact-reference
-families, canonicalization and digest primitives, lifecycle rules, relationship
-validators, and a complete generated-schema registry. The local application
-path now adds strict configuration loading, exact file repositories, confined
-framework paths, shell-free execution, validation, recovery, and immutable
-evidence manifests. This completion does not claim a public CLI, MCP server, or
-concrete DVC repository integration.
+Milestones 0 through 4 are complete locally. The backend-independent domain,
+local walking skeleton, DVC adapter, and application/CLI now provide strict
+configuration loading, immutable exact records, isolated synchronous local and
+DVC execution, comparison, linked reproduction, policy-controlled local
+promotion, and draft-only Study review. Hosted compatibility remains observed-CI
+evidence only. This completion does not claim an MCP server, accepted Study
+synthesis, publication, schedulers, network remotes, or bounded autonomy.
 
 ## Milestone 0: decisions and scaffold
 

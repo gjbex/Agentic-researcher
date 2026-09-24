@@ -59,7 +59,7 @@ rewriting any file:
 uv run --locked python scripts/generate_schemas.py --check
 ```
 
-Generation uses stable `<record-kind>-v1.schema.json` filenames, sorted
+Generation uses stable `<record-kind>-v<version>.schema.json` filenames, sorted
 registry order, sorted JSON object keys, two-space indentation, UTF-8, and one
 trailing newline. Check mode reports missing, stale, and unregistered schema
 files.
