@@ -16,6 +16,7 @@ import pytest
 from agentic_researcher.adapters.filesystem import FilesystemConfigurationLoader
 from agentic_researcher.application import (
     ComparisonPreview,
+    EvidenceExclusion,
     PromotionPreview,
     ReproductionPreview,
     RunComparisonResult,
@@ -27,6 +28,7 @@ from agentic_researcher.application import (
     RunStatusView,
     RunSubmissionResult,
     RunSubmitIntent,
+    StudyReviewDraft,
 )
 from agentic_researcher.bootstrap import ProductionBootstrap
 from agentic_researcher.domain import (
@@ -221,6 +223,32 @@ def _promote_command(
         "--intended-use",
         "Local scientific review and later synthesis.",
     )
+
+
+def _synthesize_command(
+    project_root: Path,
+    site: Path,
+    study_ref: str,
+    evidence: tuple[str, ...],
+    excluded: tuple[str, ...],
+    *,
+    json_output: bool,
+) -> tuple[str, ...]:
+    arguments = [
+        str(Path(sys.executable).with_name("agentic-researcher")),
+        "--project",
+        str(project_root),
+        "--site-config",
+        str(site),
+    ]
+    if json_output:
+        arguments.append("--json")
+    arguments.extend(("study", "synthesize", "--study-ref", study_ref))
+    for path in evidence:
+        arguments.extend(("--evidence", path))
+    for path in excluded:
+        arguments.extend(("--exclude", path))
+    return tuple(arguments)
 
 
 def _promotion_request(
@@ -1179,6 +1207,153 @@ def test_promotion_recovers_before_and_after_durable_record_publication(
         Promotion.model_validate_json(stored.read_bytes()).selection == source.selection
     )
     assert len(tuple(project_root.rglob("promotion/*.json"))) == 1
+
+
+def test_installed_cli_assembles_read_only_mixed_study_review_draft(
+    project_root: Path, tmp_path: Path
+) -> None:
+    help_process = subprocess.run(
+        (
+            str(Path(sys.executable).with_name("agentic-researcher")),
+            "study",
+            "synthesize",
+            "--help",
+        ),
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    assert help_process.returncode == 0
+    assert "roadmap milestone 6" in help_process.stdout
+    _add_local_file_binding(project_root)
+    site = _site(tmp_path)
+    sources = []
+    for experiment_id, expected_status in (
+        ("local-mesh-convergence", 0),
+        ("local-failing-validation", 10),
+        (LOCAL_EXPERIMENT, 9),
+    ):
+        process = subprocess.run(
+            _installed_command(
+                project_root,
+                site,
+                experiment_id,
+                f"wp12-source-{experiment_id}",
+            ),
+            cwd=tmp_path,
+            check=False,
+            text=True,
+            capture_output=True,
+        )
+        assert process.returncode == expected_status, process.stdout
+        sources.append(RunSubmissionResult.model_validate_json(process.stdout))
+        for materialized in (
+            project_root / "results/local-metrics.json",
+            project_root / "results/local-invalid-metrics.json",
+        ):
+            if materialized.exists():
+                materialized.unlink()
+
+    run_path = next(project_root.rglob(f"run/{sources[0].selection.run.id}.json"))
+    run = RunV2.model_validate_json(run_path.read_bytes())
+    study_ref = tmp_path / "wp12-study-ref.json"
+    study_ref.write_text(run.study_spec.model_dump_json(), encoding="utf-8")
+    included_paths = []
+    for name, source in zip(("positive", "negative"), sources[:2], strict=True):
+        path = tmp_path / f"wp12-{name}.json"
+        path.write_text(source.selection.model_dump_json(), encoding="utf-8")
+        included_paths.append(path.name)
+    exclusion_path = tmp_path / "wp12-excluded.json"
+    exclusion_path.write_text(
+        EvidenceExclusion(
+            selection=sources[2].selection,
+            reason="Operational failure retained separately from scientific findings.",
+        ).model_dump_json(),
+        encoding="utf-8",
+    )
+
+    def generated_bytes():
+        return {
+            path.relative_to(project_root): path.read_bytes()
+            for root in (project_root / ".research", project_root / "results")
+            if root.exists()
+            for path in root.rglob("*")
+            if path.is_file()
+        }
+
+    before = generated_bytes()
+    before_git = subprocess.run(
+        ("git", "status", "--porcelain=v1"),
+        cwd=project_root,
+        check=True,
+        text=True,
+        capture_output=True,
+    ).stdout
+    command = _synthesize_command(
+        project_root,
+        site,
+        study_ref.name,
+        tuple(included_paths),
+        (exclusion_path.name,),
+        json_output=True,
+    )
+    json_process = subprocess.run(
+        command,
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    assert json_process.returncode == 0, json_process.stdout
+    draft = StudyReviewDraft.model_validate_json(json_process.stdout)
+    human_process = subprocess.run(
+        _synthesize_command(
+            project_root,
+            site,
+            study_ref.name,
+            tuple(included_paths),
+            (exclusion_path.name,),
+            json_output=False,
+        ),
+        cwd=tmp_path,
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+
+    assert human_process.returncode == 0
+    assert json_process.stderr == human_process.stderr == ""
+    assert draft.study == run.study_spec
+    assert draft.included == tuple(source.selection for source in sources[:2])
+    assert draft.excluded[0].selection == sources[2].selection
+    assert {item.disposition for item in draft.candidates} == {
+        "positive",
+        "negative",
+    }
+    assert {item.requirement.member_id for item in draft.candidates} == {
+        "convergence-order-evidence",
+        "failure-discrimination-evidence",
+    }
+    assert {item.code for item in draft.gaps} >= {
+        "evidence.excluded",
+        "evidence.missing",
+    }
+    assert "Draft only: no claims were accepted" in human_process.stdout
+    assert "[positive] convergence-order-evidence" in human_process.stdout
+    assert "[negative] failure-discrimination-evidence" in human_process.stdout
+    assert "[excluded]" in human_process.stdout
+    assert generated_bytes() == before
+    assert (
+        subprocess.run(
+            ("git", "status", "--porcelain=v1"),
+            cwd=project_root,
+            check=True,
+            text=True,
+            capture_output=True,
+        ).stdout
+        == before_git
+    )
+    assert not tuple(project_root.rglob("study-synthesis/*.json"))
 
 
 def test_reproduction_preserves_scientific_failure_and_exit_status(

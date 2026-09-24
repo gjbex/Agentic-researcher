@@ -18,6 +18,7 @@ from agentic_researcher.application import (
     SpecificationValidationReport,
     StudyEvidenceView,
     StudyPlanPreview,
+    StudyReviewDraft,
 )
 from agentic_researcher.domain import FrameworkError
 
@@ -74,6 +75,26 @@ def render_human(value: BaseModel) -> str:
             f"Runs: {len(value.projected_runs)}",
         ]
         lines.extend(_finding_lines(value.missing))
+        return "\n".join(lines)
+    if isinstance(value, StudyReviewDraft):
+        lines = [
+            f"Study review draft: {value.study.study_id}",
+            "Draft only: no claims were accepted and no Study was completed.",
+            f"Included selections: {len(value.included)}",
+            f"Excluded selections: {len(value.excluded)}",
+            f"Candidate associations: {len(value.candidates)}",
+        ]
+        lines.extend(
+            f"- [{item.disposition}] {item.requirement.member_id}: Run {item.evidence.run.id} — {item.reason}"
+            for item in value.candidates
+        )
+        lines.extend(
+            f"- [excluded] Run {item.selection.run.id}: {item.reason}"
+            for item in value.excluded
+        )
+        lines.extend(_finding_lines(value.gaps))
+        lines.append("Limitations:")
+        lines.extend(f"- {item}" for item in value.limitations)
         return "\n".join(lines)
     if isinstance(value, RunPlanPreview):
         lines = [

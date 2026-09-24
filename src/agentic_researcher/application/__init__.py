@@ -94,6 +94,7 @@ from agentic_researcher.application.runs import (
     RunRuntime,
     ValidationSummary,
 )
+from agentic_researcher.application.synthesis import StudyReviewService
 
 __all__ = [
     "ArtifactFinalizationResult",
@@ -163,6 +164,7 @@ __all__ = [
     "StudyPlanPreview",
     "StudyPlanRequest",
     "StudyReviewDraft",
+    "StudyReviewService",
     "StudySynthesizeRequest",
     "StudyValidateRequest",
     "RunApplication",

@@ -40,6 +40,7 @@ _PRODUCTION_OPERATIONS = frozenset(
         "study.validate",
         "study.plan",
         "study.get",
+        "study.synthesize",
         "experiment.validate",
         "experiment.plan",
         "run.submit",
@@ -124,6 +125,10 @@ def _production_application(
             yield bootstrap.comparison_application(invocation.request, context=context)
         elif invocation.operation == "run.promote":
             yield bootstrap.promotion_application(invocation.request, context=context)
+        elif invocation.operation == "study.synthesize":
+            yield bootstrap.study_review_application(
+                invocation.request, context=context
+            )
         elif invocation.operation == "experiment.plan":
             yield _experiment_application(bootstrap, invocation, context)
         else:

@@ -69,6 +69,10 @@ class PromotionCommands(Protocol):
     def promote(self, request, *, context: OperationContext): ...
 
 
+class StudyReviewCommands(Protocol):
+    def synthesize(self, request, *, context: OperationContext): ...
+
+
 class ResearchApplication:
     """Delegate stable operation methods without exposing adapters to interfaces."""
 
@@ -83,6 +87,7 @@ class ResearchApplication:
         comparisons: ComparisonCommands | None = None,
         reproductions: ReproductionCommands | None = None,
         promotions: PromotionCommands | None = None,
+        reviews: StudyReviewCommands | None = None,
     ) -> None:
         self._configuration = configuration
         self._studies = studies
@@ -92,6 +97,7 @@ class ResearchApplication:
         self._comparisons = comparisons
         self._reproductions = reproductions
         self._promotions = promotions
+        self._reviews = reviews
 
     def project_inspect(
         self, request: ProjectInspectRequest, *, context: OperationContext
@@ -173,8 +179,9 @@ class ResearchApplication:
     def study_synthesize(
         self, request: StudySynthesizeRequest, *, context: OperationContext
     ) -> BaseModel:
-        del request
-        _unavailable(context)
+        if self._reviews is None:
+            _unavailable(context)
+        return self._reviews.synthesize(request, context=context)
 
 
 def _unavailable(context: OperationContext) -> None:

@@ -88,7 +88,13 @@ def build_parser() -> argparse.ArgumentParser:
     _add_study_selector(study_get)
     study_get.add_argument("--evidence", action="append", default=[], metavar="FILE")
     synthesize = study_verbs.add_parser(
-        "synthesize", help="assemble a read-only Study review draft"
+        "synthesize",
+        help="assemble a read-only Study review draft",
+        description=(
+            "Assemble exact evidence for researcher review without accepting claim "
+            "dispositions or completing the Study. Accepted synthesis and the full "
+            "claim-evidence workflow belong to roadmap milestone 6."
+        ),
     )
     synthesize.add_argument("--study-ref", required=True, metavar="FILE")
     synthesize.add_argument("--evidence", action="append", default=[], metavar="FILE")

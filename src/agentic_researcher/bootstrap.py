@@ -69,6 +69,7 @@ from agentic_researcher.application import (
     RunRuntime,
     RunSubmissionService,
     StudyQueryService,
+    StudyReviewService,
 )
 from agentic_researcher.application.configuration import (
     ConfigurationIssue,
@@ -85,6 +86,7 @@ from agentic_researcher.application.contracts import (
     RunCompareRequest,
     RunPromoteRequest,
     RunReproduceRequest,
+    StudySynthesizeRequest,
 )
 from agentic_researcher.application.paths import (
     ProjectPathAuthorizer,
@@ -885,6 +887,54 @@ class ProductionBootstrap:
             context=operation,
         ).application
 
+    def study_review_application(
+        self,
+        request: StudySynthesizeRequest,
+        *,
+        context: OperationContext | None = None,
+    ) -> ResearchApplication:
+        """Compose exact artifact owners without resolving mutable Run labels."""
+        operation = context or self._context
+        resolver = self._require_open(operation)
+        records, _operations_root = self._repositories(operation)
+        selections = (
+            *request.evidence,
+            *(item.selection for item in request.excluded),
+        )
+        runs = tuple(
+            records.read(selection.run, Run, context=operation)
+            for selection in selections
+        )
+        project_ref = specification_ref(self.project)
+        if any(run.project_spec != project_ref for run in runs):
+            raise _failure(
+                "reference.stale",
+                "Selected review evidence does not belong to the pinned Project revision.",
+                operation,
+            )
+
+        stores = {
+            backend.id: LocalArtifactStore(backend, resolver)
+            for backend in self.project.storage.backends
+            if backend.uri.startswith("file:")
+        }
+        if any(run.execution.kind == "dvc-stage" for run in runs):
+            workspace = self._dvc_workspace_binding(operation)
+            stores.update(
+                {
+                    backend.id: DvcArtifactStore(
+                        backend,
+                        resolver,
+                        revision_oid="0" * 40,
+                        bindings={},
+                        local_remote=Path(workspace.object_remote_root),
+                    )
+                    for backend in self.project.storage.backends
+                    if backend.uri.startswith("dvc://")
+                }
+            )
+        return self._application(artifact_stores=stores)
+
     def _application(
         self,
         *,
@@ -896,6 +946,13 @@ class ProductionBootstrap:
         promotions: RunPromotionService | None = None,
         artifact_stores=None,
     ) -> ResearchApplication:
+        if artifact_stores is None:
+            resolver = self._require_open(self._context)
+            artifact_stores = {
+                backend.id: LocalArtifactStore(backend, resolver)
+                for backend in self.project.storage.backends
+                if backend.uri.startswith("file:")
+            }
         snapshots = FileSpecificationSnapshotRepository(
             self._records_root(), project_uid=self.project.project_uid
         )
@@ -913,6 +970,11 @@ class ProductionBootstrap:
             project_uid=self.project.project_uid,
             artifact_stores=artifact_stores,
         )
+        review = StudyReviewService(
+            configuration,
+            query_repository,
+            artifact_stores=artifact_stores,
+        )
         return ResearchApplication(
             configuration=configuration,
             studies=StudyQueryService(configuration, evidence),
@@ -922,6 +984,7 @@ class ProductionBootstrap:
             comparisons=comparisons,
             reproductions=reproductions,
             promotions=promotions,
+            reviews=review,
         )
 
     def _require_open(self, context: OperationContext) -> AnchoredPathResolver:

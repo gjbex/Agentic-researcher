@@ -540,6 +540,38 @@ class StudyReviewDraft(BoundaryModel):
     gaps: tuple[ReadinessFinding, ...]
     limitations: tuple[NonEmptyString, ...]
 
+    @model_validator(mode="after")
+    def require_exact_draft_inventory(self) -> Self:
+        if len(set(self.requirements)) != len(self.requirements) or any(
+            item.kind != "evidence-requirement" or item.owner != self.study
+            for item in self.requirements
+        ):
+            raise ValueError(
+                "review requirements must be unique members of the exact Study"
+            )
+        included = {item.model_dump_json() for item in self.included}
+        excluded = {item.selection.model_dump_json() for item in self.excluded}
+        if len(included) != len(self.included) or len(excluded) != len(self.excluded):
+            raise ValueError("review evidence selections must be unique")
+        if included & excluded:
+            raise ValueError("review evidence cannot be included and excluded")
+        associations = set()
+        for candidate in self.candidates:
+            if candidate.requirement not in self.requirements:
+                raise ValueError("candidate references an unknown evidence requirement")
+            if candidate.evidence.model_dump_json() not in included:
+                raise ValueError("candidate evidence must be included in the draft")
+            identity = (
+                candidate.requirement,
+                candidate.evidence.model_dump_json(),
+            )
+            if identity in associations:
+                raise ValueError("duplicate candidate association")
+            associations.add(identity)
+        if len(set(self.limitations)) != len(self.limitations):
+            raise ValueError("review limitations must be unique")
+        return self
+
 
 def _require_kind(reference: RecordRef, kind: str) -> None:
     if reference.kind != kind:

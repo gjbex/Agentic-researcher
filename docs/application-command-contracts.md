@@ -1,9 +1,9 @@
 # Application API and CLI command contracts
 
 - Contract status: accepted by [ADR 0011](adr/0011-application-cli-and-local-workspaces.md)
-- Implementation status: WP11 adds exact policy-controlled local promotion,
-  read-only closure preview, plan-bound approval, local/DVC protection, and
-  durable replay to WP10's linked reproduction path; WP12 remains unavailable
+- Implementation status: WP12 adds exact read-only Study review drafts with
+  explicit inclusions/exclusions, conservative candidate associations, gaps,
+  and limitations; accepted synthesis remains roadmap milestone 6
 - Date: 2026-09-23
 
 This matrix covers every operation in [roadmap milestone 4](../PLAN.md).

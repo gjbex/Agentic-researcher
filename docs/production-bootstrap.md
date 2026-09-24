@@ -5,7 +5,8 @@ execution workflow, WP6 exposes preview and durable semantic submission, WP7
 adds the installed read-only CLI slice, and WP8 wires synchronous submission,
 status, foreground cancellation, and recovery. WP9 wires exact local and DVC
 comparison, WP10 adds explicit linked reproduction, and WP11 adds
-policy-controlled local promotion, in
+policy-controlled local promotion. WP12 adds exact read-only Study review
+draft assembly, in
 `agentic_researcher.bootstrap`.
 `ProductionBootstrap` discovers and pins one Project, loads one explicitly
 selected Site profile without fallback, validates owner roots, and composes the
@@ -164,8 +165,8 @@ with ProductionBootstrap(
 `ProductionBootstrap.application()` supplies the backend-independent public
 facade used by the installed command. The CLI currently wires `project inspect`,
 `study validate`, `study plan`, `study get`, `experiment validate`,
-`experiment plan`, `run submit`, `run status`, `run compare`, and `run
-reproduce`; planning and submission compose the selected Experiment before
+`experiment plan`, `run submit`, `run status`, `run compare`, `run reproduce`,
+`run promote`, and `study synthesize`; planning and submission compose the selected Experiment before
 dispatch. Submission waits
 for a terminal attempt, finalization, and verification. The first foreground
 SIGINT requests bounded executor cancellation; a second remains host
@@ -208,6 +209,14 @@ The immutable Promotion snapshots the pre-promotion VERIFIED lifecycle, failed
 as well as passed scientific findings, exact closure, approval digest, and
 backend evidence. Same-key replay reconstructs and verifies those effects in a
 fresh process. It does not push, publish, remove refs, run GC, or supersede an
-effective promotion. Synthesis (WP12) still fails with the typed
-`capability.unavailable` boundary error. CLI handlers depend on the facade, not
-adapters or bootstrap internals.
+effective promotion.
+
+Study review composition starts from the exact Study reference and explicit
+included or reasoned-excluded evidence selections. It reloads each exact Run,
+manifest, finalized attempt, validation result, comparison, and artifact record;
+it verifies available payload owners and reports missing or unavailable closure
+members without reconstructing current workspace state. The service emits only
+a typed draft with conservative candidate associations and limitations. It
+does not evaluate narrative predicates, edit Git-owned drafts, create an
+accepted `StudySynthesis`, add retention, or complete a Study. CLI handlers
+depend on the facade, not adapters or bootstrap internals.

@@ -26,10 +26,11 @@ failure, process failure, timeout, cancellation, recovery, and idempotent
 redelivery through the library path. The narrow offline DVC adapter also passes
 clean-Git-clone library acceptance, including exact evidence reload, comparison,
 and protected local retention. The installed CLI now exposes inspection,
-validation, planning, synchronous submission/status, exact comparison, and
-explicit linked reproduction; there is still no MCP server.
+validation, planning, synchronous submission/status, exact comparison,
+explicit linked reproduction, policy-controlled local promotion, and read-only
+Study review drafts; there is still no MCP server.
 
-The application API/CLI milestone is active. Its first ten work packages
+The application API/CLI milestone is active. Its first twelve work packages
 supply accepted [command contracts](docs/application-command-contracts.md),
 [ADR 0011](docs/adr/0011-application-cli-and-local-workspaces.md), and a
 [native workspace capability spike](docs/dvc-workspace-spike.md). Production
@@ -40,8 +41,8 @@ with explicit v2 contracts and v1 compatibility fixtures. The
 `agentic-researcher` entry point implements the complete command grammar and
 currently wires `project inspect`, Study inspection/validation/planning,
 Experiment validation/planning, synchronous Run submission, Run status, exact
-Run comparison, and explicit linked reproduction. Promotion and synthesis
-remain explicit capability errors until their later work packages land.
+Run comparison, explicit linked reproduction, policy-controlled local
+promotion, and draft-only Study review assembly.
 
 ## Command-line interface
 
@@ -71,6 +72,9 @@ agentic-researcher --project /path/to/project --site-config /path/to/site.toml \
 agentic-researcher --project /path/to/project --site-config /path/to/site.toml \
   run reproduce --source source-selection.json \
   --actor researcher:me --idempotency-key reproduction-001
+agentic-researcher --project /path/to/project --site-config /path/to/site.toml \
+  study synthesize --study-ref study-ref.json \
+  --evidence included-selection.json --exclude excluded-selection.json
 ```
 
 Global options precede the noun and verb. Each comparison input file contains
@@ -85,9 +89,15 @@ recorded Specs, code, inputs, executable, dependencies, Site profile, and
 scientific contract. It does not checkout code or rebuild an environment. A
 runtime-environment identity change is blocked unless `--allow-environment-change` is
 supplied; the change is then recorded and compared rather than presented as an
-exact match. Promotion and synthesis remain unavailable. DVC is not a base
-dependency and is not required for help or backend-independent inspection,
-validation, status, local comparison, or local reproduction.
+exact match. Study review requires an exact Study reference plus explicit exact
+Run/manifest/finalized-attempt selections; exclusions carry a reason. Its JSON
+and human results preserve candidate positive/negative outcomes, missing or
+unavailable evidence, and limitations, but do not interpret narrative
+predicates, accept claim dispositions, create a `StudySynthesis`, or complete a
+Study. Accepted synthesis and the full claim-evidence graph belong to roadmap
+milestone 6. DVC is not a base dependency and is not required for help or
+backend-independent inspection, validation, status, local comparison, local
+reproduction, or local Study review.
 
 ## Design documents
 

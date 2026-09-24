@@ -56,6 +56,15 @@ Scientifically failed checks remain visible and eligible; process failure,
 incomplete closure, policy denial, changed payloads, comparison-bearing
 manifests, or changed native roots block the operation.
 
+WP12 wires `StudySynthesizeRequest` to the read-only `StudyReviewDraft`. The
+request names one exact Study and explicitly included or reasoned-excluded
+Run/manifest/finalized-attempt triples. The result inventories exact declared
+evidence requirements, candidate associations, negative outcomes, missing or
+unavailable closure members, exclusions, and limitations. It deliberately does
+not evaluate narrative support/rejection predicates, accept claim dispositions,
+persist a `StudySynthesis`, add retention, or complete the Study; those
+capabilities remain in roadmap milestone 6.
+
 ## Explicit v2 declarations and Run contracts
 
 `StudySpec`, `ExperimentSpec`, `RunPlan` and `Run` retain their original v1
