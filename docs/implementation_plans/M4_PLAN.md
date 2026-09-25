@@ -1,8 +1,8 @@
 # Milestone 4 Implementation Plan: Researcher Onboarding and Provisioning
 
-- Status: active; WP1-WP3 complete locally (2026-09-24)
+- Status: active; WP1-WP4 complete locally (2026-09-24)
 - Prepared: 2026-09-24
-- Updated: 2026-09-24 (WP3 Project initialization and readiness diagnosis)
+- Updated: 2026-09-24 (WP4 locked Python/uv environment preparation)
 - Roadmap correspondence: [PLAN.md](../../PLAN.md) Milestone 5,
   "researcher onboarding and provisioning"
 - Governing documents: [PLAN.md](../../PLAN.md), [INTENT.md](../../INTENT.md),
@@ -297,7 +297,7 @@ unrun or unsupported.
 - [x] All mutating operations have exact preview/effect plans and safe replay.
 - [x] Project initialization never overwrites or normalizes occupied files.
 - [x] Existing-checkout diagnosis is read-only and actionable.
-- [ ] One locked Python/uv environment can be prepared and exactly verified.
+- [x] One locked Python/uv environment can be prepared and exactly verified.
 - [ ] A strict local Site profile can be safely created and admitted.
 - [ ] One local input can be registered, bound, removed, and restored exactly.
 - [ ] Researcher-authored strict Specs can be installed without hidden defaults.
@@ -419,6 +419,48 @@ passed through the established offline distribution cache. Native DVC, network
 data, credentials, environment preparation, Site creation, alternate environment
 managers, MCP, schedulers, accelerators, and hosted compatibility were not run
 because WP3 neither invokes nor changes those integrations.
+
+## WP4 verification record (2026-09-24)
+
+WP4 implements `environment prepare` preview/execution and read-only
+`environment verify` through the public application facade and installed CLI.
+The `python-uv-v1` plan pins exact `project.toml`, `pyproject.toml`, `uv.lock`,
+physical uv, and physical CPython bytes; checks the lock without network or
+persistent preview cache state; and exposes the only admitted sync arguments.
+The command always uses `--locked`, excludes default dependency groups and the
+Project package, disables managed-Python downloads and ambient uv configuration,
+and derives offline versus configured network behavior from Project policy.
+
+Execution rechecks every pinned identity, refuses an occupied destination,
+invokes exact argv with `shell=False`, checkpoints the effect, publishes the
+normal immutable provisioning manifest, and writes a local receipt binding the
+prepared interpreter and normalized installed-distribution inventory. Same-key
+recovery may reconcile only an exact uv-checked partial environment. Verification
+performs no repair: it compares the latest manifest, receipt, Project sources,
+tool/interpreter bytes, installed inventory, and `uv sync --check`. Lock, tool,
+interpreter, receipt, and installed-package drift are blocking failures; cached
+package unavailability in offline mode is reported separately from a generic uv
+failure.
+
+Focused onboarding/CLI/schema/package verification passed with **271 tests**,
+including a real uv 0.12.10 preparation from the exact root lock with network
+denied and the configured cache populated. The complete locked base profile
+passed with **1370 tests and 62 expected native-DVC skips in 139.20s
+(0:02:19)**. Repository-wide Ruff lint and format, generated-schema freshness,
+the offline lock check, **203** repository-local Markdown links, and
+`git diff --check` passed. Fresh DVC-free wheel and source archive installations
+both exercised environment preview through the installed command while retaining
+all **94** schemas. The wheel SHA-256 was
+`449aee75374be56a586c33ee256762aedc62b8e90bac3c0ce320f70676f8b441`; the
+source archive SHA-256 was
+`5560cdbcb1844d5aeec9cd5414ea142c0af272635e7bc7fa81f0dfb6cc8cad87`.
+
+An initial isolated preview invocation used a new cache that lacked pytest and
+failed before the command started because sandbox DNS was unavailable; rerunning
+through the established locked cache passed. Native DVC, credentials, alternate
+environment managers, system packages, MCP, schedulers, accelerators, and hosted
+compatibility were not run because WP4 adds only the bounded local Python/uv
+profile and does not change those integrations.
 
 ## Risks and controls
 

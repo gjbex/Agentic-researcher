@@ -73,6 +73,11 @@ from agentic_researcher.application.discovery import (
     ExperimentPlanningService,
     StudyQueryService,
 )
+from agentic_researcher.application.environment_onboarding import (
+    EnvironmentInspection,
+    EnvironmentOnboardingCommands,
+    EnvironmentPreparationService,
+)
 from agentic_researcher.application.evidence_selection import (
     validate_evidence_selection,
     validate_reproduction_source,
@@ -129,6 +134,7 @@ from agentic_researcher.application.onboarding import (
     StudyAddPreviewRequest,
     StudyInstallationPlan,
     StudyInstallationResult,
+    environment_sync_arguments,
 )
 from agentic_researcher.application.paths import (
     ProjectPathAuthorizer,
@@ -172,10 +178,14 @@ __all__ = [
     "DatasetSelection",
     "EnvironmentPreparationPlan",
     "EnvironmentPreparationResult",
+    "EnvironmentPreparationService",
     "EnvironmentPrepareExecutionRequest",
     "EnvironmentPreparePreviewRequest",
+    "EnvironmentInspection",
+    "EnvironmentOnboardingCommands",
     "EnvironmentVerificationReport",
     "EnvironmentVerifyRequest",
+    "environment_sync_arguments",
     "ExperimentPlanRequest",
     "ExperimentPlanningService",
     "ExperimentValidateRequest",

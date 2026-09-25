@@ -155,6 +155,39 @@ StableEffectId = Annotated[
 ]
 
 
+def environment_sync_arguments(
+    request: EnvironmentPreparePreviewRequest,
+    *,
+    project_root: str,
+    network_mode: Literal["offline", "configured"],
+) -> tuple[str, ...]:
+    """Return the only uv mutation command admitted by python-uv-v1."""
+    if request.profile != "python-uv-v1":  # pragma: no cover - closed by the model
+        raise ValueError("unsupported environment profile")
+    root = Path(project_root)
+    if not root.is_absolute() or str(root) != project_root:
+        raise ValueError("environment plan Project root must be absolute")
+    arguments = (
+        "sync",
+        "--locked",
+        "--no-default-groups",
+        "--no-install-project",
+        "--python",
+        request.python,
+        "--no-managed-python",
+        "--no-python-downloads",
+        "--project",
+        project_root,
+        "--no-config",
+        "--no-progress",
+        "--color",
+        "never",
+    )
+    if network_mode == "offline":
+        return (arguments[0], "--offline", *arguments[1:])
+    return arguments
+
+
 class _ClosedModel(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -463,10 +496,19 @@ class EnvironmentPreparationPlan(ProvisioningPlanBase):
     operation: Literal["environment.prepare"] = "environment.prepare"
     request: EnvironmentPreparePreviewRequest
     environment_identity: ProvisioningInputIdentity
+    network_mode: Literal["offline", "configured"]
+    sync_arguments: tuple[NonEmptyString, ...] = Field(min_length=1)
 
     @model_validator(mode="after")
     def require_environment_effect(self) -> Self:
         _require_identity_effect(self.effects, self.environment_identity)
+        expected = environment_sync_arguments(
+            self.request,
+            project_root=self.destination_binding,
+            network_mode=self.network_mode,
+        )
+        if self.sync_arguments != expected:
+            raise ValueError("environment plan does not use the closed uv sync command")
         return self
 
 
@@ -744,6 +786,8 @@ class ProjectInitializationResult(ProvisioningResultBase):
 
 class EnvironmentPreparationResult(ProvisioningResultBase):
     operation: Literal["environment.prepare"] = "environment.prepare"
+    interpreter_identity: ProvisioningInputIdentity
+    inventory_identity: ProvisioningInputIdentity
 
 
 class SiteInitializationResult(ProvisioningResultBase):

@@ -31,6 +31,14 @@ no Project changes. `scripts/check_distribution.py` repeats initialization
 preview, execution, replay, and doctor through fresh wheel and source-archive
 installations with DVC absent.
 
+M4 WP4 adds `unit/test_m4_environment_onboarding.py`. It covers mutation-free
+preview, exact source/tool/interpreter identities, policy-derived offline mode,
+the closed no-hook uv command, real uv 0.12.10 synchronization from the exact
+lock and configured cache, approved execution, manifest/receipt publication,
+same-key replay, read-only verification, installed-inventory and lock drift,
+incompatible Python, unavailable cached packages, occupied destinations, tool
+drift, and recovery after an injected partial uv failure.
+
 M3 WP6 adds `unit/test_m3_delivery.py` and the production-composition cases in
 `unit/test_m3_bootstrap.py`. They cover atomic durable delivery ownership,
 payload/digest integrity, independent-process same-key replay without extra

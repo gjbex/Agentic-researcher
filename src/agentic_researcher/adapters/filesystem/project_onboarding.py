@@ -239,8 +239,10 @@ class ProjectFilesystemEffectExecutor:
 class FileProjectManifestPublisher:
     """Publish bootstrap provenance under the new Project's durable record root."""
 
-    def __init__(self, root: Path, project_uid: str) -> None:
-        self._files = RootedFiles(root / "results" / "records" / project_uid)
+    def __init__(
+        self, root: Path, project_uid: str, *, results_root: str = "results"
+    ) -> None:
+        self._files = RootedFiles(root / results_root / "records" / project_uid)
 
     def publish(
         self, manifest: ProvisioningManifest, *, context: OperationContext

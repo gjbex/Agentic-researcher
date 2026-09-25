@@ -2,8 +2,9 @@
 
 - Contract status: accepted by
   [ADR 0012](adr/0012-researcher-onboarding-and-provisioning.md)
-- Implementation status: M4 WP3 Project initialization and readiness diagnosis
-  implemented; environment, Site, data, and Spec operations remain WP4+
+- Implementation status: M4 WP3 Project initialization/readiness diagnosis and
+  WP4 locked Python/uv preparation/verification implemented; Site, data, and
+  Spec operations remain WP5+
 - Date: 2026-09-24
 
 This matrix covers [roadmap milestone 5](../PLAN.md), implemented through the
@@ -142,7 +143,11 @@ The initial `python-uv-v1` profile permits only the selected Project-relative
 environment destination, a committed `pyproject.toml` and `uv.lock`, the exact
 absolute `uv`/Python files, and the closed locked-sync arguments defined by the
 profile. It accepts no package name, index URL, credential, upgrade flag, or
-Project command hook from the CLI.
+Project command hook from the CLI. The implemented projection disables default
+dependency groups, Project installation, managed-Python downloads, and ambient
+uv configuration. Project `network-access = deny` adds `--offline`; any other
+network mode still comes from reviewed Project policy rather than a CLI escape
+hatch.
 
 ## Public boundary model catalog
 
@@ -293,6 +298,8 @@ batch provisioning.
 M4 WP2 implements the [public boundary models and shared recoverable delivery
 semantics](onboarding-boundary-models.md). WP3 implements the `project init` and
 `project doctor` parser, application, filesystem, bootstrap-state, rendering,
-and installed-command paths described above. It does not initialize Git or DVC,
-prepare an environment/Site, register data, install active scientific Specs, or
-provide a checkout-to-first-run workflow. Those remain WP4 through WP8.
+and installed-command paths described above. WP4 implements the
+`environment prepare` and `environment verify` application, CLI, uv, receipt,
+manifest, inventory, replay, and drift-detection paths. It does not initialize
+Git or DVC, prepare a Site, register data, install active scientific Specs, or
+provide a checkout-to-first-run workflow. Those remain WP5 through WP8.

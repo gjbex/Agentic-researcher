@@ -38,6 +38,10 @@ class ProjectProvisioningCommands(Protocol):
 
     def project_doctor(self, request, *, context: OperationContext): ...
 
+    def environment_prepare(self, request, *, context: OperationContext): ...
+
+    def environment_verify(self, request, *, context: OperationContext): ...
+
 
 class StudyCommands(Protocol):
     def get(self, request, *, context: OperationContext): ...
@@ -120,6 +124,20 @@ class ResearchApplication:
         if self._onboarding is None:
             _unavailable(context)
         return self._onboarding.project_doctor(request, context=context)
+
+    def environment_prepare(
+        self, request: BaseModel, *, context: OperationContext
+    ) -> BaseModel:
+        if self._onboarding is None:
+            _unavailable(context)
+        return self._onboarding.environment_prepare(request, context=context)
+
+    def environment_verify(
+        self, request: BaseModel, *, context: OperationContext
+    ) -> BaseModel:
+        if self._onboarding is None:
+            _unavailable(context)
+        return self._onboarding.environment_verify(request, context=context)
 
     def project_inspect(
         self, request: ProjectInspectRequest, *, context: OperationContext

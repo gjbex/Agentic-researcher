@@ -61,6 +61,8 @@ def _check_artifact(
     *,
     project: Path,
     expected_schemas: dict[str, str],
+    reference_pyproject: Path,
+    reference_lock: Path,
     uv: str,
 ) -> dict[str, object]:
     with tempfile.TemporaryDirectory(prefix="agentic-researcher-dist-") as temporary:
@@ -188,6 +190,8 @@ print(json.dumps({
 
         copied_project = root / "project"
         shutil.copytree(project, copied_project)
+        shutil.copyfile(reference_pyproject, copied_project / "pyproject.toml")
+        shutil.copyfile(reference_lock, copied_project / "uv.lock")
         inspection = json.loads(
             _run(
                 (
@@ -220,6 +224,37 @@ print(json.dumps({
         )
         if diagnosis["operation"] != "project.doctor":
             raise RuntimeError("installed command returned an unexpected diagnosis")
+        environment_preview = json.loads(
+            _run(
+                (
+                    str(command),
+                    "--project",
+                    str(copied_project),
+                    "--json",
+                    "environment",
+                    "prepare",
+                    "--profile",
+                    "python-uv-v1",
+                    "--uv",
+                    str(Path(uv).resolve(strict=True)),
+                    "--python",
+                    str(Path(sys.executable).resolve(strict=True)),
+                    "--environment",
+                    ".venv",
+                    "--actor",
+                    "distribution-check",
+                    "--preview",
+                ),
+                cwd=root,
+                environment=environment,
+            ).stdout
+        )
+        if environment_preview["plan"]["operation"] != "environment.prepare":
+            raise RuntimeError(
+                "installed command returned an unexpected environment plan"
+            )
+        if (copied_project / ".venv").exists():
+            raise RuntimeError("installed environment preview created its destination")
         if (copied_project / ".research").exists() or (
             copied_project / "results"
         ).exists():
@@ -264,6 +299,8 @@ def main(arguments: list[str] | None = None) -> int:
                     artifact,
                     project=project,
                     expected_schemas=expected_schemas,
+                    reference_pyproject=repository / "pyproject.toml",
+                    reference_lock=repository / "uv.lock",
                     uv=uv,
                 ),
                 sort_keys=True,

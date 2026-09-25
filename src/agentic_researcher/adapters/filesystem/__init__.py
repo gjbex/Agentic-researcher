@@ -5,6 +5,11 @@ from agentic_researcher.adapters.filesystem.configuration import (
     FilesystemConfigurationLoader,
 )
 from agentic_researcher.adapters.filesystem.deliveries import FileDeliveryRepository
+from agentic_researcher.adapters.filesystem.environment_onboarding import (
+    FilesystemEnvironmentInspector,
+    FilesystemEnvironmentVerifier,
+    UvEnvironmentEffectExecutor,
+)
 from agentic_researcher.adapters.filesystem.inputs import FileInputVerifier
 from agentic_researcher.adapters.filesystem.paths import AnchoredPathResolver
 from agentic_researcher.adapters.filesystem.project_onboarding import (
@@ -40,8 +45,11 @@ __all__ = [
     "FileSpecificationRepository",
     "FileSpecificationSnapshotRepository",
     "FilesystemConfigurationLoader",
+    "FilesystemEnvironmentInspector",
+    "FilesystemEnvironmentVerifier",
     "FilesystemProjectDestinationInspector",
     "FilesystemProjectDoctor",
     "LocalArtifactStore",
     "ProjectFilesystemEffectExecutor",
+    "UvEnvironmentEffectExecutor",
 ]

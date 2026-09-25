@@ -37,6 +37,8 @@ ApplicationFactory = Callable[
 ]
 _PRODUCTION_OPERATIONS = frozenset(
     {
+        "environment.prepare",
+        "environment.verify",
         "project.init",
         "project.doctor",
         "project.inspect",
@@ -106,7 +108,12 @@ def _production_application(
             retry="after-change",
             effect="none",
         )
-    if invocation.operation in {"project.init", "project.doctor"}:
+    if invocation.operation in {
+        "project.init",
+        "project.doctor",
+        "environment.prepare",
+        "environment.verify",
+    }:
         yield project_onboarding_application(invocation, context)
         return
     if invocation.operation in {"run.submit", "run.reproduce"}:
@@ -202,6 +209,8 @@ def _input_error(message: str, context: OperationContext) -> FrameworkError:
 
 def _infer_operation(arguments: Sequence[str]) -> str:
     pairs = {
+        ("environment", "prepare"),
+        ("environment", "verify"),
         ("project", "init"),
         ("project", "doctor"),
         ("project", "inspect"),

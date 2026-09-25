@@ -480,6 +480,14 @@
           "title": "Limitations",
           "type": "array"
         },
+        "network_mode": {
+          "enum": [
+            "offline",
+            "configured"
+          ],
+          "title": "Network Mode",
+          "type": "string"
+        },
         "operation": {
           "const": "environment.prepare",
           "default": "environment.prepare",
@@ -515,6 +523,15 @@
           "title": "Schema Version",
           "type": "integer"
         },
+        "sync_arguments": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Sync Arguments",
+          "type": "array"
+        },
         "tools": {
           "default": [],
           "items": {
@@ -531,7 +548,9 @@
         "destination_binding",
         "request",
         "effects",
-        "environment_identity"
+        "environment_identity",
+        "network_mode",
+        "sync_arguments"
       ],
       "title": "EnvironmentPreparationPlan",
       "type": "object"

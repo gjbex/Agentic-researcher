@@ -15,6 +15,8 @@ class CommandApplication(Protocol):
 
 
 _METHODS = {
+    "environment.prepare": "environment_prepare",
+    "environment.verify": "environment_verify",
     "project.init": "project_init",
     "project.doctor": "project_doctor",
     "project.inspect": "project_inspect",

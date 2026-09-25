@@ -57,7 +57,8 @@ bounded local path from Project initialization or checkout diagnosis through
 locked environment, Site and exact-input provisioning to the first verified
 Run. WP2 implements its typed public plans and shared recoverable-delivery
 semantics. WP3 implements exact Project initialization plus read-only readiness
-diagnosis; environment, Site, data, and reviewed-spec provisioning remain WP4+.
+diagnosis. WP4 implements one exact locked Python/uv preparation and verification
+profile; Site, data, and reviewed-spec provisioning remain WP5+.
 
 ## Goals
 

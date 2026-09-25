@@ -15,6 +15,9 @@ from typing import TypeVar
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from agentic_researcher.application import (
+    EnvironmentPrepareExecutionRequest,
+    EnvironmentPreparePreviewRequest,
+    EnvironmentVerifyRequest,
     EvidenceExclusion,
     ExperimentPlanRequest,
     ExperimentValidateRequest,
@@ -102,6 +105,29 @@ def build_parser() -> argparse.ArgumentParser:
     project_doctor.add_argument("--study", metavar="SLUG")
     project_doctor.add_argument("--experiment", metavar="SLUG")
 
+    environment = nouns.add_parser(
+        "environment", help="Locked reference-environment commands"
+    )
+    environment_verbs = environment.add_subparsers(dest="verb", required=True)
+    environment_prepare = environment_verbs.add_parser(
+        "prepare", help="preview or execute exact locked uv synchronization"
+    )
+    environment_prepare.add_argument("--profile", choices=("python-uv-v1",))
+    environment_prepare.add_argument("--uv", metavar="ABSOLUTE-FILE")
+    environment_prepare.add_argument("--python", metavar="ABSOLUTE-FILE")
+    environment_prepare.add_argument("--environment", metavar="PROJECT-DIRECTORY")
+    environment_prepare.add_argument("--plan", metavar="FILE")
+    environment_prepare.add_argument("--approve-plan", metavar="SHA256")
+    environment_prepare.add_argument("--actor")
+    environment_prepare.add_argument("--idempotency-key")
+    environment_prepare.add_argument("--preview", action="store_true")
+    environment_verify = environment_verbs.add_parser(
+        "verify", help="verify a prepared environment without repair"
+    )
+    environment_verify.add_argument(
+        "--environment", required=True, metavar="PROJECT-DIRECTORY"
+    )
+
     study = nouns.add_parser("study", help="Study commands")
     study_verbs = study.add_subparsers(dest="verb", required=True)
     study_validate = study_verbs.add_parser("validate", help="validate one Study")
@@ -188,6 +214,8 @@ def parse_cli(arguments: Sequence[str] | None = None) -> CliInvocation:
             raise CliUsageError(
                 "project init does not accept --project or --site-config"
             )
+        if operation.startswith("environment.") and namespace.site_config is not None:
+            raise CliUsageError("environment commands do not accept --site-config")
         request = _request(operation, namespace)
     except (ValidationError, ValueError, OSError, json.JSONDecodeError) as error:
         if isinstance(error, CliUsageError):
@@ -212,6 +240,12 @@ def _request(operation: str, values: argparse.Namespace) -> BaseModel:
             schema_version=1,
             study_id=values.study,
             experiment_id=values.experiment,
+        )
+    if operation == "environment.prepare":
+        return _environment_prepare_request(values)
+    if operation == "environment.verify":
+        return EnvironmentVerifyRequest(
+            schema_version=1, environment=values.environment
         )
     if operation == "study.validate":
         return StudyValidateRequest(schema_version=1, study=_study_selector(values))
@@ -357,6 +391,58 @@ def _project_init_request(values: argparse.Namespace) -> BaseModel:
         project_id=values.project_id,
         title=values.title,
         owners=tuple(values.owner),
+    )
+
+
+def _environment_prepare_request(values: argparse.Namespace) -> BaseModel:
+    if values.plan is not None:
+        forbidden = {
+            "--profile": values.profile,
+            "--uv": values.uv,
+            "--python": values.python,
+            "--environment": values.environment,
+            "--preview": values.preview,
+        }
+        supplied = tuple(name for name, value in forbidden.items() if value)
+        if supplied:
+            raise CliUsageError(
+                "plan execution cannot combine --plan with " + ", ".join(supplied)
+            )
+        if not values.actor or not values.idempotency_key or not values.approve_plan:
+            raise CliUsageError(
+                "plan execution requires --actor, --idempotency-key, and --approve-plan"
+            )
+        plan = _load_json(values.plan, ProvisioningPlanDocument)
+        return EnvironmentPrepareExecutionRequest(
+            schema_version=1,
+            plan=plan,
+            actor=values.actor,
+            idempotency_key=values.idempotency_key,
+            approved_plan_digest=values.approve_plan,
+        )
+
+    required = {
+        "--profile": values.profile,
+        "--uv": values.uv,
+        "--python": values.python,
+        "--environment": values.environment,
+        "--actor": values.actor,
+    }
+    missing = tuple(name for name, value in required.items() if not value)
+    if missing or not values.preview:
+        suffix = ", ".join(missing) if missing else "--preview"
+        raise CliUsageError(f"environment prepare preview requires {suffix}")
+    if values.idempotency_key is not None or values.approve_plan is not None:
+        raise CliUsageError(
+            "environment prepare preview does not accept --idempotency-key or --approve-plan"
+        )
+    return EnvironmentPreparePreviewRequest(
+        schema_version=1,
+        actor=values.actor,
+        profile=values.profile,
+        uv=values.uv,
+        python=values.python,
+        environment=values.environment,
     )
 
 

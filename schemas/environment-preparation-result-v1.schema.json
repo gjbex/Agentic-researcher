@@ -725,6 +725,12 @@
       "title": "Identities",
       "type": "array"
     },
+    "interpreter_identity": {
+      "$ref": "#/$defs/ProvisioningInputIdentity"
+    },
+    "inventory_identity": {
+      "$ref": "#/$defs/ProvisioningInputIdentity"
+    },
     "limitations": {
       "items": {
         "minLength": 1,
@@ -770,7 +776,9 @@
     "identities",
     "effects",
     "limitations",
-    "remaining_readiness"
+    "remaining_readiness",
+    "interpreter_identity",
+    "inventory_identity"
   ],
   "title": "EnvironmentPreparationResult",
   "type": "object"

@@ -75,6 +75,15 @@ agentic-researcher --json project init --plan project-init-plan.json \
   --approve-plan sha256:<digest-from-plan> --actor researcher:me \
   --idempotency-key initialize-my-project
 agentic-researcher --project /path/to/project project doctor
+agentic-researcher --project /path/to/project --json environment prepare \
+  --profile python-uv-v1 --uv /physical/path/to/uv \
+  --python /physical/path/to/python --environment .venv \
+  --actor researcher:me --preview > environment-plan.json
+agentic-researcher --project /path/to/project --json environment prepare \
+  --plan environment-plan.json --approve-plan sha256:<digest-from-plan> \
+  --actor researcher:me --idempotency-key prepare-reference-environment
+agentic-researcher --project /path/to/project environment verify \
+  --environment .venv
 agentic-researcher --project /path/to/project --json \
   experiment plan --study my-study --experiment my-experiment --source-traces
 agentic-researcher --project /path/to/project --site-config /path/to/site.toml \
@@ -138,8 +147,11 @@ initialization creates only exact approved starter bytes, journals before the
 Project exists, publishes immutable operational provenance, and never invokes
 Git or DVC; doctor reports schema, Git, DVC, input, environment, Site, owner,
 and execution readiness without repair. See the
-[Project onboarding guide](docs/project-onboarding.md). Environment, Site, data,
-and reviewed-spec provisioning remain WP4-WP7 rather than current capability.
+[Project onboarding guide](docs/project-onboarding.md). WP4 adds exact locked
+Python/uv preparation and read-only verification without Project install hooks,
+ambient executable lookup, or fallback resolution; see the
+[environment onboarding guide](docs/environment-onboarding.md). Site, data, and
+reviewed-spec provisioning remain WP5-WP7 rather than current capability.
 
 ## Design documents
 

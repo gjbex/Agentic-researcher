@@ -186,6 +186,17 @@ def _plans() -> tuple[api.ProvisioningPlanBase, ...]:
         logical_target=".venv",
         source_token="planned:.venv",
     )
+    environment_base = _base(
+        "environment.prepare",
+        environment_request,
+        _effect(
+            ".venv",
+            identity=environment_identity,
+            ownership="environment-local",
+            kind="create-directory",
+        ),
+    )
+    environment_base["destination_binding"] = "/tmp/study"
     content_identity = _identity(
         content["logical_path"],
         digest=content["sha256"],
@@ -210,17 +221,14 @@ def _plans() -> tuple[api.ProvisioningPlanBase, ...]:
             documents=(project_document,),
         ),
         api.EnvironmentPreparationPlan(
-            **_base(
-                "environment.prepare",
-                environment_request,
-                _effect(
-                    ".venv",
-                    identity=environment_identity,
-                    ownership="environment-local",
-                    kind="create-directory",
-                ),
-            ),
+            **environment_base,
             environment_identity=environment_identity,
+            network_mode="offline",
+            sync_arguments=api.environment_sync_arguments(
+                environment_request,
+                project_root="/tmp/study",
+                network_mode="offline",
+            ),
         ),
         api.SiteInitializationPlan(
             **_base(
@@ -399,7 +407,21 @@ def _public_values() -> dict[type, object]:
         api.EnvironmentPreparationPlan: plans["environment.prepare"],
         api.EnvironmentPrepareExecutionRequest: executions["environment.prepare"],
         api.EnvironmentPreparationResult: api.EnvironmentPreparationResult(
-            **result_for("environment.prepare")
+            **result_for("environment.prepare"),
+            interpreter_identity=_identity(
+                "environment-interpreter",
+                digest="sha256:" + "3" * 64,
+                size_bytes=1,
+                kind="regular-file",
+                owner="environment-local",
+            ),
+            inventory_identity=_identity(
+                "installed-distributions",
+                digest="sha256:" + "4" * 64,
+                size_bytes=1,
+                kind="operation-receipt",
+                owner="environment-local",
+            ),
         ),
         api.EnvironmentVerifyRequest: api.EnvironmentVerifyRequest(
             schema_version=1, environment=".venv"

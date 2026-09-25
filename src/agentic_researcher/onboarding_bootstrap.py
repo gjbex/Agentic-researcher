@@ -10,11 +10,17 @@ from agentic_researcher.adapters.filesystem import (
     FileDeliveryRepository,
     FileIdempotencyRepository,
     FileProjectManifestPublisher,
+    FilesystemEnvironmentInspector,
+    FilesystemEnvironmentVerifier,
     FilesystemProjectDestinationInspector,
     FilesystemProjectDoctor,
     ProjectFilesystemEffectExecutor,
+    UvEnvironmentEffectExecutor,
 )
 from agentic_researcher.application import (
+    EnvironmentOnboardingCommands,
+    EnvironmentPreparationService,
+    EnvironmentPrepareExecutionRequest,
     ProjectInitExecutionRequest,
     ProjectInitializationService,
     ProjectOnboardingCommands,
@@ -35,6 +41,53 @@ def project_onboarding_application(
                 None,
                 FilesystemProjectDoctor(invocation.project, invocation.site_config),
             )
+        )
+    if invocation.operation == "environment.verify":
+        return ResearchApplication(
+            onboarding=EnvironmentOnboardingCommands(
+                None, FilesystemEnvironmentVerifier(invocation.project)
+            )
+        )
+    if invocation.operation == "environment.prepare":
+        inspector = FilesystemEnvironmentInspector(invocation.project)
+        if not isinstance(invocation.request, EnvironmentPrepareExecutionRequest):
+            return ResearchApplication(
+                onboarding=EnvironmentOnboardingCommands(
+                    EnvironmentPreparationService(inspector=inspector), None
+                )
+            )
+        selected = invocation.request.plan.plan
+        inspection = inspector.inspect(selected.request, context=context)
+        state_root = (
+            inspection.project_root
+            / inspection.results_root
+            / "records"
+            / inspection.project_uid
+            / "onboarding"
+        )
+        deliveries = FileDeliveryRepository(state_root)
+        delivery = ProvisioningDeliveryService(
+            deliveries=deliveries,
+            checkpoints=FileIdempotencyRepository(state_root),
+        )
+        preparation = EnvironmentPreparationService(
+            inspector=inspector,
+            delivery=delivery,
+            deliveries=deliveries,
+            executor_factory=lambda plan, replay, operation: (
+                UvEnvironmentEffectExecutor(
+                    plan, allow_existing_replay=replay, context=operation
+                )
+            ),
+            manifest_publisher_factory=lambda plan: FileProjectManifestPublisher(
+                inspection.project_root,
+                plan.project_uid,
+                results_root=inspection.results_root,
+            ),
+            verifier_factory=lambda root: FilesystemEnvironmentVerifier(root),
+        )
+        return ResearchApplication(
+            onboarding=EnvironmentOnboardingCommands(preparation, None)
         )
     if invocation.operation != "project.init":
         raise ValueError("unsupported Project onboarding operation")

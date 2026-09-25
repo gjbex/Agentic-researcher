@@ -1,14 +1,14 @@
 # Onboarding boundary models and recoverable delivery
 
-- Implementation status: M4 WP2 complete locally
+- Implementation status: M4 WP2 foundation with WP3/WP4 concrete operations
 - Date: 2026-09-24
 - Governing contracts: [ADR 0012](adr/0012-researcher-onboarding-and-provisioning.md)
   and the [onboarding command matrix](onboarding-command-contracts.md)
 
 M4 WP2 implements the transport-independent contract and delivery foundation
-used by every onboarding mutation. It does not yet add onboarding CLI commands
-or filesystem, uv, Site, or DVC effect implementations; those are introduced in
-WP3 through WP7.
+used by every onboarding mutation. WP3 and WP4 now supply the first concrete
+Project/filesystem and Python/uv operations; Site, data, and specification
+effects remain WP5 through WP7.
 
 ## Public boundary
 
@@ -73,9 +73,8 @@ external effect.
 ## Current capability boundary
 
 The public types and generic recovery service are usable by application code,
-and their schemas are installed with the package. Researchers still cannot run
-`project init`, `project doctor`, environment/Site provisioning, data
-registration, or Spec installation from the CLI. WP3 is the next package and
-adds the first concrete planners/effect executors for safe Project
-initialization and read-only adoption diagnosis.
-
+and their schemas are installed with the package. Researchers can now run
+`project init`, `project doctor`, `environment prepare`, and
+`environment verify` through the installed CLI. Site provisioning, data
+registration/materialization, and reviewed Spec installation remain later work
+packages; the implemented environment profile is deliberately Python/uv-only.

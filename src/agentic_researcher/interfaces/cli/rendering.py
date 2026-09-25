@@ -6,6 +6,8 @@ from pydantic import BaseModel
 
 from agentic_researcher.application import (
     ComparisonPreview,
+    EnvironmentPreparationResult,
+    EnvironmentVerificationReport,
     ProjectInitializationResult,
     ProjectInspection,
     ProjectReadinessReport,
@@ -63,6 +65,22 @@ def render_human(value: BaseModel) -> str:
             f"Completed effects: {len(value.effects)}",
         ]
         lines.extend(_finding_lines(value.remaining_readiness))
+        return "\n".join(lines)
+    if isinstance(value, EnvironmentPreparationResult):
+        lines = [
+            f"Environment preparation: {value.status}",
+            f"Manifest: {value.manifest.id}",
+            f"Interpreter: {value.interpreter_identity.sha256}",
+            f"Installed inventory: {value.inventory_identity.sha256}",
+        ]
+        lines.extend(_finding_lines(value.remaining_readiness))
+        return "\n".join(lines)
+    if isinstance(value, EnvironmentVerificationReport):
+        lines = [
+            f"Environment verification: {value.status}",
+            f"Project UID: {value.project_uid}",
+        ]
+        lines.extend(_finding_lines(value.findings))
         return "\n".join(lines)
     if isinstance(value, ProjectReadinessReport):
         lines = [
