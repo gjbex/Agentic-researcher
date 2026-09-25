@@ -19,6 +19,7 @@ from agentic_researcher.application import (
     EnvironmentPreparePreviewRequest,
     EnvironmentVerifyRequest,
     EvidenceExclusion,
+    ExecutableSelection,
     ExperimentPlanRequest,
     ExperimentValidateRequest,
     ProjectDoctorRequest,
@@ -31,6 +32,9 @@ from agentic_researcher.application import (
     RunReproduceRequest,
     RunStatusRequest,
     RunSubmitIntent,
+    SiteInitExecutionRequest,
+    SiteInitPreviewRequest,
+    SiteVerifyRequest,
     StudyGetRequest,
     StudyPlanRequest,
     StudySynthesizeRequest,
@@ -128,6 +132,26 @@ def build_parser() -> argparse.ArgumentParser:
         "--environment", required=True, metavar="PROJECT-DIRECTORY"
     )
 
+    site = nouns.add_parser("site", help="Trusted local Site binding commands")
+    site_verbs = site.add_subparsers(dest="verb", required=True)
+    site_init = site_verbs.add_parser(
+        "init", help="preview or create one exact local SiteProfile"
+    )
+    site_init.add_argument("--output", metavar="ABSOLUTE-FILE")
+    site_init.add_argument("--profile-id", metavar="SLUG")
+    site_init.add_argument(
+        "--executable", action="append", default=[], metavar="ID=ABSOLUTE-FILE"
+    )
+    site_init.add_argument("--allocation-root", metavar="ABSOLUTE-DIRECTORY")
+    site_init.add_argument("--object-remote-root", metavar="ABSOLUTE-DIRECTORY")
+    site_init.add_argument("--remote-name", metavar="SLUG")
+    site_init.add_argument("--plan", metavar="FILE")
+    site_init.add_argument("--approve-plan", metavar="SHA256")
+    site_init.add_argument("--actor")
+    site_init.add_argument("--idempotency-key")
+    site_init.add_argument("--preview", action="store_true")
+    site_verbs.add_parser("verify", help="verify selected Site bindings without repair")
+
     study = nouns.add_parser("study", help="Study commands")
     study_verbs = study.add_subparsers(dest="verb", required=True)
     study_validate = study_verbs.add_parser("validate", help="validate one Study")
@@ -216,6 +240,8 @@ def parse_cli(arguments: Sequence[str] | None = None) -> CliInvocation:
             )
         if operation.startswith("environment.") and namespace.site_config is not None:
             raise CliUsageError("environment commands do not accept --site-config")
+        if operation == "site.init" and namespace.site_config is not None:
+            raise CliUsageError("site init does not accept --site-config")
         request = _request(operation, namespace)
     except (ValidationError, ValueError, OSError, json.JSONDecodeError) as error:
         if isinstance(error, CliUsageError):
@@ -247,6 +273,10 @@ def _request(operation: str, values: argparse.Namespace) -> BaseModel:
         return EnvironmentVerifyRequest(
             schema_version=1, environment=values.environment
         )
+    if operation == "site.init":
+        return _site_init_request(values)
+    if operation == "site.verify":
+        return SiteVerifyRequest(schema_version=1)
     if operation == "study.validate":
         return StudyValidateRequest(schema_version=1, study=_study_selector(values))
     if operation == "study.plan":
@@ -444,6 +474,69 @@ def _environment_prepare_request(values: argparse.Namespace) -> BaseModel:
         python=values.python,
         environment=values.environment,
     )
+
+
+def _site_init_request(values: argparse.Namespace) -> BaseModel:
+    if values.plan is not None:
+        forbidden = {
+            "--output": values.output,
+            "--profile-id": values.profile_id,
+            "--executable": values.executable,
+            "--allocation-root": values.allocation_root,
+            "--object-remote-root": values.object_remote_root,
+            "--remote-name": values.remote_name,
+            "--preview": values.preview,
+        }
+        supplied = tuple(name for name, value in forbidden.items() if value)
+        if supplied:
+            raise CliUsageError(
+                "plan execution cannot combine --plan with " + ", ".join(supplied)
+            )
+        if not values.actor or not values.idempotency_key or not values.approve_plan:
+            raise CliUsageError(
+                "plan execution requires --actor, --idempotency-key, and --approve-plan"
+            )
+        plan = _load_json(values.plan, ProvisioningPlanDocument)
+        return SiteInitExecutionRequest(
+            schema_version=1,
+            plan=plan,
+            actor=values.actor,
+            idempotency_key=values.idempotency_key,
+            approved_plan_digest=values.approve_plan,
+        )
+
+    required = {
+        "--output": values.output,
+        "--profile-id": values.profile_id,
+        "--executable": values.executable,
+        "--actor": values.actor,
+    }
+    missing = tuple(name for name, value in required.items() if not value)
+    if missing or not values.preview:
+        suffix = ", ".join(missing) if missing else "--preview"
+        raise CliUsageError(f"site init preview requires {suffix}")
+    if values.idempotency_key is not None or values.approve_plan is not None:
+        raise CliUsageError(
+            "site init preview does not accept --idempotency-key or --approve-plan"
+        )
+    executables = tuple(_executable_selection(value) for value in values.executable)
+    return SiteInitPreviewRequest(
+        schema_version=1,
+        actor=values.actor,
+        output=values.output,
+        profile_id=values.profile_id,
+        executables=executables,
+        allocation_root=values.allocation_root,
+        object_remote_root=values.object_remote_root,
+        remote_name=values.remote_name,
+    )
+
+
+def _executable_selection(value: str) -> ExecutableSelection:
+    identifier, separator, path = value.partition("=")
+    if not separator or not identifier or not path:
+        raise CliUsageError("--executable requires ID=ABSOLUTE-FILE")
+    return ExecutableSelection(executable_id=identifier, path=path)
 
 
 def _add_study_selector(parser: argparse.ArgumentParser) -> None:

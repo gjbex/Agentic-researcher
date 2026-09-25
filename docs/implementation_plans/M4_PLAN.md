@@ -1,8 +1,8 @@
 # Milestone 4 Implementation Plan: Researcher Onboarding and Provisioning
 
-- Status: active; WP1-WP4 complete locally (2026-09-24)
+- Status: active; WP1-WP5 complete locally (2026-09-25)
 - Prepared: 2026-09-24
-- Updated: 2026-09-24 (WP4 locked Python/uv environment preparation)
+- Updated: 2026-09-25 (WP5 local Site/tool bindings)
 - Roadmap correspondence: [PLAN.md](../../PLAN.md) Milestone 5,
   "researcher onboarding and provisioning"
 - Governing documents: [PLAN.md](../../PLAN.md), [INTENT.md](../../INTENT.md),
@@ -461,6 +461,44 @@ through the established locked cache passed. Native DVC, credentials, alternate
 environment managers, system packages, MCP, schedulers, accelerators, and hosted
 compatibility were not run because WP4 adds only the bounded local Python/uv
 profile and does not change those integrations.
+
+## WP5 verification record (2026-09-25)
+
+WP5 implements `site init` preview/execution and read-only `site verify` through
+the public application facade and installed CLI. Preview pins the exact Project
+UID and marker, fingerprints every explicit executable without `PATH` lookup,
+renders a complete strict single-Project SiteProfile v1, and checks an absent
+Site output plus optional absent, symlink-free, mutually non-overlapping DVC
+workspace and object roots outside the Project.
+
+Execution reconstructs the supported plan, rechecks executable bytes before
+every effect, preflights all destinations, creates only the approved paths, and
+uses invoking-user-only modes `0600` for the Site file and `0700` for roots.
+Durable delivery checkpoints and the immutable provisioning manifest support
+exact same-key recovery and replay without merging or overwriting an occupied
+Site profile. Verification performs no repair: it loads the selected file through
+the production configuration parser and checks the manifest, exact bytes,
+single matching Project section, non-secret provenance projection, executable
+identity/executability, root separation, ownership, and permissions.
+
+Focused WP5/onboarding/CLI verification passed with **97 tests**; the broader
+configuration/bootstrap/schema slice passed with **226 tests**. A locked native-
+DVC compatibility slice passed with **42 tests in 356.34s (0:05:56)**, including
+the production isolated-workspace flow. The complete locked base profile passed
+with **1380 tests and 62 expected native-DVC skips in 222.11s (0:03:42)**.
+Repository-wide Ruff lint and format, generated-schema freshness, the offline
+lock check, **204** repository-local Markdown links, and `git diff --check`
+passed. Fresh DVC-free wheel and source archive installations exercised Site
+preview, execution, replay, and verification while retaining all **94** schemas.
+The wheel SHA-256 was
+`84de428e11c60a184563a066b73c732ad23fe95073ef2a6d1ee372f5e7e72f50`; the
+source archive SHA-256 was
+`9e6dd32b23ff240b3325ba23d2357b6f436bb834c2235bc8595cacf7dbcc3272`.
+
+The complete native-DVC profile, credentials, remote DVC storage, network data,
+MCP, schedulers, accelerators, and hosted compatibility were not run. WP5 only
+creates and verifies local trust bindings; backend-specific DVC/plugin/remote
+admission remains with the affected DVC operation.
 
 ## Risks and controls
 

@@ -155,6 +155,11 @@ from agentic_researcher.application.runs import (
     RunRuntime,
     ValidationSummary,
 )
+from agentic_researcher.application.site_onboarding import (
+    SiteInitializationService,
+    SiteInspection,
+    SiteOnboardingCommands,
+)
 from agentic_researcher.application.synthesis import StudyReviewService
 
 __all__ = [
@@ -263,8 +268,11 @@ __all__ = [
     "SiteConfiguration",
     "SiteInitializationPlan",
     "SiteInitializationResult",
+    "SiteInitializationService",
+    "SiteInspection",
     "SiteInitExecutionRequest",
     "SiteInitPreviewRequest",
+    "SiteOnboardingCommands",
     "SiteVerificationReport",
     "SiteVerifyRequest",
     "select_executor_policy",

@@ -39,6 +39,12 @@ same-key replay, read-only verification, installed-inventory and lock drift,
 incompatible Python, unavailable cached packages, occupied destinations, tool
 drift, and recovery after an injected partial uv failure.
 
+M4 WP5 adds `unit/test_m4_site_onboarding.py`. It covers mutation-free Site
+preview, strict TOML projection, exact executable fingerprints, private
+symlink-free DVC roots, approved execution, durable-manifest verification,
+same-key replay, production Site loading, and file/tool/permission drift. The
+distribution smoke executes and verifies the installed Site command without DVC.
+
 M3 WP6 adds `unit/test_m3_delivery.py` and the production-composition cases in
 `unit/test_m3_bootstrap.py`. They cover atomic durable delivery ownership,
 payload/digest integrity, independent-process same-key replay without extra

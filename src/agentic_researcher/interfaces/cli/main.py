@@ -41,6 +41,8 @@ _PRODUCTION_OPERATIONS = frozenset(
         "environment.verify",
         "project.init",
         "project.doctor",
+        "site.init",
+        "site.verify",
         "project.inspect",
         "study.validate",
         "study.plan",
@@ -113,6 +115,8 @@ def _production_application(
         "project.doctor",
         "environment.prepare",
         "environment.verify",
+        "site.init",
+        "site.verify",
     }:
         yield project_onboarding_application(invocation, context)
         return

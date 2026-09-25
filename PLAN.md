@@ -1,7 +1,7 @@
 # Implementation Plan
 
 - Status: active
-- Last updated: 2026-09-24
+- Last updated: 2026-09-25
 - Related intent: [INTENT.md](INTENT.md)
 
 ## Implementation strategy
@@ -840,7 +840,8 @@ and provisioning-manifest contracts. WP2 implements the strict public request,
 plan, effect, result and manifest models plus recoverable delivery semantics.
 WP3 implements safe exact Project initialization and read-only readiness
 diagnosis. WP4 implements locked Python/uv environment preparation and exact
-read-only verification. Continue with Site preparation, local input registration,
+read-only verification. WP5 implements local Site/tool binding creation and
+read-only verification. Continue with local input registration,
 reviewed-spec convergence, and installed
 checkout-to-first-run acceptance in dependency order. Keep MCP at roadmap
 milestone 6 until these application/CLI services are stable, and do not pull

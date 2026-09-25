@@ -14,7 +14,10 @@ from agentic_researcher.adapters.filesystem import (
     FilesystemEnvironmentVerifier,
     FilesystemProjectDestinationInspector,
     FilesystemProjectDoctor,
+    FilesystemSiteInspector,
+    FilesystemSiteVerifier,
     ProjectFilesystemEffectExecutor,
+    SiteFilesystemEffectExecutor,
     UvEnvironmentEffectExecutor,
 )
 from agentic_researcher.application import (
@@ -26,6 +29,9 @@ from agentic_researcher.application import (
     ProjectOnboardingCommands,
     ProvisioningDeliveryService,
     ResearchApplication,
+    SiteInitExecutionRequest,
+    SiteInitializationService,
+    SiteOnboardingCommands,
 )
 from agentic_researcher.interfaces.cli.parser import CliInvocation
 from agentic_researcher.ports.errors import OperationContext, framework_failure
@@ -88,6 +94,54 @@ def project_onboarding_application(
         )
         return ResearchApplication(
             onboarding=EnvironmentOnboardingCommands(preparation, None)
+        )
+    if invocation.operation == "site.verify":
+        return ResearchApplication(
+            onboarding=SiteOnboardingCommands(
+                None,
+                FilesystemSiteVerifier(invocation.project, invocation.site_config),
+            )
+        )
+    if invocation.operation == "site.init":
+        inspector = FilesystemSiteInspector(invocation.project)
+        if not isinstance(invocation.request, SiteInitExecutionRequest):
+            return ResearchApplication(
+                onboarding=SiteOnboardingCommands(
+                    SiteInitializationService(inspector=inspector), None
+                )
+            )
+        selected = invocation.request.plan.plan
+        inspection = inspector.inspect(selected.request, context=context)
+        state_root = (
+            inspection.project_root
+            / inspection.results_root
+            / "records"
+            / inspection.project_uid
+            / "onboarding"
+        )
+        deliveries = FileDeliveryRepository(state_root)
+        delivery = ProvisioningDeliveryService(
+            deliveries=deliveries,
+            checkpoints=FileIdempotencyRepository(state_root),
+        )
+        initialization = SiteInitializationService(
+            inspector=inspector,
+            delivery=delivery,
+            deliveries=deliveries,
+            executor_factory=lambda plan, replay, operation: (
+                SiteFilesystemEffectExecutor(
+                    plan, allow_existing_replay=replay, context=operation
+                )
+            ),
+            manifest_publisher_factory=lambda plan: FileProjectManifestPublisher(
+                inspection.project_root,
+                plan.project_uid,
+                results_root=inspection.results_root,
+            ),
+            verifier_factory=lambda root, site: FilesystemSiteVerifier(root, site),
+        )
+        return ResearchApplication(
+            onboarding=SiteOnboardingCommands(initialization, None)
         )
     if invocation.operation != "project.init":
         raise ValueError("unsupported Project onboarding operation")

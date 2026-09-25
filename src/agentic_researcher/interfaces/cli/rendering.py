@@ -20,6 +20,8 @@ from agentic_researcher.application import (
     RunReproductionResult,
     RunStatusView,
     RunSubmissionResult,
+    SiteInitializationResult,
+    SiteVerificationReport,
     SpecificationValidationReport,
     StudyEvidenceView,
     StudyPlanPreview,
@@ -78,6 +80,21 @@ def render_human(value: BaseModel) -> str:
     if isinstance(value, EnvironmentVerificationReport):
         lines = [
             f"Environment verification: {value.status}",
+            f"Project UID: {value.project_uid}",
+        ]
+        lines.extend(_finding_lines(value.findings))
+        return "\n".join(lines)
+    if isinstance(value, SiteInitializationResult):
+        lines = [
+            f"Site initialization: {value.status}",
+            f"Manifest: {value.manifest.id}",
+            f"Completed effects: {len(value.effects)}",
+        ]
+        lines.extend(_finding_lines(value.remaining_readiness))
+        return "\n".join(lines)
+    if isinstance(value, SiteVerificationReport):
+        lines = [
+            f"Site verification: {value.status}",
             f"Project UID: {value.project_uid}",
         ]
         lines.extend(_finding_lines(value.findings))

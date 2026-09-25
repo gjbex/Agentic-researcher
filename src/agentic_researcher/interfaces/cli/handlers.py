@@ -19,6 +19,8 @@ _METHODS = {
     "environment.verify": "environment_verify",
     "project.init": "project_init",
     "project.doctor": "project_doctor",
+    "site.init": "site_init",
+    "site.verify": "site_verify",
     "project.inspect": "project_inspect",
     "study.validate": "study_validate",
     "study.plan": "study_plan",

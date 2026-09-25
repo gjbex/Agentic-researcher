@@ -2,10 +2,10 @@
 
 - Contract status: accepted by
   [ADR 0012](adr/0012-researcher-onboarding-and-provisioning.md)
-- Implementation status: M4 WP3 Project initialization/readiness diagnosis and
-  WP4 locked Python/uv preparation/verification implemented; Site, data, and
-  Spec operations remain WP5+
-- Date: 2026-09-24
+- Implementation status: M4 WP3-WP5 Project initialization/readiness,
+  locked-environment, and local Site/tool binding operations implemented; data
+  and Spec operations remain WP6+
+- Date: 2026-09-25
 
 This matrix covers [roadmap milestone 5](../PLAN.md), implemented through the
 zero-based [M4 plan](implementation_plans/M4_PLAN.md). Onboarding operations are
@@ -301,5 +301,6 @@ semantics](onboarding-boundary-models.md). WP3 implements the `project init` and
 and installed-command paths described above. WP4 implements the
 `environment prepare` and `environment verify` application, CLI, uv, receipt,
 manifest, inventory, replay, and drift-detection paths. It does not initialize
-Git or DVC, prepare a Site, register data, install active scientific Specs, or
-provide a checkout-to-first-run workflow. Those remain WP5 through WP8.
+Git or DVC or register data, install active scientific Specs, or provide a
+checkout-to-first-run workflow. Site preparation and verification are implemented
+by WP5; the remaining operations stay in WP6 through WP8.

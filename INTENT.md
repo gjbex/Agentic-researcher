@@ -1,7 +1,7 @@
 # Intent: Agentic Computational Experiment Framework
 
 - Status: active architectural summary
-- Last updated: 2026-09-24
+- Last updated: 2026-09-25
 
 ## Purpose
 
@@ -58,7 +58,9 @@ locked environment, Site and exact-input provisioning to the first verified
 Run. WP2 implements its typed public plans and shared recoverable-delivery
 semantics. WP3 implements exact Project initialization plus read-only readiness
 diagnosis. WP4 implements one exact locked Python/uv preparation and verification
-profile; Site, data, and reviewed-spec provisioning remain WP5+.
+profile. WP5 implements exact local SiteProfile/tool bindings, private DVC roots,
+and read-only binding verification; data and reviewed-spec provisioning remain
+WP6+.
 
 ## Goals
 

@@ -42,6 +42,10 @@ class ProjectProvisioningCommands(Protocol):
 
     def environment_verify(self, request, *, context: OperationContext): ...
 
+    def site_init(self, request, *, context: OperationContext): ...
+
+    def site_verify(self, request, *, context: OperationContext): ...
+
 
 class StudyCommands(Protocol):
     def get(self, request, *, context: OperationContext): ...
@@ -138,6 +142,18 @@ class ResearchApplication:
         if self._onboarding is None:
             _unavailable(context)
         return self._onboarding.environment_verify(request, context=context)
+
+    def site_init(self, request: BaseModel, *, context: OperationContext) -> BaseModel:
+        if self._onboarding is None:
+            _unavailable(context)
+        return self._onboarding.site_init(request, context=context)
+
+    def site_verify(
+        self, request: BaseModel, *, context: OperationContext
+    ) -> BaseModel:
+        if self._onboarding is None:
+            _unavailable(context)
+        return self._onboarding.site_verify(request, context=context)
 
     def project_inspect(
         self, request: ProjectInspectRequest, *, context: OperationContext

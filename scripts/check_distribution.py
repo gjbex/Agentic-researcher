@@ -260,6 +260,94 @@ print(json.dumps({
         ).exists():
             raise RuntimeError("read-only distribution smoke created runtime state")
 
+        site_path = root / "site.toml"
+        allocation_root = root / "dvc-workspaces"
+        object_remote_root = root / "dvc-objects"
+        site_preview = json.loads(
+            _run(
+                (
+                    str(command),
+                    "--project",
+                    str(copied_project),
+                    "--json",
+                    "site",
+                    "init",
+                    "--output",
+                    str(site_path),
+                    "--profile-id",
+                    "distribution-site",
+                    "--executable",
+                    f"python={python}",
+                    "--allocation-root",
+                    str(allocation_root),
+                    "--object-remote-root",
+                    str(object_remote_root),
+                    "--remote-name",
+                    "local-objects",
+                    "--actor",
+                    "distribution-check",
+                    "--preview",
+                ),
+                cwd=root,
+                environment=environment,
+            ).stdout
+        )
+        if site_preview["plan"]["operation"] != "site.init":
+            raise RuntimeError("installed command returned an unexpected Site plan")
+        if (
+            site_path.exists()
+            or allocation_root.exists()
+            or object_remote_root.exists()
+        ):
+            raise RuntimeError("installed Site preview created local bindings")
+        site_plan_path = root / "site-init-plan.json"
+        site_plan_path.write_text(json.dumps(site_preview), encoding="utf-8")
+        site_command = (
+            str(command),
+            "--project",
+            str(copied_project),
+            "--json",
+            "site",
+            "init",
+            "--plan",
+            site_plan_path.name,
+            "--approve-plan",
+            site_preview["plan_digest"],
+            "--actor",
+            "distribution-check",
+            "--idempotency-key",
+            "distribution-site-init",
+        )
+        site_created = json.loads(
+            _run(site_command, cwd=root, environment=environment).stdout
+        )
+        site_replayed = json.loads(
+            _run(site_command, cwd=root, environment=environment).stdout
+        )
+        if (
+            site_created["status"] != "completed"
+            or site_replayed["status"] != "replayed"
+        ):
+            raise RuntimeError("installed Site initialization did not replay exactly")
+        site_verification = json.loads(
+            _run(
+                (
+                    str(command),
+                    "--project",
+                    str(copied_project),
+                    "--site-config",
+                    str(site_path),
+                    "--json",
+                    "site",
+                    "verify",
+                ),
+                cwd=root,
+                environment=environment,
+            ).stdout
+        )
+        if site_verification["status"] != "ready":
+            raise RuntimeError("installed command did not verify its Site bindings")
+
         return {
             "artifact": artifact.name,
             "artifact_sha256": hashlib.sha256(artifact.read_bytes()).hexdigest(),

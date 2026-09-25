@@ -84,6 +84,17 @@ agentic-researcher --project /path/to/project --json environment prepare \
   --actor researcher:me --idempotency-key prepare-reference-environment
 agentic-researcher --project /path/to/project environment verify \
   --environment .venv
+agentic-researcher --project /path/to/project --json site init \
+  --output /path/to/local/site.toml --profile-id local-research \
+  --executable python=/path/to/project/.venv/bin/python \
+  --allocation-root /path/to/dvc-workspaces \
+  --object-remote-root /path/to/dvc-objects --remote-name local-objects \
+  --actor researcher:me --preview > site-plan.json
+agentic-researcher --project /path/to/project --json site init \
+  --plan site-plan.json --approve-plan sha256:<digest-from-plan> \
+  --actor researcher:me --idempotency-key create-local-site
+agentic-researcher --project /path/to/project \
+  --site-config /path/to/local/site.toml site verify
 agentic-researcher --project /path/to/project --json \
   experiment plan --study my-study --experiment my-experiment --source-traces
 agentic-researcher --project /path/to/project --site-config /path/to/site.toml \
@@ -150,8 +161,10 @@ and execution readiness without repair. See the
 [Project onboarding guide](docs/project-onboarding.md). WP4 adds exact locked
 Python/uv preparation and read-only verification without Project install hooks,
 ambient executable lookup, or fallback resolution; see the
-[environment onboarding guide](docs/environment-onboarding.md). Site, data, and
-reviewed-spec provisioning remain WP5-WP7 rather than current capability.
+[environment onboarding guide](docs/environment-onboarding.md). WP5 adds exact
+local Site/tool binding creation and read-only verification; see the
+[Site onboarding guide](docs/site-onboarding.md). Data and reviewed-spec
+provisioning remain WP6-WP7 rather than current capability.
 
 ## Design documents
 
