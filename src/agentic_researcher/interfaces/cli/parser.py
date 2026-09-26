@@ -15,6 +15,9 @@ from typing import TypeVar
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from agentic_researcher.application import (
+    DataMaterializeRequest,
+    DataRegisterExecutionRequest,
+    DataRegisterPreviewRequest,
     EnvironmentPrepareExecutionRequest,
     EnvironmentPreparePreviewRequest,
     EnvironmentVerifyRequest,
@@ -152,6 +155,31 @@ def build_parser() -> argparse.ArgumentParser:
     site_init.add_argument("--preview", action="store_true")
     site_verbs.add_parser("verify", help="verify selected Site bindings without repair")
 
+    data = nouns.add_parser("data", help="Exact local dataset commands")
+    data_verbs = data.add_subparsers(dest="verb", required=True)
+    data_register = data_verbs.add_parser(
+        "register", help="preview or register one exact local regular file"
+    )
+    data_register.add_argument("--source", metavar="ABSOLUTE-FILE")
+    data_register.add_argument("--target", metavar="PROJECT-FILE")
+    data_register.add_argument("--backend", metavar="ID")
+    _add_data_selector(data_register)
+    data_register.add_argument("--dvc-metadata", metavar="PROJECT-FILE")
+    data_register.add_argument("--origin")
+    data_register.add_argument("--license-access")
+    data_register.add_argument("--plan", metavar="FILE")
+    data_register.add_argument("--approve-plan", metavar="SHA256")
+    data_register.add_argument("--actor")
+    data_register.add_argument("--idempotency-key")
+    data_register.add_argument("--preview", action="store_true")
+    data_materialize = data_verbs.add_parser(
+        "materialize", help="restore or verify one exact declared input"
+    )
+    _add_data_selector(data_materialize)
+    data_materialize.add_argument("--actor", required=True)
+    data_materialize.add_argument("--idempotency-key")
+    data_materialize.add_argument("--preview", action="store_true")
+
     study = nouns.add_parser("study", help="Study commands")
     study_verbs = study.add_subparsers(dest="verb", required=True)
     study_validate = study_verbs.add_parser("validate", help="validate one Study")
@@ -277,6 +305,20 @@ def _request(operation: str, values: argparse.Namespace) -> BaseModel:
         return _site_init_request(values)
     if operation == "site.verify":
         return SiteVerifyRequest(schema_version=1)
+    if operation == "data.register":
+        return _data_register_request(values)
+    if operation == "data.materialize":
+        if values.preview == (values.idempotency_key is not None):
+            raise CliUsageError(
+                "data materialize requires either --preview or --idempotency-key"
+            )
+        return DataMaterializeRequest(
+            schema_version=1,
+            actor=values.actor,
+            selection=_data_selection(values),
+            preview=values.preview,
+            idempotency_key=values.idempotency_key,
+        )
     if operation == "study.validate":
         return StudyValidateRequest(schema_version=1, study=_study_selector(values))
     if operation == "study.plan":
@@ -532,6 +574,65 @@ def _site_init_request(values: argparse.Namespace) -> BaseModel:
     )
 
 
+def _data_register_request(values: argparse.Namespace) -> BaseModel:
+    if values.plan is not None:
+        forbidden = {
+            "--source": values.source,
+            "--target": values.target,
+            "--backend": values.backend,
+            "--study": values.study,
+            "--dataset": values.dataset,
+            "--experiment": values.experiment,
+            "--input": values.input,
+            "--dvc-metadata": values.dvc_metadata,
+            "--origin": values.origin,
+            "--license-access": values.license_access,
+            "--preview": values.preview,
+        }
+        supplied = tuple(name for name, value in forbidden.items() if value)
+        if supplied:
+            raise CliUsageError(
+                "plan execution cannot combine --plan with " + ", ".join(supplied)
+            )
+        if not values.actor or not values.idempotency_key or not values.approve_plan:
+            raise CliUsageError(
+                "plan execution requires --actor, --idempotency-key, and --approve-plan"
+            )
+        return DataRegisterExecutionRequest(
+            schema_version=1,
+            plan=_load_json(values.plan, ProvisioningPlanDocument),
+            actor=values.actor,
+            idempotency_key=values.idempotency_key,
+            approved_plan_digest=values.approve_plan,
+        )
+    required = {
+        "--source": values.source,
+        "--target": values.target,
+        "--backend": values.backend,
+        "--origin": values.origin,
+        "--actor": values.actor,
+    }
+    missing = tuple(name for name, value in required.items() if not value)
+    if missing or not values.preview:
+        suffix = ", ".join(missing) if missing else "--preview"
+        raise CliUsageError(f"data register preview requires {suffix}")
+    if values.idempotency_key is not None or values.approve_plan is not None:
+        raise CliUsageError(
+            "data register preview does not accept --idempotency-key or --approve-plan"
+        )
+    return DataRegisterPreviewRequest(
+        schema_version=1,
+        actor=values.actor,
+        source=values.source,
+        target=values.target,
+        backend_id=values.backend,
+        selection=_data_selection(values),
+        dvc_metadata=values.dvc_metadata,
+        origin=values.origin,
+        license_access=values.license_access,
+    )
+
+
 def _executable_selection(value: str) -> ExecutableSelection:
     identifier, separator, path = value.partition("=")
     if not separator or not identifier or not path:
@@ -543,6 +644,37 @@ def _add_study_selector(parser: argparse.ArgumentParser) -> None:
     selection = parser.add_mutually_exclusive_group(required=True)
     selection.add_argument("--study", metavar="SLUG")
     selection.add_argument("--study-ref", metavar="FILE")
+
+
+def _add_data_selector(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--study", metavar="SLUG")
+    selected = parser.add_mutually_exclusive_group()
+    selected.add_argument("--dataset", metavar="SLUG")
+    selected.add_argument("--input", metavar="SLUG")
+    parser.add_argument("--experiment", metavar="SLUG")
+
+
+def _data_selection(values: argparse.Namespace) -> dict[str, str]:
+    if values.study is None:
+        raise CliUsageError("data selection requires --study")
+    if values.dataset is not None:
+        if values.experiment is not None:
+            raise CliUsageError("dataset selection does not accept --experiment")
+        return {
+            "kind": "dataset",
+            "study_id": values.study,
+            "dataset_id": values.dataset,
+        }
+    if values.input is None:
+        raise CliUsageError("data selection requires either --dataset or --input")
+    if values.experiment is None:
+        raise CliUsageError("input selection requires --experiment")
+    return {
+        "kind": "input",
+        "study_id": values.study,
+        "experiment_id": values.experiment,
+        "input_id": values.input,
+    }
 
 
 def _add_experiment_selector(parser: argparse.ArgumentParser) -> None:

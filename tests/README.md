@@ -45,6 +45,14 @@ symlink-free DVC roots, approved execution, durable-manifest verification,
 same-key replay, production Site loading, and file/tool/permission drift. The
 distribution smoke executes and verifies the installed Site command without DVC.
 
+M4 WP6 adds `integration/test_m4_data_onboarding.py` plus the new DVC command
+contract cases. The offline exact-version acceptance registers a researcher-
+owned binary through preview/approval/replay, verifies standalone pointer and
+local-remote ownership, installs the returned binding in a reviewed v2 Study,
+commits only portable metadata, clones without hardlinks, and restores exact
+bytes from an empty payload/cache state through `data materialize` without a
+researcher-issued DVC command.
+
 M3 WP6 adds `unit/test_m3_delivery.py` and the production-composition cases in
 `unit/test_m3_bootstrap.py`. They cover atomic durable delivery ownership,
 payload/digest integrity, independent-process same-key replay without extra

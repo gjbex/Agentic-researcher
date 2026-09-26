@@ -59,8 +59,10 @@ Run. WP2 implements its typed public plans and shared recoverable-delivery
 semantics. WP3 implements exact Project initialization plus read-only readiness
 diagnosis. WP4 implements one exact locked Python/uv preparation and verification
 profile. WP5 implements exact local SiteProfile/tool bindings, private DVC roots,
-and read-only binding verification; data and reviewed-spec provisioning remain
-WP6+.
+and read-only binding verification. WP6 implements exact regular-file
+registration, Site-local DVC object ownership, explicit binding fragments, and
+fresh-checkout restoration of an already-reviewed v2 declaration. Complete
+reviewed-spec installation and converged readiness remain WP7+.
 
 ## Goals
 

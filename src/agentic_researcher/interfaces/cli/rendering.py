@@ -6,6 +6,8 @@ from pydantic import BaseModel
 
 from agentic_researcher.application import (
     ComparisonPreview,
+    DataMaterializationResult,
+    DataRegistrationResult,
     EnvironmentPreparationResult,
     EnvironmentVerificationReport,
     ProjectInitializationResult,
@@ -98,6 +100,25 @@ def render_human(value: BaseModel) -> str:
             f"Project UID: {value.project_uid}",
         ]
         lines.extend(_finding_lines(value.findings))
+        return "\n".join(lines)
+    if isinstance(value, DataRegistrationResult):
+        lines = [
+            f"Data registration: {value.status}",
+            f"Manifest: {value.manifest.id}",
+            f"Input: {value.content_contract.logical_path}",
+            f"SHA-256: {value.content_contract.sha256}",
+            "Review and install the returned TOML fragment in a complete v2 specification.",
+        ]
+        lines.extend(_finding_lines(value.remaining_readiness))
+        return "\n".join(lines)
+    if isinstance(value, DataMaterializationResult):
+        lines = [
+            f"Data materialization: {value.status}",
+            f"Manifest: {value.manifest.id}",
+            f"Input: {value.binding.content.logical_path}",
+            f"SHA-256: {value.binding.content.sha256}",
+        ]
+        lines.extend(_finding_lines(value.remaining_readiness))
         return "\n".join(lines)
     if isinstance(value, ProjectReadinessReport):
         lines = [

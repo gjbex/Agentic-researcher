@@ -1,8 +1,8 @@
 # Milestone 4 Implementation Plan: Researcher Onboarding and Provisioning
 
-- Status: active; WP1-WP5 complete locally (2026-09-25)
+- Status: active; WP1-WP6 complete locally (2026-09-25)
 - Prepared: 2026-09-24
-- Updated: 2026-09-25 (WP5 local Site/tool bindings)
+- Updated: 2026-09-25 (WP6 local dataset registration/materialization)
 - Roadmap correspondence: [PLAN.md](../../PLAN.md) Milestone 5,
   "researcher onboarding and provisioning"
 - Governing documents: [PLAN.md](../../PLAN.md), [INTENT.md](../../INTENT.md),
@@ -223,9 +223,9 @@ safely for changed executables, unsafe roots, or occupied non-equivalent files.
   Site-provided local filesystem remote through local DVC configuration, create
   the pointer/lock state, and reuse the existing framework materialization
   verifier. Never commit a host-specific remote path or credentials.
-- Return the exact portable input-binding object needed by a v2 ExperimentSpec;
-  install a complete researcher-reviewed Spec only at an absent conventional
-  path rather than editing an occupied TOML file.
+- Return the exact content contract and proposed binding fragment needed by a
+  v2 Study/Experiment Spec; install a complete researcher-reviewed Spec only at
+  an absent conventional path rather than editing an occupied TOML file.
 
 Exit evidence: after deleting the materialized payload and local cache in a
 fresh checkout, the installed framework restores and verifies the exact bytes
@@ -298,8 +298,8 @@ unrun or unsupported.
 - [x] Project initialization never overwrites or normalizes occupied files.
 - [x] Existing-checkout diagnosis is read-only and actionable.
 - [x] One locked Python/uv environment can be prepared and exactly verified.
-- [ ] A strict local Site profile can be safely created and admitted.
-- [ ] One local input can be registered, bound, removed, and restored exactly.
+- [x] A strict local Site profile can be safely created and admitted.
+- [x] One local input can be registered, bound, removed, and restored exactly.
 - [ ] Researcher-authored strict Specs can be installed without hidden defaults.
 - [ ] Doctor readiness and experiment planning agree.
 - [ ] Empty-directory first Run and fresh-checkout reproduction both pass
@@ -499,6 +499,48 @@ The complete native-DVC profile, credentials, remote DVC storage, network data,
 MCP, schedulers, accelerators, and hosted compatibility were not run. WP5 only
 creates and verifies local trust bindings; backend-specific DVC/plugin/remote
 admission remains with the affected DVC operation.
+
+## WP6 verification record (2026-09-25)
+
+WP6 implements exact local regular-file registration and reviewed-binding
+materialization through the public application facade and installed CLI.
+Registration previews and rechecks the source's no-follow file identity,
+SHA-256, size, Project/backend selection, exact DVC executable, and Site-bound
+local object remote. Execution initializes DVC when needed, confines the copy,
+keeps the host-specific remote path in `.dvc/config.local`, creates the
+standalone pointer and ignore rule through documented DVC commands, pushes the
+object, and independently verifies the source, payload, pointer, and remote
+bytes. It returns an exact content contract and proposed fragment without
+editing or fabricating a scientific declaration.
+
+Materialization resolves an exact member-owned v2 Study or Experiment binding,
+rejects backend/locator disagreement and differing occupied targets, configures
+only the Site-selected local remote, and delegates restoration plus independent
+SHA-256/size verification to the existing DVC materializer. Durable provisioning
+delivery provides exact same-key recovery and replay. The installed-command
+acceptance initializes DVC, registers an external binary file without changing
+it, commits only portable pointer/ignore/Spec state, clones with
+`--no-hardlinks`, starts without payload or DVC cache, restores from the
+disposable local remote, replays, and proves that differing target bytes are not
+overwritten.
+
+Focused onboarding/CLI/contract/schema verification passed with **271 tests**;
+the focused native-DVC and regression slice passed with **66 tests and 1
+expected skip**. The installed-command WP6 acceptance passed in **89.41s**. The
+complete locked base profile passed with **1380 tests and 63 expected native-DVC
+skips in 146.84s (0:02:26)**. The complete locked native-DVC profile passed with
+**1443 tests in 1737.10s (0:28:57)**.
+
+Repository-wide Ruff lint and format, generated-schema freshness, the offline
+lock check, **206** repository-local Markdown links, and `git diff --check`
+passed. The default-cache lock check initially failed before resolution because
+`/home/gjb/.cache/uv` was not writable in the sandbox; the same offline check
+passed with the task-specific writable cache. Network DVC remotes, credentials,
+directories, pipeline lock mutation, URLs, MCP, schedulers, accelerators, fresh
+wheel/source-archive installation, and hosted compatibility were not run. WP6
+deliberately admits only a local regular-file and local filesystem-remote
+profile; fresh artifact installs and the complete onboarding workflow remain
+WP8 acceptance.
 
 ## Risks and controls
 

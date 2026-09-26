@@ -20,7 +20,14 @@ from agentic_researcher.adapters.filesystem import (
     SiteFilesystemEffectExecutor,
     UvEnvironmentEffectExecutor,
 )
+from agentic_researcher.adapters.filesystem.data_onboarding import (
+    DataFilesystemEffectExecutor,
+    FilesystemDataInspector,
+)
 from agentic_researcher.application import (
+    DataMaterializeRequest,
+    DataOnboardingService,
+    DataRegisterExecutionRequest,
     EnvironmentOnboardingCommands,
     EnvironmentPreparationService,
     EnvironmentPrepareExecutionRequest,
@@ -143,6 +150,68 @@ def project_onboarding_application(
         return ResearchApplication(
             onboarding=SiteOnboardingCommands(initialization, None)
         )
+    if invocation.operation in {"data.register", "data.materialize"}:
+        inspector = FilesystemDataInspector(invocation.project, invocation.site_config)
+        executing = isinstance(invocation.request, DataRegisterExecutionRequest) or (
+            isinstance(invocation.request, DataMaterializeRequest)
+            and not invocation.request.preview
+        )
+        if not executing:
+            return ResearchApplication(
+                onboarding=DataOnboardingService(inspector=inspector)
+            )
+
+        if isinstance(invocation.request, DataRegisterExecutionRequest):
+            preview_request = invocation.request.plan.plan.request
+            inspection = inspector.inspect_registration(
+                preview_request, context=context
+            )
+        else:
+            preview_request = invocation.request.model_copy(
+                update={"preview": True, "idempotency_key": None}
+            )
+            inspection = inspector.inspect_materialization(
+                preview_request, context=context
+            )
+        state_root = (
+            inspection.project_root
+            / inspection.results_root
+            / "records"
+            / inspection.project_uid
+            / "onboarding"
+        )
+        deliveries = FileDeliveryRepository(state_root)
+        delivery = ProvisioningDeliveryService(
+            deliveries=deliveries,
+            checkpoints=FileIdempotencyRepository(state_root),
+        )
+        service = DataOnboardingService(
+            inspector=inspector,
+            delivery=delivery,
+            deliveries=deliveries,
+            registration_executor_factory=lambda plan, facts, replay, operation: (
+                DataFilesystemEffectExecutor(
+                    plan,
+                    facts,
+                    allow_existing_replay=replay,
+                    state_root=state_root,
+                    context=operation,
+                )
+            ),
+            materialization_executor_factory=lambda plan, facts, replay, operation: (
+                DataFilesystemEffectExecutor(
+                    plan,
+                    facts,
+                    allow_existing_replay=replay,
+                    state_root=state_root,
+                    context=operation,
+                )
+            ),
+            manifest_publisher_factory=lambda root, uid, results: (
+                FileProjectManifestPublisher(root, uid, results_root=results)
+            ),
+        )
+        return ResearchApplication(onboarding=service)
     if invocation.operation != "project.init":
         raise ValueError("unsupported Project onboarding operation")
 

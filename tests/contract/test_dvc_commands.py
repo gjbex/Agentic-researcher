@@ -210,6 +210,8 @@ def test_every_admitted_surface_has_one_closed_exact_argv() -> None:
         DvcParameterOverride(parameter_file=None, key="seed", encoded_value="7"),
     )
     commands = (
+        (DvcCommandFactory.initialize(), ("init",)),
+        (DvcCommandFactory.add("data/input.csv"), ("add", "data/input.csv")),
         (DvcCommandFactory.repository_root(), ("root",)),
         (
             DvcCommandFactory.stage_list("pipelines/dvc.yaml"),
@@ -338,6 +340,8 @@ def test_command_factory_exposes_no_queue_remove_or_gc_surface() -> None:
     assert methods == {
         "version",
         "capability_probe",
+        "initialize",
+        "add",
         "repository_root",
         "stage_list",
         "status",

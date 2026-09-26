@@ -66,6 +66,13 @@ from agentic_researcher.application.contracts import (
     semantic_intent_digest,
     semantic_intent_projection,
 )
+from agentic_researcher.application.data_onboarding import (
+    DataInspector,
+    DataManifestPublisher,
+    DataMaterializationInspection,
+    DataOnboardingService,
+    DataRegistrationInspection,
+)
 from agentic_researcher.application.delivery import RunSubmissionService
 from agentic_researcher.application.discovery import (
     ConfigurationQueryService,
@@ -174,12 +181,17 @@ __all__ = [
     "ComparisonSelection",
     "ComparisonPreview",
     "DataMaterializationPlan",
+    "DataMaterializationInspection",
     "DataMaterializationResult",
     "DataMaterializeRequest",
     "DataRegisterExecutionRequest",
     "DataRegisterPreviewRequest",
     "DataRegistrationPlan",
     "DataRegistrationResult",
+    "DataRegistrationInspection",
+    "DataInspector",
+    "DataManifestPublisher",
+    "DataOnboardingService",
     "DatasetSelection",
     "EnvironmentPreparationPlan",
     "EnvironmentPreparationResult",

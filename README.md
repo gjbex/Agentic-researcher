@@ -95,6 +95,20 @@ agentic-researcher --project /path/to/project --json site init \
   --actor researcher:me --idempotency-key create-local-site
 agentic-researcher --project /path/to/project \
   --site-config /path/to/local/site.toml site verify
+agentic-researcher --project /path/to/project \
+  --site-config /path/to/local/site.toml --json data register \
+  --source /path/to/input.csv --target data/input.csv --backend dvc \
+  --study my-study --dataset observations --dvc-metadata data/input.csv.dvc \
+  --origin "Instrument export" --actor researcher:me --preview \
+  > data-registration-plan.json
+agentic-researcher --project /path/to/project \
+  --site-config /path/to/local/site.toml --json data register \
+  --plan data-registration-plan.json --approve-plan sha256:<digest-from-plan> \
+  --actor researcher:me --idempotency-key register-observations
+agentic-researcher --project /path/to/project \
+  --site-config /path/to/local/site.toml data materialize \
+  --study my-study --dataset observations \
+  --actor researcher:me --idempotency-key restore-observations
 agentic-researcher --project /path/to/project --json \
   experiment plan --study my-study --experiment my-experiment --source-traces
 agentic-researcher --project /path/to/project --site-config /path/to/site.toml \
@@ -163,8 +177,11 @@ Python/uv preparation and read-only verification without Project install hooks,
 ambient executable lookup, or fallback resolution; see the
 [environment onboarding guide](docs/environment-onboarding.md). WP5 adds exact
 local Site/tool binding creation and read-only verification; see the
-[Site onboarding guide](docs/site-onboarding.md). Data and reviewed-spec
-provisioning remain WP6-WP7 rather than current capability.
+[Site onboarding guide](docs/site-onboarding.md). WP6 adds exact local
+regular-file registration, standalone DVC pointer/local-remote ownership, and
+fresh-checkout restoration of reviewed v2 bindings; see the
+[data onboarding guide](docs/data-onboarding.md). Reviewed-spec installation
+and converged readiness remain WP7 rather than current capability.
 
 ## Design documents
 

@@ -46,6 +46,10 @@ class ProjectProvisioningCommands(Protocol):
 
     def site_verify(self, request, *, context: OperationContext): ...
 
+    def data_register(self, request, *, context: OperationContext): ...
+
+    def data_materialize(self, request, *, context: OperationContext): ...
+
 
 class StudyCommands(Protocol):
     def get(self, request, *, context: OperationContext): ...
@@ -154,6 +158,20 @@ class ResearchApplication:
         if self._onboarding is None:
             _unavailable(context)
         return self._onboarding.site_verify(request, context=context)
+
+    def data_register(
+        self, request: BaseModel, *, context: OperationContext
+    ) -> BaseModel:
+        if self._onboarding is None:
+            _unavailable(context)
+        return self._onboarding.data_register(request, context=context)
+
+    def data_materialize(
+        self, request: BaseModel, *, context: OperationContext
+    ) -> BaseModel:
+        if self._onboarding is None:
+            _unavailable(context)
+        return self._onboarding.data_materialize(request, context=context)
 
     def project_inspect(
         self, request: ProjectInspectRequest, *, context: OperationContext

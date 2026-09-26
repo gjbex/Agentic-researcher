@@ -24,6 +24,8 @@ from agentic_researcher.ports import FrameworkFailure, OperationContext
 CORRELATION_ID = "00000000-0000-4000-8000-0000000000d2"
 
 _HELP_OUTPUTS = {
+    "init": "usage: dvc init",
+    "add": "usage: dvc add",
     "root": "usage: dvc root",
     "stage list": "usage: dvc stage list --name-only --fail",
     "status": "usage: dvc status --json --no-updates",
@@ -155,6 +157,8 @@ def test_explicit_executable_is_fingerprinted_and_every_surface_is_probed(
         capability.id: (capability.surface, capability.machine_output)
         for capability in report.capabilities
     } == {
+        "initialize": ("dvc init", "exit-status"),
+        "add": ("dvc add", "exit-status"),
         "repository-root": ("dvc root", "bounded-text"),
         "stage-list": ("dvc stage list --name-only --fail", "bounded-text"),
         "status-json": ("dvc status --json --no-updates", "json"),
@@ -179,6 +183,8 @@ def test_explicit_executable_is_fingerprinted_and_every_surface_is_probed(
     assert _calls(fallback_executable) == []
     assert _calls(executable) == [
         ["--version"],
+        ["init", "--help"],
+        ["add", "--help"],
         ["root", "--help"],
         ["stage", "list", "--help"],
         ["status", "--help"],

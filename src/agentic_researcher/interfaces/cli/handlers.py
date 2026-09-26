@@ -15,6 +15,8 @@ class CommandApplication(Protocol):
 
 
 _METHODS = {
+    "data.register": "data_register",
+    "data.materialize": "data_materialize",
     "environment.prepare": "environment_prepare",
     "environment.verify": "environment_verify",
     "project.init": "project_init",

@@ -79,5 +79,7 @@ missing path, changes permissions, edits TOML, or probes an ambient executable.
 
 Site initialization establishes local trust bindings. It does not install
 packages, configure credentials, validate DVC plugins or remotes, create data
-bindings, or prove that a scientific Experiment is complete. Those checks stay
-with environment, DVC, data, and Run planning operations.
+bindings, or prove that a scientific Experiment is complete. Data registration
+and restoration use these bindings through the separate
+[data onboarding commands](data-onboarding.md); environment, backend, and Run
+planning checks remain operation-specific.

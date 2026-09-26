@@ -21,6 +21,8 @@ DvcCommandOperation: TypeAlias = Literal[
     "repository-root",
     "stage-list",
     "status",
+    "initialize",
+    "add",
     "checkout",
     "pull",
     "local-config",
@@ -60,6 +62,20 @@ class DvcParameterOverride:
 
 
 DVC_CAPABILITY_SPECS = (
+    DvcCapabilitySpec(
+        id="initialize",
+        help_argv=("init", "--help"),
+        surface="dvc init",
+        machine_output="exit-status",
+        required_markers=("usage: dvc init",),
+    ),
+    DvcCapabilitySpec(
+        id="add",
+        help_argv=("add", "--help"),
+        surface="dvc add",
+        machine_output="exit-status",
+        required_markers=("usage: dvc add",),
+    ),
     DvcCapabilitySpec(
         id="repository-root",
         help_argv=("root", "--help"),
@@ -268,6 +284,27 @@ class DvcCommandFactory:
     @staticmethod
     def version() -> DvcCommand:
         return _command("version", "--version", output="dvc-version-line-v1")
+
+    @staticmethod
+    def initialize() -> DvcCommand:
+        return _command(
+            "initialize",
+            "init",
+            output="dvc-exit-status-v1",
+            capabilities=("initialize",),
+            mutating=True,
+        )
+
+    @staticmethod
+    def add(target: str) -> DvcCommand:
+        return _command(
+            "add",
+            "add",
+            _target(target),
+            output="dvc-exit-status-v1",
+            capabilities=("add",),
+            mutating=True,
+        )
 
     @staticmethod
     def capability_probe(capability_id: str) -> DvcCommand:
