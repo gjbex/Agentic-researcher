@@ -719,9 +719,11 @@ Start with the smallest useful set:
 - `project_doctor`;
 - `data_register`;
 - `data_materialize`;
+- `study_add`;
 - `study_validate`;
 - `study_plan`;
 - `study_get`;
+- `experiment_add`;
 - `experiment_validate`;
 - `experiment_plan`;
 - `run_submit`;
@@ -917,10 +919,12 @@ Its eight work packages establish the accepted ownership contracts, typed and
 recoverable plans, safe Project/environment/Site/data/specification provisioning,
 converged readiness, and installed empty-directory first-Run plus fresh-clone
 reproduction/comparison acceptance for both distribution formats. Continue with
-guided skills at roadmap milestone 6, using the installed CLI's structured JSON
-as their initial operation binding. Then implement MCP parity at roadmap
-milestone 7. Do not pull accepted synthesis, background-job semantics,
-schedulers, network remotes, publication, or autonomy into either milestone.
+guided skills through the dependency-ordered
+[M5 implementation plan](docs/implementation_plans/M5_PLAN.md), using the
+installed CLI's structured JSON as their initial operation binding. Then
+implement MCP parity at roadmap milestone 7. Do not pull accepted synthesis,
+background-job semantics, schedulers, network remotes, publication, or autonomy
+into either milestone.
 
 ## References
 

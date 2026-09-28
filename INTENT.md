@@ -491,9 +491,13 @@ idempotency key and support a dry run where meaningful.
   capability availability.
 - `project_doctor`: report bounded readiness findings and remedies without
   mutating the Project or local environment.
+- `study_add`: preview and install one complete researcher-reviewed Study
+  specification at its absent conventional path.
 - `study_validate`: validate a study specification and its evidence plan.
 - `study_plan`: report planned experiments, dependencies, coverage of claims,
   and unresolved design questions.
+- `experiment_add`: preview and install one complete researcher-reviewed
+  Experiment specification under its exact Study ancestry.
 - `experiment_validate`: validate an experiment specification without running
   it.
 - `experiment_plan`: resolve defaults, inputs, resources, expected changes, and
