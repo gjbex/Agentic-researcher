@@ -71,6 +71,9 @@ def test_preview_is_exact_and_has_no_filesystem_effect(tmp_path: Path) -> None:
     assert first.plan.project_uid == _PROJECT_UID
     assert not destination.exists()
     assert all(item.status == "ready" for item in first.plan.readiness)
+    documents = {item.logical_target: item for item in first.plan.documents}
+    assert documents[".dvcignore"].content == ".research\n.venv\n"
+    assert "results" not in documents[".dvcignore"].content
     assert next(
         item for item in first.plan.documents if item.logical_target == "project.toml"
     ).content

@@ -1,6 +1,6 @@
 # Onboarding boundary models and recoverable delivery
 
-- Implementation status: M4 WP2 foundation with WP3-WP7 concrete operations
+- Implementation status: M4 WP2 foundation with WP3-WP8 concrete acceptance
 - Date: 2026-09-28
 - Governing contracts: [ADR 0012](adr/0012-researcher-onboarding-and-provisioning.md)
   and the [onboarding command matrix](onboarding-command-contracts.md)
@@ -8,7 +8,7 @@
 M4 WP2 implements the transport-independent contract and delivery foundation
 used by every onboarding mutation. WP3 through WP7 now supply concrete
 Project/filesystem, Python/uv, local Site, exact-data, and reviewed-specification
-operations. Installed whole-workflow acceptance remains WP8.
+operations. WP8 proves their installed whole-workflow composition.
 
 ## Public boundary
 

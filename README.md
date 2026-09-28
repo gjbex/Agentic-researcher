@@ -184,8 +184,11 @@ fresh-checkout restoration of reviewed v2 bindings; see the
 Study and Experiment TOML byte-for-byte through exact approved plans, rejects
 unresolved templates and stale bindings, and makes the final selected
 `project doctor` gate use the production `experiment plan` admission path; see
-the [specification onboarding guide](docs/specification-onboarding.md). Installed
-empty-directory first-Run and fresh-clone reproduction acceptance remains WP8.
+the [specification onboarding guide](docs/specification-onboarding.md). WP8 now
+proves the installed empty-directory first Run and fresh-clone
+materialization/reproduction/comparison workflow for both wheel and source
+archive installations; see the
+[checkout-to-first-Run guide](docs/checkout-to-first-run.md).
 
 ## Design documents
 
@@ -218,13 +221,18 @@ Build and validate both distribution formats in clean environments with:
 uv build --out-dir dist
 uv run --locked --no-group dvc-test python scripts/check_distribution.py \
   --project examples/tiny-study dist/*.whl dist/*.tar.gz
+uv run --locked --no-group dvc-test python scripts/check_distribution.py \
+  --project examples/tiny-study --onboarding-fixture examples/tiny-study \
+  --dvc "$(realpath .venv/bin/dvc)" dist/*.whl dist/*.tar.gz
 uv run --locked --no-group dvc-test python scripts/check_markdown_links.py
 ```
 
 The distribution check installs each artifact into a separate temporary
 environment outside the checkout, confirms DVC is absent from the base package,
 compares all installed public schemas with the committed set, exercises command
-help and JSON Project inspection, and reports artifact SHA-256 values. See the
+help and JSON Project inspection, and reports artifact SHA-256 values. The
+optional onboarding arguments additionally run the complete empty-directory and
+fresh-clone workflow through each installed artifact. See the
 [test guide](tests/README.md) for the complete local and native-DVC acceptance
 commands.
 

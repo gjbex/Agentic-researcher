@@ -555,7 +555,7 @@ reason = "Publication is externally visible"
     files = {
         "project.toml": project_text,
         ".gitignore": ".research/\nresults/\n.venv/\n__pycache__/\n*.py[cod]\n.dvc/config.local\n",
-        ".dvcignore": ".research\nresults\n.venv\n",
+        ".dvcignore": ".research\n.venv\n",
         "README.md": f"# {request.title}\n\nInitialized with `local-dvc-v1`. Add reviewed scientific specifications under `research/studies/`; the files in `research/templates/` are incomplete drafting aids and cannot be executed.\n",
         "research/README.md": "# Research specifications\n\nOnly complete, researcher-reviewed Study and Experiment TOML belongs under `studies/`. Drafting aids remain in `templates/` and are intentionally invalid as active specifications.\n",
         "research/templates/study-v2.toml": _study_template(request),

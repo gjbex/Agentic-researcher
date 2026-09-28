@@ -53,6 +53,15 @@ commits only portable metadata, clones without hardlinks, and restores exact
 bytes from an empty payload/cache state through `data materialize` without a
 researcher-issued DVC command.
 
+M4 WP8 adds `e2e/test_m4_onboarding_cli.py` and
+`scripts/check_onboarding.py`. The standard-library driver begins with an absent
+directory, uses only installed `agentic-researcher` processes for framework
+operations, completes a satisfied Run, clones only portable Git state, prepares
+new local environment/Site bindings, restores the exact input, and completes a
+satisfied linked reproduction with comparison. `scripts/check_distribution.py`
+runs the same journey for independent wheel and source-archive installations
+while confirming that DVC remains absent from the base distribution.
+
 M3 WP6 adds `unit/test_m3_delivery.py` and the production-composition cases in
 `unit/test_m3_bootstrap.py`. They cover atomic durable delivery ownership,
 payload/digest integrity, independent-process same-key replay without extra

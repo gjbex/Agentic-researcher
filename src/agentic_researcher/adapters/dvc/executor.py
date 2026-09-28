@@ -682,23 +682,36 @@ class DvcProcessExecutor(DvcRepositoryInspector):
                 retry="unknown",
                 effect="unknown",
             )
-        if revision and self._paths("workspace-diff", context, revision.oid):
-            raise framework_failure(
-                "conflict.concurrent-change",
-                "Workspace differs from the exact experiment tree.",
-                context=context,
-                retry="unknown",
-                effect="unknown",
+        if revision:
+            workspace_difference = set(
+                self._paths("workspace-diff", context, revision.oid)
             )
-        if tracked != before["tracked"] or (
-            revision and self._paths("revision-paths", context, revision.oid) != tracked
-        ):
+            unexpected_difference = workspace_difference - allowed
+            if unexpected_difference:
+                raise framework_failure(
+                    "conflict.concurrent-change",
+                    "Workspace differs from the exact experiment tree outside "
+                    "the declared DVC lock and parameter effects.",
+                    context=context,
+                    retry="unknown",
+                    effect="unknown",
+                    details={"paths": ", ".join(sorted(unexpected_difference))},
+                )
+        unexpected_inventory = (
+            set()
+            if revision is None
+            else set(self._paths("revision-paths", context, revision.oid))
+            .symmetric_difference(tracked)
+            .difference(allowed)
+        )
+        if tracked != before["tracked"] or unexpected_inventory:
             raise framework_failure(
                 "conflict.concurrent-change",
                 "Tracked repository inventory changed after submission.",
                 context=context,
                 retry="unknown",
                 effect="unknown",
+                details={"paths": ", ".join(sorted(unexpected_inventory))},
             )
         for path, expected in before["files"].items():
             try:

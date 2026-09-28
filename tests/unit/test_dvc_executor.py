@@ -149,6 +149,25 @@ class _Git:
         raise AssertionError(operation)
 
 
+class _ExperimentGit(_Git):
+    def __init__(self, root, *, unexpected: str | None = None):
+        super().__init__(root)
+        self.unexpected = unexpected
+
+    def run(self, operation, **kwargs):
+        if operation == "workspace-diff":
+            paths = ["dvc.lock", "params.toml"]
+            if self.unexpected is not None:
+                paths.append(self.unexpected)
+            return ("\x00".join(paths) + "\x00").encode()
+        if operation == "revision-paths":
+            paths = [*self.paths, "dvc.lock"]
+            if self.unexpected is not None:
+                paths.append(self.unexpected)
+            return ("\x00".join(paths) + "\x00").encode()
+        return super().run(operation, **kwargs)
+
+
 class _FaultJournal:
     def __init__(self, delegate, step, *, after=True):
         self.delegate, self.step, self.after = delegate, step, after
@@ -183,6 +202,7 @@ def _executor(
     inventory_mode="normal",
     monotonic=None,
     frozen_run=None,
+    git=None,
 ):
     launcher = _Launcher(process)
     executor = DvcProcessExecutor(
@@ -195,7 +215,7 @@ def _executor(
         resolver=resolver,
         admission=planning._admission,
         logs=lambda _command: _Logs(),
-        git=_Git(root),
+        git=git or _Git(root),
         runner=DvcCommandRunner(
             launcher=launcher,
             monotonic=monotonic or (lambda: 0),
@@ -407,6 +427,50 @@ def test_post_submission_unexpected_metadata_drift_is_not_finalized(
 
         with pytest.raises(FrameworkFailure) as caught:
             _execute(executor, prepared, resolver, started=changed)
+        assert caught.value.code == "conflict.concurrent-change"
+        assert caught.value.error.error.effect == "unknown"
+        assert len(launcher.calls) == 1
+
+
+def test_new_lock_and_declared_parameter_revision_differences_are_allowed(
+    planning_setup,
+):
+    root, planning, plan, _ = planning_setup
+    with AnchoredPathResolver(
+        root, plan.context.project, context=_context()
+    ) as resolver:
+        executor, prepared, launcher = _executor(
+            root,
+            planning,
+            plan,
+            resolver,
+            _Process(),
+            git=_ExperimentGit(root),
+        )
+
+        outcome = _execute(executor, prepared, resolver)
+
+        assert outcome.state == "succeeded"
+        assert len(launcher.calls) == 1
+
+
+def test_unexpected_experiment_revision_difference_is_not_finalized(planning_setup):
+    root, planning, plan, _ = planning_setup
+    with AnchoredPathResolver(
+        root, plan.context.project, context=_context()
+    ) as resolver:
+        executor, prepared, launcher = _executor(
+            root,
+            planning,
+            plan,
+            resolver,
+            _Process(),
+            git=_ExperimentGit(root, unexpected="unexpected.txt"),
+        )
+
+        with pytest.raises(FrameworkFailure) as caught:
+            _execute(executor, prepared, resolver)
+
         assert caught.value.code == "conflict.concurrent-change"
         assert caught.value.error.error.effect == "unknown"
         assert len(launcher.calls) == 1

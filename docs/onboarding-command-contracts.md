@@ -2,8 +2,7 @@
 
 - Contract status: accepted by
   [ADR 0012](adr/0012-researcher-onboarding-and-provisioning.md)
-- Implementation status: M4 WP3-WP7 Project, environment, Site, data, reviewed
-  specification, and converged readiness operations implemented
+- Implementation status: M4 WP3-WP8 operations and installed workflow implemented
 - Date: 2026-09-28
 
 This matrix covers [roadmap milestone 5](../PLAN.md), implemented through the
@@ -303,5 +302,5 @@ manifest, inventory, replay, and drift-detection paths. It does not initialize
 Git or DVC or register data, install active scientific Specs, or provide a
 checkout-to-first-run workflow. Site preparation and verification are implemented
 by WP5; exact data operations are implemented by WP6 and reviewed specification
-installation plus converged readiness by WP7. Installed whole-workflow
-acceptance remains WP8.
+installation plus converged readiness by WP7. WP8 proves the installed
+whole-workflow acceptance through both distribution formats.

@@ -64,8 +64,9 @@ registration, Site-local DVC object ownership, explicit binding fragments, and
 fresh-checkout restoration of an already-reviewed v2 declaration. WP7 installs
 complete reviewed v2 Study and Experiment declarations at absent conventional
 paths and delegates doctor's final selected-experiment gate to the same
-production planning admission used by `experiment plan`. Installed end-to-end
-onboarding acceptance remains WP8.
+production planning admission used by `experiment plan`. WP8 proves the whole
+local sequence through independent wheel and source-archive installations,
+including a satisfied first Run and fresh-clone linked reproduction/comparison.
 
 ## Goals
 

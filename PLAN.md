@@ -843,9 +843,9 @@ diagnosis. WP4 implements locked Python/uv environment preparation and exact
 read-only verification. WP5 implements local Site/tool binding creation and
 read-only verification. WP6 implements local input registration and exact
 materialization. WP7 implements reviewed-spec installation and converged
-doctor/planning admission. Continue with installed checkout-to-first-run
-acceptance in dependency order. Keep MCP at roadmap
-milestone 6 until these application/CLI services are stable, and do not pull
+doctor/planning admission. WP8 proves installed empty-directory first-Run and
+fresh-clone reproduction/comparison acceptance for both distribution formats.
+Continue with the MCP interface at roadmap milestone 6, and do not pull
 synthesis, schedulers, network remotes, or autonomy into onboarding.
 
 ## References

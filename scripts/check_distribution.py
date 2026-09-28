@@ -12,6 +12,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from check_onboarding import run_acceptance
+
 
 def _run(
     argv: tuple[str, ...],
@@ -64,6 +66,8 @@ def _check_artifact(
     reference_pyproject: Path,
     reference_lock: Path,
     uv: str,
+    onboarding_fixture: Path | None = None,
+    dvc: Path | None = None,
 ) -> dict[str, object]:
     with tempfile.TemporaryDirectory(prefix="agentic-researcher-dist-") as temporary:
         root = Path(temporary)
@@ -348,10 +352,25 @@ print(json.dumps({
         if site_verification["status"] != "ready":
             raise RuntimeError("installed command did not verify its Site bindings")
 
+        onboarding = None
+        if onboarding_fixture is not None and dvc is not None:
+            onboarding = run_acceptance(
+                command=command,
+                root=root / "onboarding",
+                fixture=onboarding_fixture,
+                pyproject=reference_pyproject,
+                lock=reference_lock,
+                uv=Path(uv),
+                python=python,
+                dvc=dvc,
+                environment=environment,
+            )
+
         return {
             "artifact": artifact.name,
             "artifact_sha256": hashlib.sha256(artifact.read_bytes()).hexdigest(),
             "dvc_installed": False,
+            "onboarding": onboarding,
             "package_version": inventory["package_version"],
             "python": inventory["python"],
             "schema_count": len(inventory["schemas"]),
@@ -361,12 +380,22 @@ print(json.dumps({
 def main(arguments: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--project", type=Path, required=True)
+    parser.add_argument("--onboarding-fixture", type=Path)
+    parser.add_argument("--dvc", type=Path)
     parser.add_argument("artifacts", nargs="+", type=Path)
     values = parser.parse_args(arguments)
     uv = shutil.which("uv")
     if uv is None:
         parser.error("uv is required to create isolated distribution environments")
     project = values.project.resolve(strict=True)
+    if (values.onboarding_fixture is None) != (values.dvc is None):
+        parser.error("--onboarding-fixture and --dvc must be supplied together")
+    onboarding_fixture = (
+        None
+        if values.onboarding_fixture is None
+        else values.onboarding_fixture.resolve(strict=True)
+    )
+    dvc = None if values.dvc is None else values.dvc.resolve(strict=True)
     repository = Path(__file__).resolve().parents[1]
     expected_schemas = _schema_hashes(repository / "schemas")
     artifacts = tuple(path.resolve(strict=True) for path in values.artifacts)
@@ -390,6 +419,8 @@ def main(arguments: list[str] | None = None) -> int:
                     reference_pyproject=repository / "pyproject.toml",
                     reference_lock=repository / "uv.lock",
                     uv=uv,
+                    onboarding_fixture=onboarding_fixture,
+                    dvc=dvc,
                 ),
                 sort_keys=True,
             )

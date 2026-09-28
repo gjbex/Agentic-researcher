@@ -1,8 +1,8 @@
 # Milestone 4 Implementation Plan: Researcher Onboarding and Provisioning
 
-- Status: active; WP1-WP7 complete locally (2026-09-28)
+- Status: complete locally; hosted compatibility pending (2026-09-28)
 - Prepared: 2026-09-24
-- Updated: 2026-09-28 (WP7 reviewed specifications and readiness convergence)
+- Updated: 2026-09-28 (WP8 installed checkout-to-first-run closure)
 - Roadmap correspondence: [PLAN.md](../../PLAN.md) Milestone 5,
   "researcher onboarding and provisioning"
 - Governing documents: [PLAN.md](../../PLAN.md), [INTENT.md](../../INTENT.md),
@@ -302,10 +302,10 @@ unrun or unsupported.
 - [x] One local input can be registered, bound, removed, and restored exactly.
 - [x] Researcher-authored strict Specs can be installed without hidden defaults.
 - [x] Doctor readiness and experiment planning agree.
-- [ ] Empty-directory first Run and fresh-checkout reproduction both pass
+- [x] Empty-directory first Run and fresh-checkout reproduction both pass
   through installed commands without test-only setup or direct DVC commands.
-- [ ] Portable, local, generated, cached, and durable state remain separated.
-- [ ] Base/DVC tests, schema/lock freshness, Ruff, distribution, links, and diff
+- [x] Portable, local, generated, cached, and durable state remain separated.
+- [x] Base/DVC tests, schema/lock freshness, Ruff, distribution, links, and diff
   checks pass with unsupported integrations stated explicitly.
 
 ## WP1 verification record (2026-09-24)
@@ -580,6 +580,54 @@ credentials, alternate environment managers, MCP, schedulers, accelerators,
 fresh wheel/source-archive installation, the complete installed onboarding
 workflow, and hosted compatibility were not run; installed whole-workflow
 acceptance remains WP8.
+
+## WP8 verification record (2026-09-28)
+
+WP8 adds a public standard-library acceptance driver and extends the existing
+distribution checker so the exact same workflow runs through independent wheel
+and source-archive installations outside the checkout. Each journey starts with
+an absent Project, uses preview/approval execution for every onboarding
+mutation, records the researcher's explicit portable execution-policy review,
+prepares and verifies the locked environment and Site bindings, registers one
+local input, installs the reviewed v2 Study/Experiment, reaches ready doctor and
+planning gates, and completes a scientifically satisfied first Run. It then
+clones only committed portable sources, prepares new local bindings, receives
+the supplied offline object store, restores the input through `data
+materialize`, and completes a distinct satisfied linked reproduction with its
+exact comparison.
+
+The acceptance driver imports no framework package code and issues no direct DVC
+command. Git remains an explicit researcher action; the Site TOML is generated
+by `site init`; the exact binding comes from `data register`; and both completed
+checkouts are Git-clean with the same **19** tracked portable paths. The base
+artifact environments contain no DVC. The first-run exercise exposed and fixed
+two boundary defects: generated `.dvcignore` no longer hides declared DVC
+outputs beneath `results/`, and DVC reconciliation admits only the already
+declared `dvc.lock` and parameter-file differences between a new experiment
+revision and its unchanged baseline workspace. Dedicated regression tests prove
+that any other revision path remains a typed concurrent-change failure. The
+[checkout-to-first-Run guide](../checkout-to-first-run.md) records the commands,
+review/commit boundary, expected state ownership, outputs, prerequisites and
+unsupported capabilities.
+
+Focused Project/DVC reconciliation verification passed with **47 tests in
+8.49s**, and the final-checkout installed onboarding e2e passed in **275.43s
+(0:04:35)**. The complete locked base profile passed with **1387 tests and 64
+expected optional-DVC skips in 152.09s (0:02:32)**. The complete locked native
+DVC 3.67.1 profile passed with **1451 tests in 2159.24s (0:35:59)**. Both fresh
+artifact installations retained all **94** public schemas and completed the
+whole onboarding journey. The wheel SHA-256 was
+`adaae32cfbb366f9b350f919f4007122665042b491f13ae3a6bfb9be181514de`; the
+source archive SHA-256 was
+`ea00bb0246ca57b1cf4683d24db33b85c363dd537e7d302e717fdc4ba0946244`.
+Repository-wide Ruff lint and format over **240** files, schema freshness,
+offline lock freshness, **215** repository-local Markdown links, and `git
+diff --check` passed.
+
+Network data/remotes, credentials, alternate environment managers, system
+packages, containers, MPI/GPU runtimes, MCP, schedulers, publication, hosted
+compatibility and automatic Git operations were not run and remain unsupported
+by this local milestone closure.
 
 ## Risks and controls
 
