@@ -489,6 +489,8 @@ idempotency key and support a dry run where meaningful.
 
 - `project_inspect`: report project configuration, adapters, policy, and
   capability availability.
+- `project_doctor`: report bounded readiness findings and remedies without
+  mutating the Project or local environment.
 - `study_validate`: validate a study specification and its evidence plan.
 - `study_plan`: report planned experiments, dependencies, coverage of claims,
   and unresolved design questions.
@@ -501,8 +503,8 @@ idempotency key and support a dry run where meaningful.
 
 ### Data and artifacts
 
-- `data_register`: register a file or directory with the selected artifact
-  backend.
+- `data_register`: register an admitted local regular file with the selected
+  artifact backend.
 - `data_materialize`: retrieve and verify a declared input version.
 - `artifact_list`: list artifacts associated with a study, experiment, or run.
 - `artifact_verify`: verify identity, availability, and expected metadata.
@@ -570,8 +572,14 @@ than automatically loading large or sensitive content into model context.
 
 ## Skill set
 
-Skills compose MCP tools into research workflows and help a researcher or agent
-make explicit decisions.
+Skills compose stable public application operations into research workflows and
+help a researcher or agent make explicit decisions. Their scientific guidance
+and decision structure are transport-neutral. Before the MCP interface exists,
+an initial binding may invoke the installed CLI with structured JSON output.
+When MCP is available, skills should prefer the equivalent typed MCP tools while
+retaining an explicit CLI fallback where the public operations are equivalent.
+Bindings must not parse human-readable output, import internal application or
+adapter objects, call DVC directly, or reimplement application policy.
 
 ### `design-computational-study`
 

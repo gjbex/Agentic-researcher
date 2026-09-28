@@ -197,7 +197,7 @@ recomputes/rechecks the plan before effects; changed plan requires fresh approva
 Denial wins over approval. This is an explicit local operator assertion, not
 authentication or an autonomous-controller approval token. Untrusted automation
 must not gain authority by passing this flag; autonomous approval infrastructure
-remains roadmap milestone 8.
+remains roadmap milestone 9.
 
 Allocate the promotion ID and journal the exact authorized plan before native
 root creation. Reconcile protected payload materialization, native refs/receipts,
@@ -217,7 +217,7 @@ limitations. Candidate support/conflict is for researcher review; a passing
 process/check does not accept a claim. Optional Markdown rendering is output,
 not a Git-owned draft-file edit. The operation creates no `StudySynthesis`,
 retention root, accepted claim disposition, lifecycle transition, or completed
-Study. Those remain roadmap milestone 7.
+Study. Those remain roadmap milestone 8.
 
 ### Isolated execution checkouts and declared durable owners
 

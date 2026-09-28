@@ -63,7 +63,7 @@ evidence requirements, candidate associations, negative outcomes, missing or
 unavailable closure members, exclusions, and limitations. It deliberately does
 not evaluate narrative support/rejection predicates, accept claim dispositions,
 persist a `StudySynthesis`, add retention, or complete the Study; those
-capabilities remain in roadmap milestone 7.
+capabilities remain in roadmap milestone 8.
 
 ## Explicit v2 declarations and Run contracts
 

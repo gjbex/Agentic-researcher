@@ -150,7 +150,7 @@ and human results preserve candidate positive/negative outcomes, missing or
 unavailable evidence, and limitations, but do not interpret narrative
 predicates, accept claim dispositions, create a `StudySynthesis`, or complete a
 Study. Accepted synthesis and the full claim-evidence graph belong to roadmap
-milestone 7. DVC is not a base dependency and is not required for help or
+milestone 8. DVC is not a base dependency and is not required for help or
 backend-independent inspection, validation, status, local comparison, local
 reproduction, or local Study review.
 

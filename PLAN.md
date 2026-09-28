@@ -1,14 +1,14 @@
 # Implementation Plan
 
 - Status: active
-- Last updated: 2026-09-25
+- Last updated: 2026-09-28
 - Related intent: [INTENT.md](INTENT.md)
 
 ## Implementation strategy
 
 Implementation should proceed as a walking skeleton: prove one complete,
-reproducible study through the CLI, DVC, validation, and MCP before adding
-Slurm, Nextflow, MLflow, or autonomous experiment design.
+reproducible study through the CLI, DVC, validation, guided skills, and MCP
+before adding Slurm, Nextflow, MLflow, or autonomous experiment design.
 
 The implementation should be delivered as independently reviewable milestones.
 Each milestone must meet its exit criteria before work begins on integrations
@@ -263,12 +263,14 @@ Recommended ownership is:
 | 3. DVC integration | DVC capability detection, materialization, execution, and comparison | The tiny experiment can be run, restored, and compared through DVC |
 | 4. Application API and CLI | Stable commands, linked reproduction, local promotion, and read-only Study review drafts | The CLI completes the bounded tiny-study workflow without direct DVC commands; accepted synthesis/publication remain later work |
 | 5. Researcher onboarding and provisioning | Safe Project/spec scaffolding, local Site/tool setup, locked environment preparation, data registration/materialization, and readiness diagnosis | A researcher can go from a fresh checkout or empty directory plus a declared local input to a first verified Run without test helpers or hand-authored framework plumbing |
-| 6. MCP interface | Typed tools and resources wrapping application services | MCP and CLI produce equivalent records and errors |
-| 7. Study synthesis and skills | Evidence map, synthesis workflow, and initial skills | Multiple experiments can support a reviewable study conclusion |
-| 8. Bounded autonomy | Policy decisions, budgets, approvals, and job handles | An agent can direct only policy-authorized framework operations; required process and resource enforcement fails closed when unavailable |
+| 6. Guided skills | Transport-neutral research workflows with installed-CLI JSON bindings | Initial skills guide the proven local workflow without bypassing application policy or claiming unavailable capabilities |
+| 7. MCP interface | Typed tools and resources wrapping the operations exercised by the initial skills | The same skill scenarios produce equivalent records and errors through MCP and CLI |
+| 8. Study synthesis and advanced skills | Evidence map, accepted synthesis workflow, and capability-dependent skills | Multiple experiments can support a reviewable, researcher-approved study conclusion |
+| 9. Bounded autonomy | Policy decisions, budgets, approvals, and job handles | An agent can direct only policy-authorized framework operations; required process and resource enforcement fails closed when unavailable |
 
-Milestones 0 through 7 constitute the first useful release. Milestone 8 should
-begin only after the deterministic application interfaces are stable.
+Milestones 0 through 8 constitute the first complete release. Milestone 6 is
+the first skill-bearing release. Milestone 9 should begin only after the
+deterministic application interfaces are stable.
 
 Milestones 0 through 5 are complete locally. The backend-independent domain,
 local walking skeleton, DVC adapter, application/CLI, and researcher-onboarding
@@ -552,7 +554,7 @@ complete local execution-only closure with explicit plan-bound operator approval
 comparison-bearing promotion is unsupported until peer closure is implemented.
 `study synthesize` assembles a read-only review draft, creates no accepted
 `StudySynthesis`, and cannot complete a Study. Accepted synthesis and claim
-dispositions belong to milestone 7; publication/autonomous approval are deferred.
+dispositions belong to milestone 8; publication/autonomous approval are deferred.
 
 The CLI should emit concise human-readable output by default and structured
 JSON through an explicit option. This gives researchers a direct interface and
@@ -644,14 +646,81 @@ metadata and human-authored files are never silently replaced or normalized.
 - Documentation contains one copyable checkout-to-first-run workflow and names
   every remaining external prerequisite and unsupported platform capability.
 
-## Milestone 6: MCP interface
+## Milestone 6: guided skills
 
-Wrap the proven application services with typed MCP tools and resources.
+Implement the first researcher-facing skills over the proven application and
+CLI contracts before introducing another transport. Skills describe scientific
+workflow, decision points, limitations, and interpretation. Deterministic
+application services continue to enforce schemas, lifecycle, policy, path
+confinement, execution, and provenance.
+
+Skill workflows must be transport-neutral. Each executable step names a stable
+application operation, its required capability, expected public result or error
+schema, side-effect class, and any approval requirement. The initial binding
+uses the installed `agentic-researcher` command with explicit JSON output. It
+must not parse human-readable output, import internal application or adapter
+objects, invoke DVC directly, or reproduce validation and policy logic in skill
+text. When the MCP interface becomes available, an MCP binding can replace the
+invocation section without rewriting the scientific workflow.
+
+The first skills should be:
+
+1. `design-computational-study`;
+2. `design-computational-experiment`;
+3. `prepare-versioned-inputs`;
+4. `plan-experiment-run`;
+5. `execute-and-monitor-experiment`;
+6. `compare-experiment-runs`;
+7. `reproduce-result`;
+8. `audit-experiment-provenance`.
+
+The initial `execute-and-monitor-experiment` skill is limited to the existing
+synchronous local submission and reproduction contract plus read-only status
+inspection. It must state that background monitoring, cross-process
+cancellation, public retry commands, durable framework job handles, and
+scheduler execution are unavailable. Design skills may guide researcher edits
+to human-authored specifications, but only documented application operations
+may validate, plan, or mutate framework-owned state.
+
+Tests and evaluations should verify:
+
+- skill package structure and required metadata;
+- operation, input, output, error, effect, and approval declarations;
+- installed-CLI JSON invocations against the tiny-study workflow;
+- explicit handling of unavailable capabilities and scientific uncertainty;
+- refusal to infer success from process exit alone;
+- absence of direct DVC, generated-state, internal-library, or policy bypasses;
+- workflow/binding separation sufficient to substitute an MCP invocation; and
+- copyable examples that match the installed command and current schemas.
+
+### Exit criteria
+
+- A researcher or agent can use the initial skills to design, prepare, plan,
+  execute, inspect, compare, reproduce, and audit the bounded tiny-study
+  workflow through documented installed CLI operations.
+- Every executable skill step maps to a stable public application operation and
+  schema; scientific guidance remains separate from its CLI binding.
+- Skill scenarios exercise success, structured failure, scientific
+  non-acceptance, and unavailable-capability paths without bypassing application
+  policy.
+- Skills state the synchronous/local boundary and do not claim accepted Study
+  synthesis, background jobs, schedulers, network remotes, publication, or
+  autonomous approval.
+
+## Milestone 7: MCP interface
+
+Wrap the proven application services with typed MCP tools and resources. Use
+the Milestone 6 skill scenarios to prioritize the first tools and as parity
+fixtures; do not move workflow or enforcement logic into MCP handlers.
 
 Start with the smallest useful set:
 
 - `project_inspect`;
+- `project_doctor`;
+- `data_register`;
+- `data_materialize`;
 - `study_validate`;
+- `study_plan`;
 - `study_get`;
 - `experiment_validate`;
 - `experiment_plan`;
@@ -659,6 +728,7 @@ Start with the smallest useful set:
 - `run_status`;
 - `run_get`;
 - `run_compare`;
+- `run_reproduce`;
 - `artifact_verify`.
 
 Add the resource templates described in `INTENT.md` for studies, experiments,
@@ -674,8 +744,10 @@ Tests should verify:
 - rejection of path traversal and malformed identifiers;
 - safe handling of missing DVC and missing artifacts.
 
-Long-running operations should return a framework job ID. Native asynchronous
-MCP task support can be added later.
+Initial MCP execution preserves the synchronous semantics of the existing
+application services. An MCP handler must not manufacture a background job or
+return a job handle that the application layer does not own. Durable framework
+jobs and native asynchronous MCP task support remain later capabilities.
 
 ### Exit criteria
 
@@ -684,8 +756,12 @@ MCP task support can be added later.
 - MCP and CLI operations produce equivalent finalized records.
 - No MCP handler directly contains domain, adapter, or policy logic.
 - Tool results conform to their declared output schemas.
+- Every Milestone 6 skill has an MCP binding for its executable operations, uses
+  it when available, and retains the documented installed-CLI JSON fallback.
+- The same skill scenarios pass through CLI and MCP bindings without changing
+  their scientific workflow or interpretation guidance.
 
-## Milestone 7: study synthesis and skills
+## Milestone 8: study synthesis and advanced skills
 
 Implement an evidence graph:
 
@@ -700,16 +776,15 @@ Study claim
     └── independent evidence or reference
 ```
 
-The first skills should be:
+Add the skills that depend on accepted synthesis or capabilities not available
+to the initial guided workflow:
 
-1. `design-computational-study`;
-2. `design-computational-experiment`;
-3. `plan-experiment-run`;
-4. `execute-and-monitor-experiment`;
-5. `compare-experiment-runs`;
-6. `validate-scientific-result`;
-7. `synthesize-study-evidence`;
-8. `reproduce-result`.
+1. `validate-scientific-result`;
+2. `synthesize-study-evidence`;
+3. `package-research-evidence`.
+
+Extend `execute-and-monitor-experiment` only after the application layer owns
+any asynchronous job, cancellation, or retry capability it presents.
 
 Initially, synthesis should be researcher-approved. The framework can assemble
 evidence and flag gaps or conflicts, but it should not autonomously declare a
@@ -722,9 +797,11 @@ study complete.
 - A synthesis names the exact StudySpec and claim members, immutable Runs,
   RunEvidenceManifests, and selected finalized attempts it includes or excludes.
 - A completed study cannot omit its required synthesis record.
-- Skills use only documented MCP tools and do not bypass application policy.
+- Advanced skills use documented public operations, prefer MCP when available,
+  retain an explicit installed-CLI fallback where an equivalent command exists,
+  and do not bypass application policy.
 
-## Milestone 8: bounded autonomy
+## Milestone 9: bounded autonomy
 
 Only after the deterministic application interfaces are stable, add an
 autonomous controller:
@@ -840,8 +917,10 @@ Its eight work packages establish the accepted ownership contracts, typed and
 recoverable plans, safe Project/environment/Site/data/specification provisioning,
 converged readiness, and installed empty-directory first-Run plus fresh-clone
 reproduction/comparison acceptance for both distribution formats. Continue with
-the MCP interface at roadmap milestone 6, and do not pull synthesis, schedulers,
-network remotes, or autonomy into that interface milestone.
+guided skills at roadmap milestone 6, using the installed CLI's structured JSON
+as their initial operation binding. Then implement MCP parity at roadmap
+milestone 7. Do not pull accepted synthesis, background-job semantics,
+schedulers, network remotes, publication, or autonomy into either milestone.
 
 ## References
 

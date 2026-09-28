@@ -40,8 +40,9 @@ slice is not implicit completion evidence for a broader capability.
 
 Implementation plans are zero-based. This `M3_PLAN.md` supplies roadmap milestone
 4, application services and CLI. Researcher onboarding and provisioning is the
-subsequent implementation milestone M4 / roadmap milestone 5. The MCP interface
-moves to implementation M5 / roadmap milestone 6; neither is part of this plan.
+subsequent implementation milestone M4 / roadmap milestone 5. Guided skills are
+implementation M5 / roadmap milestone 6, and the MCP interface moves to
+implementation M6 / roadmap milestone 7; none is part of this plan.
 
 ## Starting point
 
@@ -1306,7 +1307,7 @@ Narrative support/rejection predicates are surfaced for researcher review, not
 evaluated. The service creates no accepted `StudySynthesis`, lifecycle event,
 retention root, Git edit, or other durable effect. Installed human output and
 JSON both state the draft boundary, and command help directs accepted synthesis
-and the full claim-evidence workflow to roadmap milestone 7.
+and the full claim-evidence workflow to roadmap milestone 8.
 
 Focused exact-boundary and installed-command acceptance:
 
@@ -1330,7 +1331,7 @@ lint and format, generated-schema freshness, lock freshness, and diff checks
 passed. MCP, schedulers, network remotes, hosted Python/DVC compatibility, and
 additional scientific workloads were not run. Accepted synthesis, full claim
 disposition, retention from synthesis, and Study completion remain roadmap
-milestone 7; WP13 remains for installed-distribution end-to-end closure.
+milestone 8; WP13 remains for installed-distribution end-to-end closure.
 
 ## WP13 verification record (2026-09-24)
 

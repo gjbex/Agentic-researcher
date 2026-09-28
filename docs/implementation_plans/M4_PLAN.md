@@ -28,9 +28,10 @@ reviewable before execution.
 
 Implementation plans are zero-based. This `M4_PLAN.md` supplies roadmap
 milestone 5. Inserting this milestone preserves the identities of completed
-implementation plans M0 through M3; the MCP interface moves to implementation
-M5 / roadmap milestone 6, study synthesis and skills to M6 / roadmap milestone
-7, and bounded autonomy to M7 / roadmap milestone 8.
+implementation plans M0 through M4. Guided skills are implementation M5 /
+roadmap milestone 6, the MCP interface moves to implementation M6 / roadmap
+milestone 7, study synthesis and advanced skills to M7 / roadmap milestone 8,
+and bounded autonomy to M8 / roadmap milestone 9.
 
 ## Starting point
 

@@ -1,9 +1,16 @@
 # Skills
 
-This directory will contain researcher-facing skills that compose stable MCP
-tools into study-design, execution, validation, comparison, reproduction, and
-synthesis workflows.
+This directory will contain researcher-facing skills that compose stable public
+application operations into study-design, execution, validation, comparison,
+reproduction, and synthesis workflows.
+
+Scientific workflow guidance is transport-neutral. Initial executable bindings
+may use the installed `agentic-researcher` CLI with explicit JSON output. When
+available, equivalent typed MCP tools are preferred; an installed-CLI fallback
+may remain where it preserves the same operation, schema, effects, and approval
+semantics. Binding changes must not require rewriting the scientific workflow.
 
 Skills must not implement safety, lifecycle, or provenance rules that are absent
-from the deterministic application services.
-
+from the deterministic application services. They must not parse human-readable
+CLI output, import internal application or adapter objects, invoke DVC directly,
+or claim capabilities that the application layer does not provide.
