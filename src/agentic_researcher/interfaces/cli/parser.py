@@ -204,7 +204,7 @@ def build_parser() -> argparse.ArgumentParser:
         description=(
             "Assemble exact evidence for researcher review without accepting claim "
             "dispositions or completing the Study. Accepted synthesis and the full "
-            "claim-evidence workflow belong to roadmap milestone 6."
+            "claim-evidence workflow belong to roadmap milestone 7."
         ),
     )
     synthesize.add_argument("--study-ref", required=True, metavar="FILE")

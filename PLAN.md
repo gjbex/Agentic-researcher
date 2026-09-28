@@ -270,12 +270,13 @@ Recommended ownership is:
 Milestones 0 through 7 constitute the first useful release. Milestone 8 should
 begin only after the deterministic application interfaces are stable.
 
-Milestones 0 through 4 are complete locally. The backend-independent domain,
-local walking skeleton, DVC adapter, and application/CLI now provide strict
-configuration loading, immutable exact records, isolated synchronous local and
-DVC execution, comparison, linked reproduction, policy-controlled local
-promotion, and draft-only Study review. Hosted compatibility remains observed-CI
-evidence only. This completion does not claim checkout-to-first-run onboarding,
+Milestones 0 through 5 are complete locally. The backend-independent domain,
+local walking skeleton, DVC adapter, application/CLI, and researcher-onboarding
+path now provide strict configuration loading, immutable exact records,
+isolated synchronous local and DVC execution, comparison, linked reproduction,
+policy-controlled local promotion, draft-only Study review, and bounded
+empty-directory/fresh-checkout provisioning to a first verified Run. Hosted
+compatibility remains observed-CI evidence only. This completion does not claim
 an MCP server, accepted Study synthesis, publication, schedulers, network
 remotes, or bounded autonomy.
 
@@ -833,20 +834,14 @@ Do not include the following in the first implementation:
 
 ## Current implementation focus
 
-Begin roadmap Milestone 5 with the dependency-ordered
+Roadmap Milestone 5 is complete locally through the dependency-ordered
 [M4 onboarding and provisioning plan](docs/implementation_plans/M4_PLAN.md).
-WP1 has accepted its ownership, preview, bootstrap-trust, environment, local-data
-and provisioning-manifest contracts. WP2 implements the strict public request,
-plan, effect, result and manifest models plus recoverable delivery semantics.
-WP3 implements safe exact Project initialization and read-only readiness
-diagnosis. WP4 implements locked Python/uv environment preparation and exact
-read-only verification. WP5 implements local Site/tool binding creation and
-read-only verification. WP6 implements local input registration and exact
-materialization. WP7 implements reviewed-spec installation and converged
-doctor/planning admission. WP8 proves installed empty-directory first-Run and
-fresh-clone reproduction/comparison acceptance for both distribution formats.
-Continue with the MCP interface at roadmap milestone 6, and do not pull
-synthesis, schedulers, network remotes, or autonomy into onboarding.
+Its eight work packages establish the accepted ownership contracts, typed and
+recoverable plans, safe Project/environment/Site/data/specification provisioning,
+converged readiness, and installed empty-directory first-Run plus fresh-clone
+reproduction/comparison acceptance for both distribution formats. Continue with
+the MCP interface at roadmap milestone 6, and do not pull synthesis, schedulers,
+network remotes, or autonomy into that interface milestone.
 
 ## References
 

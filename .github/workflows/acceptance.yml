@@ -25,11 +25,12 @@ jobs:
           version: '0.12.10'
           python-version: '3.11'
       - run: uv lock --check
+      - run: uv sync --frozen --no-group dvc-test
       - run: uv build --out-dir dist
       - run: >-
-          uv run --locked --no-group dvc-test python scripts/check_distribution.py
+          uv run --frozen --no-group dvc-test python scripts/check_distribution.py
           --project examples/tiny-study dist/*.whl dist/*.tar.gz
-      - run: uv run --locked --no-group dvc-test python scripts/check_markdown_links.py
+      - run: uv run --frozen --no-group dvc-test python scripts/check_markdown_links.py
       - run: git diff --exit-code
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -52,10 +53,11 @@ jobs:
           version: '0.12.10'
           python-version: ${{ matrix.python }}
       - run: uv lock --check
-      - run: uv run --locked --no-group dvc-test python scripts/generate_schemas.py --check
-      - run: uv run --locked --no-group dvc-test pytest --junitxml="${RUNNER_TEMP}/base.xml"
-      - run: uv run --locked --no-group dvc-test ruff check .
-      - run: uv run --locked --no-group dvc-test ruff format --check .
+      - run: uv sync --frozen --no-group dvc-test
+      - run: uv run --frozen --no-group dvc-test python scripts/generate_schemas.py --check
+      - run: uv run --frozen --no-group dvc-test pytest --junitxml="${RUNNER_TEMP}/base.xml"
+      - run: uv run --frozen --no-group dvc-test ruff check .
+      - run: uv run --frozen --no-group dvc-test ruff format --check .
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
@@ -80,13 +82,15 @@ jobs:
         with:
           version: '0.12.10'
           python-version: ${{ matrix.python }}
+      - run: uv lock --check
+      - run: uv sync --frozen --group dvc-test
       # Both endpoints use the same lock while 3.67.1 is newest. Fail closed
       # on a new admitted release rather than silently testing an older patch.
       - if: matrix.profile == 'newest-admitted'
-        run: uv run --locked --group dvc-test python scripts/check_dvc_profile.py
-      - run: uv run --locked --group dvc-test python --version
-      - run: uv run --locked --group dvc-test dvc --version
-      - run: uv run --locked --group dvc-test pytest --junitxml="${RUNNER_TEMP}/dvc.xml"
+        run: uv run --frozen --group dvc-test python scripts/check_dvc_profile.py
+      - run: uv run --frozen --group dvc-test python --version
+      - run: uv run --frozen --group dvc-test dvc --version
+      - run: uv run --frozen --group dvc-test pytest --junitxml="${RUNNER_TEMP}/dvc.xml"
       - run: git diff --exit-code -- examples/tiny-study schemas uv.lock
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()

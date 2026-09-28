@@ -15,7 +15,72 @@ and isolated workspaces. Resolve uv, Python and DVC to physical executable files
 before preview. Site files, executable paths, caches and object roots are
 host-local and must not be committed.
 
-The repository's literal two-distribution acceptance is copyable as:
+## Copyable reference workflow
+
+From the repository root, the following command runs the complete public-command
+journey against the versioned tiny study. It starts with an absent Project and
+finishes with a satisfied first Run plus a satisfied linked reproduction and
+comparison in a fresh clone:
+
+```bash
+uv sync --locked --group dvc-test
+
+REFERENCE_WORKSPACE=$(mktemp -d)
+env \
+  UV_CACHE_DIR="${UV_CACHE_DIR:-$HOME/.cache/uv}" \
+  DVC_SITE_CACHE_DIR="$REFERENCE_WORKSPACE/dvc-site-cache" \
+  uv run --isolated --locked --group dvc-test \
+  python scripts/check_onboarding.py \
+  --command "$(realpath .venv/bin/agentic-researcher)" \
+  --workspace "$REFERENCE_WORKSPACE/checkout-to-first-run" \
+  --fixture "$(realpath examples/tiny-study)" \
+  --pyproject "$(realpath pyproject.toml)" \
+  --lock "$(realpath uv.lock)" \
+  --uv "$(realpath "$(command -v uv)")" \
+  --python "$(realpath .venv/bin/python)" \
+  --dvc "$(realpath .venv/bin/dvc)"
+```
+
+The final JSON reports `"first_run_outcome": "satisfied"`,
+`"reproduction_outcome": "satisfied"`, and
+`"reproduction_compared": true`. The workspace is intentionally retained for
+inspection. It contains the initial Project, fresh clone, plan documents, local
+Site files, and private DVC roots; remove it only after reviewing those effects.
+
+`scripts/check_onboarding.py` is a standard-library command ledger, not an
+alternate implementation or a package-internal helper. It imports no framework
+code and invokes independent installed `agentic-researcher` processes. In exact
+order it performs:
+
+1. `project init --preview`, followed by exact plan-approved `project init`;
+2. explicit Project-policy/scientific-source review, `git init`, `git add`, and
+   `git commit`;
+3. `environment prepare --preview`, exact plan-approved preparation, and
+   `environment verify`;
+4. `site init --preview`, exact plan-approved creation, and `site verify`;
+5. `data register --preview` and exact plan-approved registration;
+6. researcher review of the returned binding, then preview and exact
+   plan-approved `study add` and `experiment add`;
+7. explicit `git add` and `git commit` of portable sources;
+8. `experiment plan`, selected `project doctor`, and `run submit`;
+9. `git clone --no-hardlinks` of only the committed portable state;
+10. fresh-clone environment and Site preview, creation, and verification, plus
+    explicit transfer of the supplied offline local object store;
+11. `data materialize`, selected `project doctor`, and a fresh-clone
+    `run submit`; and
+12. extraction of that exact evidence selection, followed by
+    `run reproduce --preview` and `run reproduce`.
+
+The fixture supplies a small known scientific program and researcher-reviewed
+source documents so that this reference is executable. It does not authorize
+copying those scientific claims into another Project. For a real study, replace
+the fixture sources and explicit review steps with the researcher's own complete
+program, Study, Experiment, input, and validation criteria; use the linked
+operation guides below for the same exact command forms.
+
+## Distribution acceptance
+
+The repository's literal two-distribution acceptance is separately copyable as:
 
 ```bash
 uv sync --locked --group dvc-test

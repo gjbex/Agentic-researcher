@@ -5,8 +5,11 @@ from __future__ import annotations
 import tomllib
 from pathlib import Path
 
+import yaml
+
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 PYPROJECT_PATH = REPOSITORY_ROOT / "pyproject.toml"
+ACCEPTANCE_WORKFLOW_PATH = REPOSITORY_ROOT / ".github/workflows/acceptance.yml"
 
 
 def _load_pyproject() -> dict[str, object]:
@@ -83,3 +86,24 @@ def test_installed_command_matches_the_accepted_nonconflicting_name() -> None:
     assert project["scripts"] == {
         "agentic-researcher": "agentic_researcher.interfaces.cli:main"
     }
+
+
+def test_ci_checks_then_uses_exact_frozen_profiles() -> None:
+    workflow = yaml.safe_load(ACCEPTANCE_WORKFLOW_PATH.read_text(encoding="utf-8"))
+    expected_sync = {
+        "distribution": "uv sync --frozen --no-group dvc-test",
+        "base": "uv sync --frozen --no-group dvc-test",
+        "dvc": "uv sync --frozen --group dvc-test",
+    }
+
+    for job_name, sync_command in expected_sync.items():
+        steps = workflow["jobs"][job_name]["steps"]
+        commands = tuple(step["run"] for step in steps if "run" in step)
+        assert "uv lock --check" in commands
+        assert sync_command in commands
+        assert not any("uv run --locked" in command for command in commands)
+        assert all(
+            "uv run --frozen" in command
+            for command in commands
+            if command.lstrip().startswith("uv run ")
+        )

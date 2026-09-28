@@ -45,14 +45,17 @@ Run comparison, explicit linked reproduction, policy-controlled local
 promotion, draft-only Study review assembly, exact `project init`, and read-only
 `project doctor`.
 
-The completion evidence includes a provisioned clean-clone workflow using only
-`agentic-researcher` during researcher steps, plus independent wheel and source
-archive installations. Test setup supplies the host-specific Site profile,
-upgrades the copied fixture to its exact-input v2 contract, seeds the disposable
-local DVC remote, and materializes the declared input before the researcher
-sequence begins. This does not imply checkout-to-run data provisioning, an MCP
-server, accepted Study synthesis, publication, network-remote support, or hosted
-compatibility beyond the observed CI matrix.
+The researcher-onboarding and provisioning milestone is also complete locally.
+Independent wheel and source-archive installations now start from an absent
+Project, create exact environment and Site bindings, register one local input,
+install complete reviewed version-two Study and Experiment declarations, reach a
+scientifically satisfied first Run, and repeat the workflow in a fresh clone
+through framework-mediated materialization, linked reproduction, and comparison.
+Researcher steps use installed `agentic-researcher` commands plus explicit Git
+review; they require no test-only Site or exact-binding setup and issue no DVC
+command directly. This does not imply an MCP server, accepted Study synthesis,
+publication, network-remote support, or hosted compatibility beyond observed CI
+evidence.
 
 ## Command-line interface
 
@@ -158,7 +161,7 @@ Selection precedence is explicit `--site-config`, then
 See the [production bootstrap guide](docs/production-bootstrap.md) for the strict
 v1 Site-profile shape and exact executable-binding requirements.
 
-The active milestone is
+The most recently completed milestone is
 [researcher onboarding and provisioning](docs/implementation_plans/M4_PLAN.md):
 safe Project/spec scaffolding, local Site and locked-environment preparation,
 local dataset registration/materialization, readiness diagnosis, and literal
@@ -189,6 +192,8 @@ proves the installed empty-directory first Run and fresh-clone
 materialization/reproduction/comparison workflow for both wheel and source
 archive installations; see the
 [checkout-to-first-Run guide](docs/checkout-to-first-run.md).
+The next dependency-ordered roadmap milestone is the MCP interface; synthesis,
+publication, schedulers, network remotes, and bounded autonomy remain later work.
 
 ## Design documents
 

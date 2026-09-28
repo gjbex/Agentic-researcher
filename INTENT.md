@@ -1,7 +1,7 @@
 # Intent: Agentic Computational Experiment Framework
 
 - Status: active architectural summary
-- Last updated: 2026-09-25
+- Last updated: 2026-09-28
 
 ## Purpose
 

@@ -44,4 +44,4 @@ sections:
 - [ADR 0011: Application commands, delivery identity, and local workspaces](0011-application-cli-and-local-workspaces.md)
   — accepted; implemented by M3
 - [ADR 0012: Researcher onboarding, provisioning, and source ownership](0012-researcher-onboarding-and-provisioning.md)
-  — accepted; M4 contracts, runtime implementation pending
+  — accepted; implemented locally by M4, hosted compatibility pending

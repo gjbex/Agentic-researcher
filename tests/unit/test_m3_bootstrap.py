@@ -1224,7 +1224,7 @@ def test_installed_cli_assembles_read_only_mixed_study_review_draft(
         capture_output=True,
     )
     assert help_process.returncode == 0
-    assert "roadmap milestone 6" in help_process.stdout
+    assert "roadmap milestone 7" in help_process.stdout
     _add_local_file_binding(project_root)
     site = _site(tmp_path)
     sources = []
