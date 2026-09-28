@@ -180,8 +180,12 @@ local Site/tool binding creation and read-only verification; see the
 [Site onboarding guide](docs/site-onboarding.md). WP6 adds exact local
 regular-file registration, standalone DVC pointer/local-remote ownership, and
 fresh-checkout restoration of reviewed v2 bindings; see the
-[data onboarding guide](docs/data-onboarding.md). Reviewed-spec installation
-and converged readiness remain WP7 rather than current capability.
+[data onboarding guide](docs/data-onboarding.md). WP7 installs complete reviewed
+Study and Experiment TOML byte-for-byte through exact approved plans, rejects
+unresolved templates and stale bindings, and makes the final selected
+`project doctor` gate use the production `experiment plan` admission path; see
+the [specification onboarding guide](docs/specification-onboarding.md). Installed
+empty-directory first-Run and fresh-clone reproduction acceptance remains WP8.
 
 ## Design documents
 

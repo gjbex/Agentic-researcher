@@ -23,6 +23,8 @@ from agentic_researcher.application import (
     EnvironmentVerifyRequest,
     EvidenceExclusion,
     ExecutableSelection,
+    ExperimentAddExecutionRequest,
+    ExperimentAddPreviewRequest,
     ExperimentPlanRequest,
     ExperimentValidateRequest,
     ProjectDoctorRequest,
@@ -38,6 +40,8 @@ from agentic_researcher.application import (
     SiteInitExecutionRequest,
     SiteInitPreviewRequest,
     SiteVerifyRequest,
+    StudyAddExecutionRequest,
+    StudyAddPreviewRequest,
     StudyGetRequest,
     StudyPlanRequest,
     StudySynthesizeRequest,
@@ -184,6 +188,10 @@ def build_parser() -> argparse.ArgumentParser:
     study_verbs = study.add_subparsers(dest="verb", required=True)
     study_validate = study_verbs.add_parser("validate", help="validate one Study")
     _add_study_selector(study_validate)
+    study_add = study_verbs.add_parser(
+        "add", help="preview or install one complete reviewed Study"
+    )
+    _add_specification_install_options(study_add)
     study_plan = study_verbs.add_parser("plan", help="preview a Study evidence plan")
     _add_study_selector(study_plan)
     study_plan.add_argument("--source-traces", action="store_true")
@@ -209,6 +217,11 @@ def build_parser() -> argparse.ArgumentParser:
         "validate", help="validate one Experiment"
     )
     _add_experiment_selector(experiment_validate)
+    experiment_add = experiment_verbs.add_parser(
+        "add", help="preview or install one complete reviewed Experiment"
+    )
+    experiment_add.add_argument("--study", metavar="SLUG")
+    _add_specification_install_options(experiment_add)
     experiment_plan = experiment_verbs.add_parser(
         "plan", help="resolve a read-only Run plan"
     )
@@ -321,6 +334,8 @@ def _request(operation: str, values: argparse.Namespace) -> BaseModel:
         )
     if operation == "study.validate":
         return StudyValidateRequest(schema_version=1, study=_study_selector(values))
+    if operation == "study.add":
+        return _specification_add_request(values, study=True)
     if operation == "study.plan":
         return StudyPlanRequest(
             schema_version=1,
@@ -350,6 +365,8 @@ def _request(operation: str, values: argparse.Namespace) -> BaseModel:
         return ExperimentValidateRequest(
             schema_version=1, experiment=_experiment_selector(values)
         )
+    if operation == "experiment.add":
+        return _specification_add_request(values, study=False)
     if operation == "experiment.plan":
         return ExperimentPlanRequest(
             schema_version=1,
@@ -630,6 +647,64 @@ def _data_register_request(values: argparse.Namespace) -> BaseModel:
         dvc_metadata=values.dvc_metadata,
         origin=values.origin,
         license_access=values.license_access,
+    )
+
+
+def _add_specification_install_options(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--source", metavar="ABSOLUTE-FILE")
+    parser.add_argument("--plan", metavar="FILE")
+    parser.add_argument("--approve-plan", metavar="SHA256")
+    parser.add_argument("--actor")
+    parser.add_argument("--idempotency-key")
+    parser.add_argument("--preview", action="store_true")
+
+
+def _specification_add_request(values: argparse.Namespace, *, study: bool) -> BaseModel:
+    label = "study" if study else "experiment"
+    if values.plan is not None:
+        forbidden = {
+            "--source": values.source,
+            "--study": None if study else values.study,
+            "--preview": values.preview,
+        }
+        supplied = tuple(name for name, value in forbidden.items() if value)
+        if supplied:
+            raise CliUsageError(
+                "plan execution cannot combine --plan with " + ", ".join(supplied)
+            )
+        if not values.actor or not values.idempotency_key or not values.approve_plan:
+            raise CliUsageError(
+                "plan execution requires --actor, --idempotency-key, and --approve-plan"
+            )
+        model = StudyAddExecutionRequest if study else ExperimentAddExecutionRequest
+        return model(
+            schema_version=1,
+            plan=_load_json(values.plan, ProvisioningPlanDocument),
+            actor=values.actor,
+            idempotency_key=values.idempotency_key,
+            approved_plan_digest=values.approve_plan,
+        )
+
+    required = {"--source": values.source, "--actor": values.actor}
+    if not study:
+        required["--study"] = values.study
+    missing = tuple(name for name, value in required.items() if not value)
+    if missing or not values.preview:
+        suffix = ", ".join(missing) if missing else "--preview"
+        raise CliUsageError(f"{label} add preview requires {suffix}")
+    if values.idempotency_key is not None or values.approve_plan is not None:
+        raise CliUsageError(
+            f"{label} add preview does not accept --idempotency-key or --approve-plan"
+        )
+    if study:
+        return StudyAddPreviewRequest(
+            schema_version=1, actor=values.actor, source=values.source
+        )
+    return ExperimentAddPreviewRequest(
+        schema_version=1,
+        actor=values.actor,
+        study_id=values.study,
+        source=values.source,
     )
 
 

@@ -16,8 +16,10 @@ from agentic_researcher.adapters.filesystem import (
     FilesystemProjectDoctor,
     FilesystemSiteInspector,
     FilesystemSiteVerifier,
+    FilesystemSpecificationInspector,
     ProjectFilesystemEffectExecutor,
     SiteFilesystemEffectExecutor,
+    SpecificationFilesystemEffectExecutor,
     UvEnvironmentEffectExecutor,
 )
 from agentic_researcher.adapters.filesystem.data_onboarding import (
@@ -31,17 +33,26 @@ from agentic_researcher.application import (
     EnvironmentOnboardingCommands,
     EnvironmentPreparationService,
     EnvironmentPrepareExecutionRequest,
+    ExperimentAddExecutionRequest,
+    ExperimentPlanRequest,
     ProjectInitExecutionRequest,
     ProjectInitializationService,
     ProjectOnboardingCommands,
     ProvisioningDeliveryService,
     ResearchApplication,
+    RunPlanPreview,
     SiteInitExecutionRequest,
     SiteInitializationService,
     SiteOnboardingCommands,
+    SpecificationOnboardingService,
+    StudyAddExecutionRequest,
 )
 from agentic_researcher.interfaces.cli.parser import CliInvocation
-from agentic_researcher.ports.errors import OperationContext, framework_failure
+from agentic_researcher.ports.errors import (
+    FrameworkFailure,
+    OperationContext,
+    framework_failure,
+)
 
 
 def project_onboarding_application(
@@ -52,7 +63,13 @@ def project_onboarding_application(
         return ResearchApplication(
             onboarding=ProjectOnboardingCommands(
                 None,
-                FilesystemProjectDoctor(invocation.project, invocation.site_config),
+                FilesystemProjectDoctor(
+                    invocation.project,
+                    invocation.site_config,
+                    planning_admission=_planning_admission(
+                        invocation.project, invocation.site_config
+                    ),
+                ),
             )
         )
     if invocation.operation == "environment.verify":
@@ -212,6 +229,56 @@ def project_onboarding_application(
             ),
         )
         return ResearchApplication(onboarding=service)
+    if invocation.operation in {"study.add", "experiment.add"}:
+        inspector = FilesystemSpecificationInspector(invocation.project)
+        executing = isinstance(
+            invocation.request,
+            (StudyAddExecutionRequest, ExperimentAddExecutionRequest),
+        )
+        if not executing:
+            return ResearchApplication(
+                onboarding=SpecificationOnboardingService(inspector=inspector)
+            )
+        selected = invocation.request.plan.plan
+        inspection = (
+            inspector.inspect_study(selected.request, context=context)
+            if invocation.operation == "study.add"
+            else inspector.inspect_experiment(selected.request, context=context)
+        )
+        state_root = (
+            inspection.project_root
+            / inspection.results_root
+            / "records"
+            / inspection.project_uid
+            / "onboarding"
+        )
+        deliveries = FileDeliveryRepository(state_root)
+        delivery = ProvisioningDeliveryService(
+            deliveries=deliveries,
+            checkpoints=FileIdempotencyRepository(state_root),
+        )
+        service = SpecificationOnboardingService(
+            inspector=inspector,
+            delivery=delivery,
+            deliveries=deliveries,
+            executor_factory=lambda plan, facts, replay, operation: (
+                SpecificationFilesystemEffectExecutor(
+                    plan,
+                    facts,
+                    allow_existing_replay=replay,
+                    context=operation,
+                )
+            ),
+            manifest_publisher_factory=lambda root, uid, results: (
+                FileProjectManifestPublisher(root, uid, results_root=results)
+            ),
+            doctor_factory=lambda root: FilesystemProjectDoctor(
+                root,
+                invocation.site_config,
+                planning_admission=_planning_admission(root, invocation.site_config),
+            ),
+        )
+        return ResearchApplication(onboarding=service)
     if invocation.operation != "project.init":
         raise ValueError("unsupported Project onboarding operation")
 
@@ -271,6 +338,55 @@ def _bootstrap_state_root(context: OperationContext) -> Path:
 
 def _destination_key(destination: Path) -> str:
     return hashlib.sha256(str(destination).encode("utf-8")).hexdigest()
+
+
+def _planning_admission(project_selection, site_selection):
+    """Use the production experiment-plan path as doctor's final admission gate."""
+
+    def admit(study_id: str, experiment_id: str, context: OperationContext):
+        from agentic_researcher.bootstrap import ProductionBootstrap
+
+        planning_context = OperationContext(
+            correlation_id=context.correlation_id,
+            operation="experiment.plan",
+        )
+        try:
+            with ProductionBootstrap(
+                project_selection=project_selection,
+                site_selection=site_selection,
+                context=planning_context,
+            ) as bootstrap:
+                composition = bootstrap.compose(
+                    study_id=study_id,
+                    experiment_id=experiment_id,
+                    context=planning_context,
+                )
+                preview = composition.application.experiment_plan(
+                    ExperimentPlanRequest(
+                        schema_version=1,
+                        experiment={
+                            "kind": "current",
+                            "study_id": study_id,
+                            "experiment_id": experiment_id,
+                        },
+                    ),
+                    context=planning_context,
+                )
+            if not isinstance(preview, RunPlanPreview):
+                return False, "Experiment planning returned an incompatible result."
+            blocked = tuple(
+                item for item in preview.readiness if item.status != "ready"
+            )
+            if blocked:
+                return False, "Experiment planning reports blocked readiness."
+            return True, "The selected Experiment is admitted by experiment plan."
+        except FrameworkFailure as error:
+            return (
+                False,
+                "Experiment planning is blocked: " + error.error.error.message,
+            )
+
+    return admit
 
 
 __all__ = ["project_onboarding_application"]

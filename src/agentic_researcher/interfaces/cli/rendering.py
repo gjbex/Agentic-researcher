@@ -10,6 +10,7 @@ from agentic_researcher.application import (
     DataRegistrationResult,
     EnvironmentPreparationResult,
     EnvironmentVerificationReport,
+    ExperimentInstallationResult,
     ProjectInitializationResult,
     ProjectInspection,
     ProjectReadinessReport,
@@ -26,6 +27,7 @@ from agentic_researcher.application import (
     SiteVerificationReport,
     SpecificationValidationReport,
     StudyEvidenceView,
+    StudyInstallationResult,
     StudyPlanPreview,
     StudyReviewDraft,
 )
@@ -117,6 +119,15 @@ def render_human(value: BaseModel) -> str:
             f"Manifest: {value.manifest.id}",
             f"Input: {value.binding.content.logical_path}",
             f"SHA-256: {value.binding.content.sha256}",
+        ]
+        lines.extend(_finding_lines(value.remaining_readiness))
+        return "\n".join(lines)
+    if isinstance(value, (StudyInstallationResult, ExperimentInstallationResult)):
+        label = "Study" if isinstance(value, StudyInstallationResult) else "Experiment"
+        lines = [
+            f"{label} installation: {value.status}",
+            f"Manifest: {value.manifest.id}",
+            f"Completed effects: {len(value.effects)}",
         ]
         lines.extend(_finding_lines(value.remaining_readiness))
         return "\n".join(lines)

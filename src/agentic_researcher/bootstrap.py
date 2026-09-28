@@ -59,6 +59,7 @@ from agentic_researcher.application import (
     ConfigurationQueryService,
     EvidenceQueryService,
     ExperimentPlanningService,
+    InputVerifierRouter,
     ResearchApplication,
     RunApplication,
     RunComparisonApplication,
@@ -113,7 +114,7 @@ from agentic_researcher.ports.errors import (
     OperationContext,
     framework_failure,
 )
-from agentic_researcher.ports.inputs import InputVerificationPort, VerifiedInput
+from agentic_researcher.ports.inputs import InputVerificationPort
 from agentic_researcher.validation import ValidationEngine
 
 _DIAGNOSTIC_LIMIT = 1_048_576
@@ -178,24 +179,6 @@ class BoundedDiagnosticLogFactory:
         )
         self._streams.append(streams)
         return streams
-
-
-class _InputVerifierRouter:
-    def __init__(self, verifiers: dict[str, InputVerificationPort]) -> None:
-        self._verifiers = dict(verifiers)
-
-    def verify(self, binding, *, context: OperationContext) -> VerifiedInput:
-        verifier = self._verifiers.get(binding.content.backend_id)
-        if verifier is None:
-            raise framework_failure(
-                "capability.unavailable",
-                "No verifier is bound for the declared input owner.",
-                context=context,
-                retry="after-change",
-                effect="none",
-                details={"backend_id": binding.content.backend_id},
-            )
-        return verifier.verify(binding, context=context)
 
 
 class _BoundConfigurationLoader:
@@ -417,7 +400,7 @@ class ProductionBootstrap:
             executable = self._executable_binding(experiment, execution_kind, operation)
             bindings = self._input_bindings(study, experiment, operation)
             verifiers = self._input_verifiers(resolver)
-            input_verifier = _InputVerifierRouter(verifiers)
+            input_verifier = InputVerifierRouter(verifiers)
             records, operations_root = self._repositories(operation)
             snapshots = FileSpecificationSnapshotRepository(
                 self._records_root(), project_uid=project.project_uid

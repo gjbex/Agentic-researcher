@@ -32,6 +32,10 @@ from agentic_researcher.adapters.filesystem.site_onboarding import (
     FilesystemSiteVerifier,
     SiteFilesystemEffectExecutor,
 )
+from agentic_researcher.adapters.filesystem.specification_onboarding import (
+    FilesystemSpecificationInspector,
+    SpecificationFilesystemEffectExecutor,
+)
 from agentic_researcher.adapters.filesystem.specifications import (
     FileSpecificationSnapshotRepository,
 )
@@ -56,8 +60,10 @@ __all__ = [
     "FilesystemProjectDoctor",
     "FilesystemSiteInspector",
     "FilesystemSiteVerifier",
+    "FilesystemSpecificationInspector",
     "LocalArtifactStore",
     "ProjectFilesystemEffectExecutor",
     "SiteFilesystemEffectExecutor",
+    "SpecificationFilesystemEffectExecutor",
     "UvEnvironmentEffectExecutor",
 ]

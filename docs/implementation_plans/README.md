@@ -17,7 +17,7 @@ with its capability name when referring to a plan or roadmap milestone.
 | [M1: Local walking skeleton](M1_PLAN.md) | Milestone 2, local walking skeleton | Complete |
 | [M2: DVC adapter](M2_PLAN.md) | Milestone 3, DVC adapter | Complete locally; hosted compatibility pending |
 | [M3: Application API and CLI](M3_PLAN.md) | Milestone 4, application services and CLI | Complete locally; hosted compatibility remains observed-CI evidence only |
-| [M4: Researcher onboarding and provisioning](M4_PLAN.md) | Milestone 5, checkout-to-first-run onboarding | Active; WP1-WP6 complete locally |
+| [M4: Researcher onboarding and provisioning](M4_PLAN.md) | Milestone 5, checkout-to-first-run onboarding | Active; WP1-WP7 complete locally |
 
 The status shown here mirrors each plan's top-level status. Individual work
 packages can be complete while their enclosing milestone remains active or

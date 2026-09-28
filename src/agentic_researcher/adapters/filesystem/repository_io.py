@@ -137,6 +137,23 @@ class RootedFiles:
         except FileNotFoundError:
             return False
 
+    def ensure_directory(self, relative: Path, *, context: OperationContext) -> bool:
+        """Create missing no-follow directory components and report new state."""
+        probe = relative / ".ar-directory-probe"
+        try:
+            with self._parent(probe, create=False, context=context):
+                return False
+        except FileNotFoundError:
+            with self._parent(probe, create=True, context=context):
+                return True
+
+    def verify_directory(self, relative: Path, *, context: OperationContext) -> None:
+        """Require an existing pinned no-follow directory."""
+        with self._parent(
+            relative / ".ar-directory-probe", create=False, context=context
+        ):
+            return
+
     def read_bytes(self, relative: Path, *, context: OperationContext) -> bytes:
         with self._parent(relative, create=False, context=context) as (parent, name):
             with os.fdopen(

@@ -1,10 +1,37 @@
 """Admission of exact input declarations without inferring backend metadata."""
 
-from agentic_researcher.domain import ExperimentSpec, ProjectSpec, StudySpec
+from agentic_researcher.domain import (
+    ExperimentSpec,
+    PortableInputBinding,
+    ProjectSpec,
+    StudySpec,
+)
 from agentic_researcher.domain.references import specification_ref
 from agentic_researcher.domain.versions import resolved_input_binding
 from agentic_researcher.ports.errors import OperationContext, framework_failure
 from agentic_researcher.ports.inputs import InputVerificationPort, VerifiedInput
+
+
+class InputVerifierRouter:
+    """Select the verifier owned by an exact declared storage backend."""
+
+    def __init__(self, verifiers: dict[str, InputVerificationPort]) -> None:
+        self._verifiers = dict(verifiers)
+
+    def verify(
+        self, binding: PortableInputBinding, *, context: OperationContext
+    ) -> VerifiedInput:
+        verifier = self._verifiers.get(binding.content.backend_id)
+        if verifier is None:
+            raise framework_failure(
+                "capability.unavailable",
+                "No verifier is bound for the declared input owner.",
+                context=context,
+                retry="after-change",
+                effect="none",
+                details={"backend_id": binding.content.backend_id},
+            )
+        return verifier.verify(binding, context=context)
 
 
 def verify_declared_inputs(

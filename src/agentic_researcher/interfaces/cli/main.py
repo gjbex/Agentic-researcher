@@ -45,6 +45,8 @@ _PRODUCTION_OPERATIONS = frozenset(
         "site.verify",
         "data.register",
         "data.materialize",
+        "study.add",
+        "experiment.add",
         "project.inspect",
         "study.validate",
         "study.plan",
@@ -121,6 +123,8 @@ def _production_application(
         "site.verify",
         "data.register",
         "data.materialize",
+        "study.add",
+        "experiment.add",
     }:
         yield project_onboarding_application(invocation, context)
         return
@@ -223,10 +227,12 @@ def _infer_operation(arguments: Sequence[str]) -> str:
         ("project", "doctor"),
         ("project", "inspect"),
         ("study", "validate"),
+        ("study", "add"),
         ("study", "plan"),
         ("study", "get"),
         ("study", "synthesize"),
         ("experiment", "validate"),
+        ("experiment", "add"),
         ("experiment", "plan"),
         ("run", "submit"),
         ("run", "status"),

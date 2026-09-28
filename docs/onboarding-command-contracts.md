@@ -2,10 +2,9 @@
 
 - Contract status: accepted by
   [ADR 0012](adr/0012-researcher-onboarding-and-provisioning.md)
-- Implementation status: M4 WP3-WP5 Project initialization/readiness,
-  locked-environment, and local Site/tool binding operations implemented; data
-  and Spec operations remain WP6+
-- Date: 2026-09-25
+- Implementation status: M4 WP3-WP7 Project, environment, Site, data, reviewed
+  specification, and converged readiness operations implemented
+- Date: 2026-09-28
 
 This matrix covers [roadmap milestone 5](../PLAN.md), implemented through the
 zero-based [M4 plan](implementation_plans/M4_PLAN.md). Onboarding operations are
@@ -303,4 +302,6 @@ and installed-command paths described above. WP4 implements the
 manifest, inventory, replay, and drift-detection paths. It does not initialize
 Git or DVC or register data, install active scientific Specs, or provide a
 checkout-to-first-run workflow. Site preparation and verification are implemented
-by WP5; the remaining operations stay in WP6 through WP8.
+by WP5; exact data operations are implemented by WP6 and reviewed specification
+installation plus converged readiness by WP7. Installed whole-workflow
+acceptance remains WP8.

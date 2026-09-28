@@ -1,8 +1,8 @@
 # Milestone 4 Implementation Plan: Researcher Onboarding and Provisioning
 
-- Status: active; WP1-WP6 complete locally (2026-09-25)
+- Status: active; WP1-WP7 complete locally (2026-09-28)
 - Prepared: 2026-09-24
-- Updated: 2026-09-25 (WP6 local dataset registration/materialization)
+- Updated: 2026-09-28 (WP7 reviewed specifications and readiness convergence)
 - Roadmap correspondence: [PLAN.md](../../PLAN.md) Milestone 5,
   "researcher onboarding and provisioning"
 - Governing documents: [PLAN.md](../../PLAN.md), [INTENT.md](../../INTENT.md),
@@ -300,8 +300,8 @@ unrun or unsupported.
 - [x] One locked Python/uv environment can be prepared and exactly verified.
 - [x] A strict local Site profile can be safely created and admitted.
 - [x] One local input can be registered, bound, removed, and restored exactly.
-- [ ] Researcher-authored strict Specs can be installed without hidden defaults.
-- [ ] Doctor readiness and experiment planning agree.
+- [x] Researcher-authored strict Specs can be installed without hidden defaults.
+- [x] Doctor readiness and experiment planning agree.
 - [ ] Empty-directory first Run and fresh-checkout reproduction both pass
   through installed commands without test-only setup or direct DVC commands.
 - [ ] Portable, local, generated, cached, and durable state remain separated.
@@ -541,6 +541,45 @@ wheel/source-archive installation, and hosted compatibility were not run. WP6
 deliberately admits only a local regular-file and local filesystem-remote
 profile; fresh artifact installs and the complete onboarding workflow remain
 WP8 acceptance.
+
+## WP7 verification record (2026-09-28)
+
+WP7 implements `study add` and `experiment add` through the public application
+facade and installed CLI. Preview reads one explicit absolute regular-file
+source without following links, dispatches through the existing strict
+versioned Study/Experiment models, validates Project/Study ancestry, planned
+revision, claims, output owners and policy, and uses the same exact input
+verification service and backend verifiers as Run planning. Only complete
+version-two declarations with current exact bindings can produce an executable
+plan. The approved plan pins source identity and bytes, Project and Study
+identity, conventional destination, ordered effects, policy and diagnostics.
+
+Execution reconstructs every pinned input, copies the reviewed UTF-8 TOML bytes
+unchanged to an absent conventional path through no-follow repository I/O,
+publishes the normal immutable provisioning manifest, and supports exact
+same-key recovery/replay. It never edits occupied TOML, generates scientific
+defaults, or performs Git operations. Deterministic initialization templates
+remain intentionally invalid active specifications; strict extra-field
+rejection exposes their unresolved placeholder marker as a typed diagnostic.
+
+`project doctor` retains its stable ordered checklist. For a selected complete
+Study and Experiment, its final execution finding now delegates to the
+production `experiment plan` path after the independent schema, Git, DVC,
+payload, environment, Site and owner checks pass. This keeps onboarding and
+planning on one model-dispatch, exact-binding and admission path instead of
+maintaining a second executable-readiness rule set.
+
+Focused WP7/onboarding/CLI/package/schema verification passed with **292
+tests**. A focused locked native-DVC/shared-verifier slice passed with **29
+tests in 291.31s (0:04:51)**. The complete locked base profile passed with
+**1385 tests and 63 expected native-DVC skips in 148.16s (0:02:28)**.
+Repository-wide Ruff lint and format, all **94** generated public schemas,
+offline lock freshness, **207** repository-local Markdown links, and
+`git diff --check` passed. The complete native-DVC profile, network data,
+credentials, alternate environment managers, MCP, schedulers, accelerators,
+fresh wheel/source-archive installation, the complete installed onboarding
+workflow, and hosted compatibility were not run; installed whole-workflow
+acceptance remains WP8.
 
 ## Risks and controls
 

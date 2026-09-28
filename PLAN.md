@@ -841,9 +841,10 @@ plan, effect, result and manifest models plus recoverable delivery semantics.
 WP3 implements safe exact Project initialization and read-only readiness
 diagnosis. WP4 implements locked Python/uv environment preparation and exact
 read-only verification. WP5 implements local Site/tool binding creation and
-read-only verification. Continue with local input registration,
-reviewed-spec convergence, and installed
-checkout-to-first-run acceptance in dependency order. Keep MCP at roadmap
+read-only verification. WP6 implements local input registration and exact
+materialization. WP7 implements reviewed-spec installation and converged
+doctor/planning admission. Continue with installed checkout-to-first-run
+acceptance in dependency order. Keep MCP at roadmap
 milestone 6 until these application/CLI services are stable, and do not pull
 synthesis, schedulers, network remotes, or autonomy into onboarding.
 

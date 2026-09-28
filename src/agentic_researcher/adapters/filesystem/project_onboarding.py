@@ -5,6 +5,7 @@ from __future__ import annotations
 import errno
 import os
 import stat
+from collections.abc import Callable
 from pathlib import Path, PurePosixPath
 
 from pydantic import ValidationError
@@ -291,9 +292,12 @@ class FilesystemProjectDoctor:
         self,
         project_selection: str | Path | None,
         site_selection: str | Path | None = None,
+        planning_admission: Callable[[str, str, OperationContext], tuple[bool, str]]
+        | None = None,
     ) -> None:
         self._selection = project_selection
         self._site_selection = site_selection
+        self._planning_admission = planning_admission
         self._loader = FilesystemConfigurationLoader()
 
     def diagnose(
@@ -310,7 +314,7 @@ class FilesystemProjectDoctor:
             anchor = self._loader.discover_project(root)
             loaded = self._loader.load_project(anchor)
             project = loaded.value
-            payload = Path(loaded.location).read_bytes()
+            payload = (Path(anchor.location) / loaded.location).read_bytes()
             project_identity = ProvisioningInputIdentity(
                 kind="document",
                 owner="portable-git",
@@ -371,7 +375,7 @@ class FilesystemProjectDoctor:
             ),
         )
         owner_ready = project is not None and _generated_owner_ready(root, project)
-        execution_ready = all(
+        prerequisite_ready = all(
             (
                 schema_ready,
                 git_ready,
@@ -382,6 +386,21 @@ class FilesystemProjectDoctor:
                 owner_ready,
             )
         )
+        planning_ready = request.experiment_id is not None
+        planning_message = (
+            "Select one complete Study and Experiment to check planning admission."
+        )
+        if prerequisite_ready and request.experiment_id is not None:
+            if self._planning_admission is None:
+                planning_ready = True
+                planning_message = (
+                    "All checked prerequisites for the selected execution are ready."
+                )
+            else:
+                planning_ready, planning_message = self._planning_admission(
+                    request.study_id, request.experiment_id, context
+                )
+        execution_ready = prerequisite_ready and planning_ready
         findings = (
             _finding(
                 "project.schema",
@@ -455,8 +474,10 @@ class FilesystemProjectDoctor:
                 "project.execution",
                 execution_ready,
                 (
-                    "All checked prerequisites for the selected execution are ready."
+                    planning_message
                     if execution_ready
+                    else planning_message
+                    if prerequisite_ready
                     else "Execution remains blocked by one or more independent prerequisites."
                 ),
                 "Resolve the blocked findings above before planning execution."

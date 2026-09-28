@@ -90,7 +90,10 @@ from agentic_researcher.application.evidence_selection import (
     validate_reproduction_source,
 )
 from agentic_researcher.application.facade import ResearchApplication
-from agentic_researcher.application.input_bindings import verify_declared_inputs
+from agentic_researcher.application.input_bindings import (
+    InputVerifierRouter,
+    verify_declared_inputs,
+)
 from agentic_researcher.application.onboarding import (
     DataMaterializationPlan,
     DataMaterializationResult,
@@ -167,6 +170,12 @@ from agentic_researcher.application.site_onboarding import (
     SiteInspection,
     SiteOnboardingCommands,
 )
+from agentic_researcher.application.specification_onboarding import (
+    ExperimentInstallationInspection,
+    SpecificationInstallationInspector,
+    SpecificationOnboardingService,
+    StudyInstallationInspection,
+)
 from agentic_researcher.application.synthesis import StudyReviewService
 
 __all__ = [
@@ -211,6 +220,7 @@ __all__ = [
     "ExperimentAddPreviewRequest",
     "ExperimentInstallationPlan",
     "ExperimentInstallationResult",
+    "ExperimentInstallationInspection",
     "EvidenceExclusion",
     "EvidenceQueryService",
     "RunComparisonApplication",
@@ -226,6 +236,7 @@ __all__ = [
     "LocalRunResult",
     "LocalRunRuntime",
     "InputSelection",
+    "InputVerifierRouter",
     "PlanningContext",
     "PlanningIdentityResolver",
     "PlanningIdentitySnapshot",
@@ -295,6 +306,9 @@ __all__ = [
     "StudyAddPreviewRequest",
     "StudyInstallationPlan",
     "StudyInstallationResult",
+    "StudyInstallationInspection",
+    "SpecificationInstallationInspector",
+    "SpecificationOnboardingService",
     "StudyGetRequest",
     "StudyQueryService",
     "StudyPlanPreview",

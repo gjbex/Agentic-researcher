@@ -50,6 +50,10 @@ class ProjectProvisioningCommands(Protocol):
 
     def data_materialize(self, request, *, context: OperationContext): ...
 
+    def study_add(self, request, *, context: OperationContext): ...
+
+    def experiment_add(self, request, *, context: OperationContext): ...
+
 
 class StudyCommands(Protocol):
     def get(self, request, *, context: OperationContext): ...
@@ -172,6 +176,18 @@ class ResearchApplication:
         if self._onboarding is None:
             _unavailable(context)
         return self._onboarding.data_materialize(request, context=context)
+
+    def study_add(self, request: BaseModel, *, context: OperationContext) -> BaseModel:
+        if self._onboarding is None:
+            _unavailable(context)
+        return self._onboarding.study_add(request, context=context)
+
+    def experiment_add(
+        self, request: BaseModel, *, context: OperationContext
+    ) -> BaseModel:
+        if self._onboarding is None:
+            _unavailable(context)
+        return self._onboarding.experiment_add(request, context=context)
 
     def project_inspect(
         self, request: ProjectInspectRequest, *, context: OperationContext
