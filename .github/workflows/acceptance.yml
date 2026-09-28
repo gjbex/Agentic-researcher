@@ -14,9 +14,9 @@ jobs:
   distribution:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      UV_CACHE_DIR: ${{ runner.temp }}/distribution-uv-cache
     steps:
+      - name: Configure uv cache
+        run: echo "UV_CACHE_DIR=${RUNNER_TEMP}/distribution-uv-cache" >> "${GITHUB_ENV}"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
