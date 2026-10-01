@@ -192,8 +192,15 @@ proves the installed empty-directory first Run and fresh-clone
 materialization/reproduction/comparison workflow for both wheel and source
 archive installations; see the
 [checkout-to-first-Run guide](docs/checkout-to-first-run.md).
-The next dependency-ordered roadmap milestone is the MCP interface; synthesis,
-publication, schedulers, network remotes, and bounded autonomy remain later work.
+The active milestone is
+[guided skills](docs/implementation_plans/M5_PLAN.md). Its WP1
+[ownership decision](docs/adr/0013-guided-skills-bindings-and-distribution.md)
+and [skill package/binding contract](docs/skill-contracts.md) now define the
+canonical repository bundle, transport-neutral workflow ownership, initial CLI
+JSON bindings, approval stops, compatibility, and later equivalent MCP
+selection. No researcher-facing skill or skill validator is implemented yet;
+those begin in WP2. The MCP interface, synthesis, publication, schedulers,
+network remotes, and bounded autonomy remain later work.
 
 ## Design documents
 
@@ -204,6 +211,8 @@ publication, schedulers, network remotes, and bounded autonomy remain later work
   criteria.
 - [The implementation-plan index](docs/implementation_plans/README.md) expands
   each roadmap milestone into dependency-ordered work packages and evidence.
+- [The guided skill contracts](docs/skill-contracts.md) define the first-party
+  package, binding, compatibility, and distribution boundaries.
 
 ## Development setup
 
@@ -285,7 +294,9 @@ that matrix is not evidence that those hosted jobs have passed.
 - `examples/` contains small versioned research fixtures; the tiny study is
   executable through the library-level end-to-end test.
 - `schemas/` contains the generated, reviewable implemented public schema set.
-- `skills/` will contain researcher-facing workflow skills.
+- `skills/` is the canonical separate source for researcher-facing workflow
+  skills; M5 WP1 defines its package/binding contract and WP2 begins the first
+  actual skill.
 
 Generated runtime state belongs under `.research/` and generated root-level
 results under `results/`; both are ignored. In the local tiny study,

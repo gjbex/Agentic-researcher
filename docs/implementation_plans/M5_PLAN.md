@@ -1,11 +1,13 @@
 # Milestone 5 Implementation Plan: Guided Skills
 
-- Status: planned
+- Status: in progress (WP1 contracts complete)
 - Prepared: 2026-09-28
+- Updated: 2026-10-01 (WP1 skill/binding/distribution contracts)
 - Roadmap correspondence: [PLAN.md](../../PLAN.md) Milestone 6,
   "guided skills"
 - Governing documents: [PLAN.md](../../PLAN.md), [INTENT.md](../../INTENT.md),
-  the [accepted decisions](../adr/), the
+  [ADR 0013](../adr/0013-guided-skills-bindings-and-distribution.md), the
+  [skill package and binding contracts](../skill-contracts.md), the
   [application command contracts](../application-command-contracts.md), and the
   [onboarding command contracts](../onboarding-command-contracts.md)
 - Depends on: the locally completed
@@ -419,7 +421,7 @@ unrun or unsupported.
 
 ## Milestone acceptance checklist
 
-- [ ] The skill/binding/distribution ADR and package contract are accepted.
+- [x] The skill/binding/distribution ADR and package contract are accepted.
 - [ ] All eight initial skill packages have valid metadata, confined linked
   resources, and discriminating selection descriptions.
 - [ ] Every executable step maps to an implemented stable application operation
@@ -457,3 +459,53 @@ unrun or unsupported.
 | Skill and CLI releases drift | Version the binding contract, validate every operation against installed artifacts, and fail closed on incompatible schemas |
 | Repository and wheel carry divergent skill copies | Keep root `skills/` canonical and separate from the Python import package; test clean-checkout bundle plus wheel/sdist CLI combinations |
 
+## WP1 verification record (2026-10-01)
+
+WP1 adds accepted
+[ADR 0013](../adr/0013-guided-skills-bindings-and-distribution.md) and the
+normative [skill package and binding contracts](../skill-contracts.md). Together
+they assign one canonical owner for transport-neutral workflow text, CLI binding
+details, discovery/display metadata, runtime semantics, the repository skill
+bundle, and the separate Python CLI distribution. They freeze the
+`ar-skill-v1` package and `ar-cli-json-v1` compatibility profiles, exact
+preview/approval stopping rules, fail-closed version handling, and the
+conditions for later equivalent MCP selection without adding an MCP dependency.
+
+The reconciled initial inventory contains **8** skill names and **15** distinct
+stable operations. Every operation maps to an implemented installed
+`agentic-researcher` noun/verb and committed public version-one request,
+preview/result, and `FrameworkError` schema. The contract records the important
+typed outcomes: validation exit 2, synchronous process exit 9, scientific
+non-acceptance exit 10, successful blocked/readiness or noncomparability
+findings, exact plan-digest approval for plan-bound onboarding, the bounded
+`data.materialize` exception, and policy admission without fabricated authority
+for Run operations.
+
+The package deliberately adds no skill directory, validator, runtime command,
+schema, Python-package copy, MCP tool, private-library binding, direct-DVC path,
+or generated state. Those remain dependency-ordered WP2 through WP8 work.
+Verification used the installed parser's top-level help plus all **15** admitted
+command help paths. Repository Markdown links, diff hygiene, and the locked base
+profile then passed with **1388 tests and 64 expected optional-DVC skips in
+328.32s (0:05:28)**. The Markdown checker resolved **245** repository-local
+links; Ruff lint passed and format verified **243** Python files; generated
+schemas, the offline lock, and `git diff --check` were fresh/clean. The
+verification environment used uv 0.12.10, CPython 3.11.16, pytest 9.1.1, and
+Ruff 0.16.5.
+
+The first isolated installed-help invocation did not reach the CLI because the
+new task-specific uv cache lacked `pygments==2.21.0` and sandboxed DNS could not
+resolve `files.pythonhosted.org`. Repeating the exact locked base-profile command
+with approved dependency download populated the cache; the top-level and all 15
+operation help paths then passed. This was environment bootstrap failure, not a
+CLI or contract failure.
+
+One final Markdown recheck briefly failed during repository traversal with
+`FileNotFoundError` for the sandbox-injected `.aws` directory. The directory was
+present on immediate inspection and the unchanged command then resolved all 245
+links again; this was a transient sandbox filesystem race, not a broken link.
+
+Native DVC scenarios, skill behavior scenarios, independent wheel/source skill
+acceptance, MCP, hosted-model forward evaluation, network remotes, credentials,
+schedulers, publication, accepted synthesis, and hosted compatibility are not
+part of this contract-only package and were not run.

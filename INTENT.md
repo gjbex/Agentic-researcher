@@ -68,6 +68,17 @@ production planning admission used by `experiment plan`. WP8 proves the whole
 local sequence through independent wheel and source-archive installations,
 including a satisfied first Run and fresh-clone linked reproduction/comparison.
 
+Implementation M5 / roadmap milestone 6 is governed by
+[ADR 0013](docs/adr/0013-guided-skills-bindings-and-distribution.md) and the
+[skill package and binding contracts](docs/skill-contracts.md). WP1 assigns the
+root `skills/` tree as the canonical bundle, keeps workflow text separate from
+the initial `agentic-researcher --json` binding, reconciles the first eight
+skills to 15 implemented public operations and version-one schemas, and defines
+fail-closed compatibility plus later equivalent MCP substitution. This contract
+does not yet implement a researcher-facing skill, validation harness, MCP
+transport, or new application capability; those remain dependency-ordered M5
+WP2 onward and roadmap milestone 7 respectively.
+
 ## Goals
 
 - Make experimental inputs, parameters, code, environment, outputs, and

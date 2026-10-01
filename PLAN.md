@@ -654,6 +654,13 @@ workflow, decision points, limitations, and interpretation. Deterministic
 application services continue to enforce schemas, lifecycle, policy, path
 confinement, execution, and provenance.
 
+The corresponding [zero-based M5 implementation plan](docs/implementation_plans/M5_PLAN.md)
+defines the dependency-ordered work packages. Its accepted
+[ADR 0013](docs/adr/0013-guided-skills-bindings-and-distribution.md) and
+[skill package and binding contracts](docs/skill-contracts.md) govern workflow,
+binding, metadata, compatibility, approval, and distribution ownership. Those
+WP1 contracts do not by themselves implement or distribute a skill.
+
 Skill workflows must be transport-neutral. Each executable step names a stable
 application operation, its required capability, expected public result or error
 schema, side-effect class, and any approval requirement. The initial binding

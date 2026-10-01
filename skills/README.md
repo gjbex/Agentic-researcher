@@ -1,8 +1,10 @@
 # Skills
 
-This directory will contain researcher-facing skills that compose stable public
-application operations into study-design, execution, validation, comparison,
-reproduction, and synthesis workflows.
+This directory is the canonical source for researcher-facing skills that
+compose stable public application operations into study-design, execution,
+validation, comparison, reproduction, and provenance-audit workflows. It is a
+separate artifact from the Python wheel and source archive; they distribute the
+installed CLI and do not carry a duplicate skill tree.
 
 Scientific workflow guidance is transport-neutral. Initial executable bindings
 may use the installed `agentic-researcher` CLI with explicit JSON output. When
@@ -14,3 +16,13 @@ Skills must not implement safety, lifecycle, or provenance rules that are absent
 from the deterministic application services. They must not parse human-readable
 CLI output, import internal application or adapter objects, invoke DVC directly,
 or claim capabilities that the application layer does not provide.
+
+[ADR 0013](../docs/adr/0013-guided-skills-bindings-and-distribution.md)
+assigns workflow, binding, metadata, approval, and distribution ownership. The
+normative [skill package and binding contract](../docs/skill-contracts.md)
+defines the `ar-skill-v1` package, initial `ar-cli-json-v1` binding, and the 15
+public operations admitted for the first eight skills.
+
+M5 WP1 establishes those contracts only. The first actual skill package and
+repository validator are dependency-ordered WP2 work; no empty or speculative
+skill directory is added here.
