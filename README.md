@@ -198,9 +198,11 @@ The active milestone is
 and [skill package/binding contract](docs/skill-contracts.md) now define the
 canonical repository bundle, transport-neutral workflow ownership, initial CLI
 JSON bindings, approval stops, compatibility, and later equivalent MCP
-selection. No researcher-facing skill or skill validator is implemented yet;
-those begin in WP2. The MCP interface, synthesis, publication, schedulers,
-network remotes, and bounded autonomy remain later work.
+selection. WP2 now supplies the repository validator and the first
+`plan-experiment-run` package with six read-only public-operation bindings and
+disposable installed-CLI scenarios. The other seven initial skills, MCP
+interface, synthesis, publication, schedulers, network remotes, and bounded
+autonomy remain later work.
 
 ## Design documents
 
@@ -224,6 +226,7 @@ compatibility declaration is in `pyproject.toml`; the repository requires uv
 ```bash
 uv sync --locked
 uv run --locked python scripts/generate_schemas.py --check
+uv run --locked python scripts/check_skills.py --root skills
 uv run --locked pytest
 uv run --locked ruff check .
 uv run --locked ruff format --check .
@@ -295,8 +298,7 @@ that matrix is not evidence that those hosted jobs have passed.
   executable through the library-level end-to-end test.
 - `schemas/` contains the generated, reviewable implemented public schema set.
 - `skills/` is the canonical separate source for researcher-facing workflow
-  skills; M5 WP1 defines its package/binding contract and WP2 begins the first
-  actual skill.
+  skills; M5 WP2 implements `plan-experiment-run` as the first validated package.
 
 Generated runtime state belongs under `.research/` and generated root-level
 results under `results/`; both are ignored. In the local tiny study,

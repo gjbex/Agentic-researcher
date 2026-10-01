@@ -1,0 +1,4 @@
+interface:
+  display_name: "Plan Experiment Run"
+  short_description: "Review a resolved experiment plan safely"
+  default_prompt: "Use $plan-experiment-run to review a read-only resolved plan for my selected Experiment."

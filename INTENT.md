@@ -74,10 +74,12 @@ Implementation M5 / roadmap milestone 6 is governed by
 root `skills/` tree as the canonical bundle, keeps workflow text separate from
 the initial `agentic-researcher --json` binding, reconciles the first eight
 skills to 15 implemented public operations and version-one schemas, and defines
-fail-closed compatibility plus later equivalent MCP substitution. This contract
-does not yet implement a researcher-facing skill, validation harness, MCP
-transport, or new application capability; those remain dependency-ordered M5
-WP2 onward and roadmap milestone 7 respectively.
+fail-closed compatibility plus later equivalent MCP substitution. WP2 adds the
+repository skill validator and the first `plan-experiment-run` vertical slice,
+proving read-only installed-CLI planning for valid, invalid, unavailable, and
+missing-information cases in disposable roots. The remaining seven skills and
+cross-skill/distribution acceptance remain dependency-ordered M5 work. MCP and
+new application capabilities remain roadmap milestone 7 or later.
 
 ## Goals
 
@@ -616,8 +618,8 @@ preprocessing provenance.
 ### `plan-experiment-run`
 
 Resolve parameters and inputs, check available capabilities, estimate resource
-use, identify missing information, and present the frozen plan and approvals
-before execution.
+use, identify missing information, and present the resolved preview, readiness,
+and required approvals without freezing or executing a Run.
 
 ### `execute-and-monitor-experiment`
 

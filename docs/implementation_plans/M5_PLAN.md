@@ -1,8 +1,8 @@
 # Milestone 5 Implementation Plan: Guided Skills
 
-- Status: in progress (WP1 contracts complete)
+- Status: in progress (WP1-WP2 complete)
 - Prepared: 2026-09-28
-- Updated: 2026-10-01 (WP1 skill/binding/distribution contracts)
+- Updated: 2026-10-01 (WP2 validator and planning vertical slice)
 - Roadmap correspondence: [PLAN.md](../../PLAN.md) Milestone 6,
   "guided skills"
 - Governing documents: [PLAN.md](../../PLAN.md), [INTENT.md](../../INTENT.md),
@@ -40,7 +40,7 @@ autonomy is M8 / roadmap Milestone 9.
 
 ## Starting point
 
-The checkout already provides:
+At the start of the milestone, the checkout already provided:
 
 - a locally completed installed CLI and public application facade for Project
   inspection/readiness, Study and Experiment onboarding/validation/planning,
@@ -54,12 +54,12 @@ The checkout already provides:
 - an installed empty-directory-to-first-Run and fresh-clone reproduction path;
 - local and DVC tiny-study fixtures with process-failing, scientifically
   unsatisfied, unavailable-capability, and corrupt/missing-evidence cases; and
-- an empty `skills/` source boundary whose README already requires
+- an empty `skills/` source boundary whose README already required
   transport-neutral guidance and public-operation bindings.
 
-No researcher-facing skill package or skill validation/evaluation harness is
-implemented yet. The Python wheel is the CLI distribution; root-level
-`skills/` is the intended canonical skill-bundle source.
+At that point no researcher-facing skill package or skill
+validation/evaluation harness was implemented. The Python wheel is the CLI
+distribution; root-level `skills/` is the canonical skill-bundle source.
 
 ## Milestone boundaries
 
@@ -509,3 +509,53 @@ Native DVC scenarios, skill behavior scenarios, independent wheel/source skill
 acceptance, MCP, hosted-model forward evaluation, network remotes, credentials,
 schedulers, publication, accepted synthesis, and hosted compatibility are not
 part of this contract-only package and were not run.
+
+## WP2 verification record (2026-10-01)
+
+WP2 adds the repository-owned `scripts/check_skills.py` validator and the first
+canonical skill package, `plan-experiment-run`. The package keeps its
+transport-neutral decision workflow in `SKILL.md`, display metadata in
+`agents/openai.yaml`, and six installed-CLI operation declarations in
+`references/cli-binding.md`. The validator checks package and frontmatter
+names, compatibility metadata, quoted UI metadata, confined and present linked
+resources, scaffold markers, declared public models and effects, literal JSON
+argument vectors, and the prohibitions on shell/Python execution, direct DVC,
+private imports, and generated-state probing.
+
+The disposable acceptance fixtures copy the canonical package, construct and
+commit a temporary Project, write only a temporary Site file, and replace the
+inherited process environment with an explicit minimal allowlist plus isolated
+XDG and Git configuration. This prevents the scenarios from reading a user's
+installed skills, Site configuration, caches, credentials, or generated
+evidence. All six declared commands resolve through the installed
+`agentic-researcher` executable and produce one public-model JSON document.
+The valid planning path, typed invalid-specification exit 2, typed unavailable-
+capability exit 6, and missing-information preflight all passed without
+creating `.research/`, `results/`, a Run, an ExecutionAttempt, or evidence.
+
+The repository validator checked **1** package; the generic skill-package
+validator also passed. The focused structural and CLI slice passed **15 tests
+in 8.80s**. The complete locked base profile then passed **1403 tests with 64
+expected optional-DVC skips in 166.94s (0:02:46)**. The Markdown checker
+resolved **246** repository-local links; Ruff lint passed and format verified
+**248** Python files; generated schemas, the offline lock, and
+`git diff --check` were fresh/clean. The verification environment used uv
+0.12.10, CPython 3.11.16, pytest 9.1.1, and Ruff 0.16.5.
+
+The first isolated diagnostic invocation did not reach the CLI because its new
+task-specific uv cache lacked `typing-extensions==4.16.0` and sandboxed DNS
+could not resolve the package index. Repeating the same locked command with the
+approved dependency download populated the cache; the diagnostic then returned
+the expected typed `capability.unavailable` result without a Site binding. A
+direct convenience invocation of the generic skill validator also met the
+repository's unavailable pyenv `3.11` shim; running that validator with the
+locked project interpreter passed. The Markdown checker briefly encountered
+the sandbox-injected `.aws` directory disappearing during traversal; the
+unchanged retry resolved all 246 links. These were environment bootstrap and
+sandbox traversal failures, not product or contract failures.
+
+The optional native-DVC profile was not run because WP2 adds only read-only
+planning bindings and base-profile fixtures. Independent wheel/source-archive
+skill acceptance, the remaining seven skills, hosted-model forward evaluation,
+MCP, network remotes, credentials, schedulers, publication, accepted synthesis,
+and hosted compatibility remain deferred and unrun.

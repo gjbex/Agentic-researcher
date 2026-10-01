@@ -2,8 +2,8 @@
 
 - Contract status: accepted by
   [ADR 0013](adr/0013-guided-skills-bindings-and-distribution.md)
-- Implementation status: M5 WP1 contract; skill packages and validation begin
-  in WP2
+- Implementation status: M5 WP1 contract; WP2 validator and first
+  `plan-experiment-run` package implemented
 - Date: 2026-10-01
 - Package contract: `ar-skill-v1`
 - Initial binding contract: `ar-cli-json-v1`
@@ -117,7 +117,18 @@ that documentation is not locally present.
 ## Executable-step declaration
 
 Every operation used by a skill has one declaration in its CLI binding
-reference. The declaration includes:
+reference. `cli-binding.md` begins with YAML frontmatter containing the binding
+contract, matching skill name, preflight behavior, and ordered operation
+declarations. The repository validator treats this metadata as the
+machine-checkable projection of the reviewed prose; it is not a second runtime
+API or permission manifest.
+
+The binding preflight declares nonempty `required-context` plus
+`missing-information: stop-before-invocation` and
+`missing-authority: stop-before-mutation`. Each operation declaration contains
+exactly `operation`, `command`, `purpose`, `required`, `argv`, `request-models`,
+`result-models`, `error-model`, `effect`, `policy-action`, `approval`, `exits`,
+`limitations`, and `stop-condition`. The declaration includes:
 
 1. stable dotted operation and exact noun/verb command;
 2. purpose within the scientific workflow;
@@ -154,6 +165,13 @@ interpolation, quoting advice, or permission to construct a shell string. A
 binding invokes the vector without a shell and consumes exactly one complete
 JSON document from stdout. Diagnostics on stderr are never parsed as protocol
 fields.
+
+The validator rejects undocumented operations, model/effect/policy/approval
+drift, direct DVC, executable shell or Python fences, shell syntax inside
+vectors, private imports, generated-state probes, human-output bindings, and
+missing public schemas. Scenario tests still have to execute the declared
+vectors: structural validation alone does not prove runtime compatibility or
+useful scientific guidance.
 
 ## Reconciled operation inventory
 
@@ -317,7 +335,7 @@ and committed public v1 schemas. It deliberately excludes `run.promote`,
 MCP, private library entry points, and direct DVC because none belongs to the
 initial skill budget.
 
-WP1 establishes contracts only. The skill validator, first
-`plan-experiment-run` package, scenario tests, remaining seven skills,
-independent forward evaluations, and clean-install distribution acceptance are
-dependency-ordered work for M5 WP2 through WP8.
+WP1 established the contracts. WP2 implements the repository validator, the
+first `plan-experiment-run` package, and its deterministic scenario tests. The
+remaining seven skills, independent forward evaluations, and clean-install
+distribution acceptance remain dependency-ordered work for M5 WP3 through WP8.

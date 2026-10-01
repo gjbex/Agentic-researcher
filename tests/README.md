@@ -62,6 +62,24 @@ satisfied linked reproduction with comparison. `scripts/check_distribution.py`
 runs the same journey for independent wheel and source-archive installations
 while confirming that DVC remains absent from the base distribution.
 
+M5 WP2 adds `skills/test_skill_validation.py` and
+`contract/test_skill_cli_bindings.py`. They copy the canonical
+`plan-experiment-run` package into a disposable skill root, validate names,
+frontmatter, UI metadata, confined resources, executable declarations and
+prohibited bindings, then run all six declared operations through the installed
+CLI against a disposable Git Project and Site profile. Valid, invalid-spec,
+unavailable-capability, and missing-information paths create no `.research/`,
+`results/`, Run, attempt, evidence, or user-global skill/Site state.
+
+Run the focused slice with:
+
+```bash
+uv run --isolated --locked --no-group dvc-test \
+  python scripts/check_skills.py --root skills
+uv run --isolated --locked --no-group dvc-test \
+  pytest -q tests/skills tests/contract/test_skill_cli_bindings.py
+```
+
 M3 WP6 adds `unit/test_m3_delivery.py` and the production-composition cases in
 `unit/test_m3_bootstrap.py`. They cover atomic durable delivery ownership,
 payload/digest integrity, independent-process same-key replay without extra
