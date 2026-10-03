@@ -23,8 +23,10 @@ def test_canonical_skill_and_disposable_copy_pass_validation(
     assert canonical.failures == ()
     assert copied.failures == ()
     assert tuple(package.name for package in copied.packages) == (
+        "compare-experiment-runs",
         "design-computational-experiment",
         "design-computational-study",
+        "execute-and-monitor-experiment",
         "plan-experiment-run",
         "prepare-versioned-inputs",
     )
@@ -49,7 +51,7 @@ def test_repository_validator_cli_accepts_disposable_skill_root(
     )
 
     assert completed.returncode == 0
-    assert completed.stdout == "Checked 4 skill package(s).\n"
+    assert completed.stdout == "Checked 6 skill package(s).\n"
     assert completed.stderr == ""
 
 

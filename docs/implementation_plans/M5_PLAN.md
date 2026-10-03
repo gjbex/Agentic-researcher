@@ -1,8 +1,8 @@
 # Milestone 5 Implementation Plan: Guided Skills
 
-- Status: in progress (WP1-WP4 complete)
+- Status: in progress (WP1-WP5 complete)
 - Prepared: 2026-09-28
-- Updated: 2026-10-03 (WP4 versioned-input preparation)
+- Updated: 2026-10-03 (WP5 synchronous execution and comparison)
 - Roadmap correspondence: [PLAN.md](../../PLAN.md) Milestone 6,
   "guided skills"
 - Governing documents: [PLAN.md](../../PLAN.md), [INTENT.md](../../INTENT.md),
@@ -661,3 +661,59 @@ Independent wheel/source-archive skill acceptance, the remaining four skills,
 hosted-model forward evaluation, MCP, network remotes, credentials, schedulers,
 publication, accepted synthesis, and hosted compatibility remain deferred and
 unrun.
+
+## WP5 verification record (2026-10-03)
+
+WP5 adds the canonical `execute-and-monitor-experiment` and
+`compare-experiment-runs` packages. The execution workflow binds the existing
+`experiment.plan`, `run.submit`, and `run.status` operations into an explicit
+plan/preview/authorize/submit/inspect sequence. It states before authorization
+that submission blocks to a terminal result and that no durable background job,
+scheduler handle, public retry, or cross-process cancellation operation exists.
+It keeps process termination, frozen scientific checks, and accepted scientific
+conclusions distinct.
+
+The comparison workflow binds `run.status` and `run.compare` around two exact
+Run/manifest/finalized-attempt selections. It preserves left/right order,
+previews exact-evidence and compatibility findings before immutable publication,
+and stops on noncomparability or missing evidence. Its review names scope,
+parameters, seeds, inputs, code, dependencies, environment, determinism,
+scientifically relevant resources, process/scientific outcome, observation
+direction, and native-query availability while refusing causal or statistical
+interpretation. Where the version-one result returns only an exact Comparison
+reference rather than inline changed-variable or observed-difference records,
+the skill reports the dimension as unexposed instead of probing generated state.
+
+Installed-process scenarios validate all five declared binding uses and public
+models/effects/approvals. They prove satisfied synchronous submission and
+terminal status, deterministic nonzero process failure, timeout, observed
+foreground cancellation, scientific-check exit 10, and policy-denied execution
+with no Run mutation. Comparison scenarios prove preview before publication,
+same-key replay, all returned compatibility dimensions, successful typed
+noncomparability reporting without publication, and missing exact-manifest
+rejection without effects. Durable test evidence distinguishes timeout,
+cancellation, and exit-status termination; the skill itself truthfully retains
+the public `invocation-unsuccessful` classification when the typed result does
+not expose a more specific reason.
+
+The repository validator checked **6** packages and the generic Codex skill
+validator accepted both new packages. The focused structural and installed-CLI
+slice passed **20 tests in 44.30s**. The complete locked base profile passed
+**1423 tests with 65 expected optional-DVC skips in 222.99s (0:03:42)**. The
+Markdown checker resolved **251** repository-local links; Ruff lint passed and
+format verified **262** Python files; generated schemas, the offline lock, and
+`git diff --check` were fresh/clean.
+
+The new task-specific uv cache initially lacked locked artifacts and sandboxed
+DNS prevented their download. Repeating the same locked command with approved
+dependency access populated the cache; this was environment bootstrap failure,
+not a product or contract failure. A final sandboxed Ruff format traversal also
+saw the overlay's transient `.aws` path disappear after reporting all files
+formatted; the unchanged check outside that overlay passed.
+
+The optional native-DVC profile was not run because WP5's new bounded scenarios
+exercise the admitted local synchronous executor and filesystem-owned exact
+inputs. Independent wheel/source-archive skill acceptance, the remaining two
+skills, hosted-model forward evaluation, MCP, schedulers, background jobs,
+public retry/cross-process cancellation, publication, accepted synthesis, and
+hosted compatibility remain deferred and unrun.

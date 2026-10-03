@@ -1,0 +1,4 @@
+interface:
+  display_name: "Compare Experiment Runs"
+  short_description: "Compare two exact Run evidence selections safely"
+  default_prompt: "Use $compare-experiment-runs to preview and review a comparison of two exact Run evidence selections."

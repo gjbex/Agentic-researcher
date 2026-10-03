@@ -81,6 +81,15 @@ exact-plan approval, stale-source rejection, researcher-owned Spec installation,
 checksum failure, fresh-clone restoration, and occupied-target preservation
 through the skill's installed-CLI vectors.
 
+M5 WP5 adds `contract/test_execution_comparison_skill_cli_bindings.py`. Its
+installed-process scenarios preserve the synchronous execution boundary and
+exercise satisfied execution/status, deterministic process failure, timeout,
+observed foreground cancellation, scientific exit 10, absent execution
+authority, exact comparison preview/publication/replay, successful
+noncomparability reporting, and missing exact evidence. The tests distinguish
+typed submission outcomes from durable attempt termination and never treat a
+comparison as causal interpretation.
+
 Run the focused slice with:
 
 ```bash
@@ -89,7 +98,8 @@ uv run --isolated --locked --no-group dvc-test \
 uv run --isolated --locked --no-group dvc-test \
   pytest -q tests/skills tests/contract/test_skill_cli_bindings.py \
   tests/contract/test_design_skill_cli_bindings.py \
-  tests/contract/test_input_skill_cli_bindings.py
+  tests/contract/test_input_skill_cli_bindings.py \
+  tests/contract/test_execution_comparison_skill_cli_bindings.py
 uv run --isolated --locked --group dvc-test \
   pytest -q tests/integration/test_m5_input_skill_cli.py
 ```

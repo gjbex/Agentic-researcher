@@ -30,5 +30,8 @@ scenarios. M5 WP3 adds `design-computational-study` and
 reviewed drafts to the existing exact preview-and-approval paths. M5 WP4 adds
 `prepare-versioned-inputs` for local regular files and Site-bound local DVC
 storage, with exact registration approval and reviewed-binding materialization.
-Later skill directories remain dependency-ordered work; no empty or speculative
-package is added here.
+M5 WP5 adds `execute-and-monitor-experiment` for synchronous foreground
+submission and terminal status inspection, plus `compare-experiment-runs` for
+previewed immutable comparison of two exact evidence selections. Later skill
+directories remain dependency-ordered work; no empty or speculative package is
+added here.

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Execute and Monitor Experiment"
+  short_description: "Run one experiment synchronously and inspect evidence"
+  default_prompt: "Use $execute-and-monitor-experiment to preview, authorize, execute, and inspect one computational Experiment."
