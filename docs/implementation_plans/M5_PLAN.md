@@ -1,8 +1,8 @@
 # Milestone 5 Implementation Plan: Guided Skills
 
-- Status: in progress (WP1-WP3 complete)
+- Status: in progress (WP1-WP4 complete)
 - Prepared: 2026-09-28
-- Updated: 2026-10-03 (WP3 Study and Experiment design skills)
+- Updated: 2026-10-03 (WP4 versioned-input preparation)
 - Roadmap correspondence: [PLAN.md](../../PLAN.md) Milestone 6,
   "guided skills"
 - Governing documents: [PLAN.md](../../PLAN.md), [INTENT.md](../../INTENT.md),
@@ -610,3 +610,54 @@ bindings. Independent wheel/source-archive skill acceptance, the remaining five
 skills, hosted-model forward evaluation, MCP, network remotes, credentials,
 schedulers, publication, accepted synthesis, and hosted compatibility remain
 deferred and unrun.
+
+## WP4 verification record (2026-10-03)
+
+WP4 adds the canonical `prepare-versioned-inputs` package for external local
+regular files, filesystem-owned exact bindings, and the Site-selected local DVC
+object-remote workflow. The transport-neutral workflow requires an explicit
+raw/reference/processed/generated classification, origin, known license/access
+conditions, ownership, and preprocessing limitations while leaving unavailable
+metadata visibly unknown. SHA-256 and size come from exact-byte inspection,
+never researcher or agent guesswork.
+
+The installed CLI binding covers `project.doctor`, `study.validate`,
+`experiment.validate`, `data.register`, and `data.materialize`. Registration
+always previews and executes only the preserved plan with the same actor, a
+caller-owned idempotency key, and approval of the exact plan digest.
+Materialization is limited to an exact binding already installed in a reviewed
+version-2 declaration. The skill presents the proposed TOML fragment but does
+not edit an active Spec, invoke DVC directly, inspect generated state, use a
+network remote, or acquire credentials.
+
+Base-profile installed-process scenarios resolve all declared help paths and
+public models/effects/approvals, reject symlinks, directories, and special
+files, and report a missing DVC Site capability without creating the target or
+generated state. The focused native-DVC scenario proves missing-approval and
+stale-source rejection, exact registration with the external source unchanged,
+no automatic Spec edit, explicit researcher installation and validation of the
+returned fragment, checksum-failure handling, restoration into a fresh clone
+with no payload or cache, and preservation of a differing occupied target.
+Network and credential requirements are declared unsupported before mutation.
+
+The repository validator checked **4** packages and the generic Codex skill
+validator accepted the new package. The focused base slice passed **16 tests in
+6.72s**; the focused native-DVC scenario passed **1 test in 95.64s** using DVC
+3.67.1. The complete locked base profile passed **1413 tests with 65 expected
+optional-DVC skips in 172.69s (0:02:52)**. The Markdown checker resolved **249**
+repository-local links; Ruff lint passed and format verified **257** Python
+files; generated schemas, the offline lock, and `git diff --check` were
+fresh/clean.
+
+The new task-specific uv caches initially lacked locked base and optional-DVC
+artifacts; sandboxed DNS prevented their download. Repeating the same locked
+commands with approved dependency access populated the caches. The Markdown
+checker also encountered the sandbox overlay's transient `.aws` path twice;
+the same check outside that overlay passed. These were environment bootstrap
+and sandbox traversal failures, not product or contract failures.
+
+Only the WP4 native-DVC scenario was run, not the complete optional-DVC suite.
+Independent wheel/source-archive skill acceptance, the remaining four skills,
+hosted-model forward evaluation, MCP, network remotes, credentials, schedulers,
+publication, accepted synthesis, and hosted compatibility remain deferred and
+unrun.

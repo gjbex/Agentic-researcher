@@ -71,13 +71,27 @@ CLI against a disposable Git Project and Site profile. Valid, invalid-spec,
 unavailable-capability, and missing-information paths create no `.research/`,
 `results/`, Run, attempt, evidence, or user-global skill/Site state.
 
+M5 WP3 adds `contract/test_design_skill_cli_bindings.py` for the Study and
+Experiment design packages. M5 WP4 adds
+`contract/test_input_skill_cli_bindings.py` and
+`integration/test_m5_input_skill_cli.py`. The base-profile cases resolve all
+five input-preparation operations and reject links, directories, special files,
+and missing DVC Site capability before mutation. The optional-DVC case proves
+exact-plan approval, stale-source rejection, researcher-owned Spec installation,
+checksum failure, fresh-clone restoration, and occupied-target preservation
+through the skill's installed-CLI vectors.
+
 Run the focused slice with:
 
 ```bash
 uv run --isolated --locked --no-group dvc-test \
   python scripts/check_skills.py --root skills
 uv run --isolated --locked --no-group dvc-test \
-  pytest -q tests/skills tests/contract/test_skill_cli_bindings.py
+  pytest -q tests/skills tests/contract/test_skill_cli_bindings.py \
+  tests/contract/test_design_skill_cli_bindings.py \
+  tests/contract/test_input_skill_cli_bindings.py
+uv run --isolated --locked --group dvc-test \
+  pytest -q tests/integration/test_m5_input_skill_cli.py
 ```
 
 M3 WP6 adds `unit/test_m3_delivery.py` and the production-composition cases in

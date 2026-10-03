@@ -1,0 +1,4 @@
+interface:
+  display_name: "Prepare Versioned Inputs"
+  short_description: "Register or restore exact reviewed local inputs"
+  default_prompt: "Use $prepare-versioned-inputs to register or restore one exact local research input."

@@ -27,6 +27,8 @@ M5 WP2 adds `plan-experiment-run`, the repository-owned
 `scripts/check_skills.py` validator, and bounded installed-CLI contract
 scenarios. M5 WP3 adds `design-computational-study` and
 `design-computational-experiment`; both preserve researcher authorship and bind
-reviewed drafts to the existing exact preview-and-approval paths. Later skill
-directories remain dependency-ordered work; no empty or speculative package is
-added here.
+reviewed drafts to the existing exact preview-and-approval paths. M5 WP4 adds
+`prepare-versioned-inputs` for local regular files and Site-bound local DVC
+storage, with exact registration approval and reviewed-binding materialization.
+Later skill directories remain dependency-ordered work; no empty or speculative
+package is added here.
