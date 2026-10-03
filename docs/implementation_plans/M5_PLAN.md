@@ -717,3 +717,63 @@ inputs. Independent wheel/source-archive skill acceptance, the remaining two
 skills, hosted-model forward evaluation, MCP, schedulers, background jobs,
 public retry/cross-process cancellation, publication, accepted synthesis, and
 hosted compatibility remain deferred and unrun.
+
+## WP6 verification record (2026-10-03)
+
+WP6 adds the final two initial canonical packages, `reproduce-result` and
+`audit-experiment-provenance`. The reproduction workflow binds source status,
+previewed linked reproduction, and the separately authorized comparison budget
+around one exact Run/finalized-attempt/manifest selection. It starts without an
+environment-change override, requires a second preview and explicit researcher
+decision for the bounded changed-environment path, and refuses to let that
+override waive code, input, parameter, seed, dependency, Site, resource,
+output, check, or execution changes. Its result vocabulary follows
+`RunReproductionResult`: exact satisfied, bounded changed-environment,
+scientifically unsatisfied, invocation-unsuccessful, or blocked. Only a
+completed evaluable reproduction carries the service-created source comparison;
+the skill does not publish a duplicate comparison automatically.
+
+The provenance audit binds the six admitted read-only operations and separates
+current Project/Site readiness from exact historical evidence. It inventories
+current Spec references, exact evidence selections, projected Run lifecycle,
+artifact and integrity findings, declared Study requirements, and missing or
+mutable provenance. The version-one public results do not inline every frozen
+Run field, so exact input values, parameter/default origins, seeds,
+environment/dependency identities, resources, outputs, and check bodies are
+reported as public-surface gaps owned by the exact Run reference. The skill
+does not inspect generated records to fill those gaps and creates no accepted
+synthesis, promotion, retention, deletion, publication, or completion state.
+
+Installed-process scenarios validate all nine distinct declared binding uses
+and their public models, effects, approvals, and help paths. They prove exact
+reproduction preview, distinct linked-Run creation, source comparison, same-key
+replay, scientific-check exit 10, rejection of a process-failed source, and a
+blocked non-environment identity change. The audit scenario reports both
+missing Study evidence and a mutated exact-file input while all six operations
+leave generated state byte-for-byte unchanged. The focused WP6 slice also runs
+the existing injected-runtime test, which proves blocked no-change preview and
+explicit bounded environment-change opt-in without weakening other identity
+checks.
+
+The repository validator checked **8** packages and the generic Codex skill
+validator accepted both new packages. The focused WP6 slice passed **16 tests
+in 37.58s**; the complete eight-skill installed-CLI slice passed **40 tests in
+99.08s (0:01:39)**. The complete locked base profile passed **1428 tests with
+65 expected optional-DVC skips in 249.80s (0:04:09)**. The Markdown checker
+resolved **253** repository-local links; Ruff lint passed and format verified
+**267** Python files; generated schemas, the offline lock, and
+`git diff --check` were fresh/clean.
+
+The new task-specific uv cache initially lacked `packaging==26.3` and sandboxed
+DNS prevented its download. Repeating the exact locked command with approved
+dependency access populated the cache; this was environment bootstrap failure,
+not a product or contract failure. A first offline-lock check also selected the
+read-only default uv cache and failed before resolution; rerunning the unchanged
+check with the task-specific writable cache resolved all 105 locked packages.
+
+The optional native-DVC profile was not run because WP6 exercises the admitted
+local executor and filesystem-owned exact evidence. Independent wheel/source-
+archive skill acceptance, cross-skill WP7 evaluation, hosted-model forward
+evaluation, MCP, network remotes, credentials, schedulers, background jobs,
+publication, accepted synthesis, retention, and hosted compatibility remain
+deferred and unrun.

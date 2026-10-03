@@ -1,0 +1,4 @@
+interface:
+  display_name: "Reproduce Result"
+  short_description: "Classify an exact or bounded linked reproduction"
+  default_prompt: "Use $reproduce-result to preview and classify a linked reproduction from one exact evidence selection."

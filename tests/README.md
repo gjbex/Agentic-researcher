@@ -90,6 +90,15 @@ noncomparability reporting, and missing exact evidence. The tests distinguish
 typed submission outcomes from durable attempt termination and never treat a
 comparison as causal interpretation.
 
+M5 WP6 adds `contract/test_reproduction_audit_skill_cli_bindings.py`. It proves
+exact-source preview, distinct linked-Run creation, comparison, same-key replay,
+scientifically unsatisfied reproduction, rejection of a process-failed source,
+and a blocked code-identity change. The audit scenarios execute all six
+read-only public bindings, report missing Study evidence and a mutated declared
+input, preserve exact selection references, and create no synthesis or promotion
+state. The existing application test supplies the bounded runtime-environment
+change case that cannot be injected into a separate installed CLI process.
+
 Run the focused slice with:
 
 ```bash
@@ -99,7 +108,8 @@ uv run --isolated --locked --no-group dvc-test \
   pytest -q tests/skills tests/contract/test_skill_cli_bindings.py \
   tests/contract/test_design_skill_cli_bindings.py \
   tests/contract/test_input_skill_cli_bindings.py \
-  tests/contract/test_execution_comparison_skill_cli_bindings.py
+  tests/contract/test_execution_comparison_skill_cli_bindings.py \
+  tests/contract/test_reproduction_audit_skill_cli_bindings.py
 uv run --isolated --locked --group dvc-test \
   pytest -q tests/integration/test_m5_input_skill_cli.py
 ```

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Audit Experiment Provenance"
+  short_description: "Inventory exact provenance and evidence gaps"
+  default_prompt: "Use $audit-experiment-provenance to inventory one Experiment's public provenance and evidence gaps without mutation."
