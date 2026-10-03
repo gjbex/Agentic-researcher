@@ -46,11 +46,7 @@ def domain_test_values() -> DomainTestValues:
 def disposable_skill_root(tmp_path: Path) -> Path:
     """Copy canonical skills into an isolated root, never a user skill directory."""
     root = tmp_path / "skills"
-    root.mkdir()
-    shutil.copytree(
-        REPOSITORY_ROOT / "skills" / "plan-experiment-run",
-        root / "plan-experiment-run",
-    )
+    shutil.copytree(REPOSITORY_ROOT / "skills", root)
     return root
 
 

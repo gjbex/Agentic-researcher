@@ -32,11 +32,11 @@ RESULT_MODELS = {
 }
 
 
-def _package(disposable_skill_root: Path):
+def _package(disposable_skill_root: Path, name: str = "plan-experiment-run"):
     result = validate_skill_root(disposable_skill_root)
     assert result.failures == ()
-    assert len(result.packages) == 1
-    return result.packages[0]
+    packages = {package.name: package for package in result.packages}
+    return packages[name]
 
 
 def _operations(disposable_skill_root: Path) -> dict[str, dict[str, object]]:

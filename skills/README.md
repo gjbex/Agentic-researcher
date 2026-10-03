@@ -23,7 +23,10 @@ normative [skill package and binding contract](../docs/skill-contracts.md)
 defines the `ar-skill-v1` package, initial `ar-cli-json-v1` binding, and the 15
 public operations admitted for the first eight skills.
 
-M5 WP2 adds the first actual package, `plan-experiment-run`, plus the
-repository-owned `scripts/check_skills.py` validator and bounded installed-CLI
-contract scenarios. Later skill directories remain dependency-ordered work; no
-empty or speculative package is added here.
+M5 WP2 adds `plan-experiment-run`, the repository-owned
+`scripts/check_skills.py` validator, and bounded installed-CLI contract
+scenarios. M5 WP3 adds `design-computational-study` and
+`design-computational-experiment`; both preserve researcher authorship and bind
+reviewed drafts to the existing exact preview-and-approval paths. Later skill
+directories remain dependency-ordered work; no empty or speculative package is
+added here.

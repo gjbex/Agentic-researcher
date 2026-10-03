@@ -1,0 +1,4 @@
+interface:
+  display_name: "Design Computational Study"
+  short_description: "Structure a reviewable Study without inventing intent"
+  default_prompt: "Use $design-computational-study to help me design and review one computational Study."

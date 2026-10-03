@@ -1,8 +1,8 @@
 # Milestone 5 Implementation Plan: Guided Skills
 
-- Status: in progress (WP1-WP2 complete)
+- Status: in progress (WP1-WP3 complete)
 - Prepared: 2026-09-28
-- Updated: 2026-10-01 (WP2 validator and planning vertical slice)
+- Updated: 2026-10-03 (WP3 Study and Experiment design skills)
 - Roadmap correspondence: [PLAN.md](../../PLAN.md) Milestone 6,
   "guided skills"
 - Governing documents: [PLAN.md](../../PLAN.md), [INTENT.md](../../INTENT.md),
@@ -559,3 +559,54 @@ planning bindings and base-profile fixtures. Independent wheel/source-archive
 skill acceptance, the remaining seven skills, hosted-model forward evaluation,
 MCP, network remotes, credentials, schedulers, publication, accepted synthesis,
 and hosted compatibility remain deferred and unrun.
+
+## WP3 verification record (2026-10-03)
+
+WP3 adds the canonical `design-computational-study` and
+`design-computational-experiment` packages. Their transport-neutral workflows
+elicit researcher-owned questions, claims, assumptions, evidence rules,
+stopping/completion criteria, hypotheses, variables, parameter domains, exact
+inputs, determinism, resources, outputs, validation checks, tolerances, and
+interpretation limits. Missing, conflicting, or rejected choices remain visibly
+incomplete and stop before installation; structural validity is never presented
+as scientific adequacy.
+
+The linked CLI bindings cover the accepted `project.inspect`,
+`project.doctor`, `study.add`, `study.validate`, `study.plan`,
+`experiment.add`, `experiment.validate`, and `experiment.plan` contracts.
+Installation always begins with exact-source preview and stops for the
+researcher's decision. Execution accepts only the complete preview document,
+the same actor, a caller-owned idempotency key, and approval of the exact plan
+digest. The skills neither add a template generator nor edit active TOML, and
+ordinary Git review/commit remains an explicit researcher action.
+
+Disposable installed-process scenarios prove valid Study and Experiment
+preview, rejection/no-effect, missing-approval rejection, exact installation,
+post-installation validation/planning, and occupied-destination blocking. They
+also prove that an incomplete draft, a cyclic/contradictory Study, and an
+Experiment with an unknown claim relationship return typed `input.invalid`
+without installing bytes. All declared operation help paths and public
+request/result/error schemas are checked against the installed CLI.
+
+Both the repository `ar-skill-v1` validator and the generic Codex skill
+validator accept the packages. The focused structural and installed-CLI slice
+passed **19 tests in 58.68s**. The complete locked base profile passed **1407
+tests with 64 expected optional-DVC skips in 669.50s (0:11:09)**. The Markdown
+checker resolved **248** repository-local links;
+Ruff lint passed and format verified **253** Python files; generated schemas,
+the offline lock, repository skill validation, and `git diff --check` were
+fresh/clean. The verification environment used uv 0.12.10, CPython 3.11.16,
+pytest 9.1.1, and Ruff 0.16.5.
+
+The first isolated validation did not reach the skill checker because the new
+task-specific uv cache lacked `typing-inspection==0.4.4` and sandboxed DNS could
+not resolve the package index. Repeating the same locked command with approved
+dependency download populated the cache; validation then checked all three
+packages. This was environment bootstrap failure, not a skill or test failure.
+
+The optional native-DVC profile was not run because WP3 composes the existing
+reviewed-specification paths and its bounded fixtures use exact local-file
+bindings. Independent wheel/source-archive skill acceptance, the remaining five
+skills, hosted-model forward evaluation, MCP, network remotes, credentials,
+schedulers, publication, accepted synthesis, and hosted compatibility remain
+deferred and unrun.

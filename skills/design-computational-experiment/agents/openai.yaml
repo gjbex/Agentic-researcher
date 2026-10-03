@@ -1,0 +1,4 @@
+interface:
+  display_name: "Design Computational Experiment"
+  short_description: "Shape one test without fabricating scientific choices"
+  default_prompt: "Use $design-computational-experiment to help me design and review one computational Experiment."
