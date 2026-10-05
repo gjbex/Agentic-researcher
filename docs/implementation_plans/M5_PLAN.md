@@ -1,8 +1,8 @@
 # Milestone 5 Implementation Plan: Guided Skills
 
-- Status: in progress (WP1-WP5 complete)
+- Status: in progress (WP1-WP7 implemented; WP7 full base rerun pending)
 - Prepared: 2026-09-28
-- Updated: 2026-10-03 (WP5 synchronous execution and comparison)
+- Updated: 2026-10-05 (WP7 cross-skill flow and safety boundaries)
 - Roadmap correspondence: [PLAN.md](../../PLAN.md) Milestone 6,
   "guided skills"
 - Governing documents: [PLAN.md](../../PLAN.md), [INTENT.md](../../INTENT.md),
@@ -777,3 +777,37 @@ archive skill acceptance, cross-skill WP7 evaluation, hosted-model forward
 evaluation, MCP, network remotes, credentials, schedulers, background jobs,
 publication, accepted synthesis, retention, and hosted compatibility remain
 deferred and unrun.
+
+## WP7 verification record (2026-10-05)
+
+WP7 adds one installed-CLI tiny-study flow that invokes all eight canonical
+skill packages through their declared literal JSON vectors. It checks observable
+decisions and effects rather than generated prose: read-only Study/Experiment
+design and planning, input materialization preview, two exact Run submissions,
+comparison preview and publication, distinct linked reproduction, and a
+read-only provenance audit. The audit leaves the generated-state snapshot
+unchanged. Negative scenarios preserve the typed boundary for an invalid
+Experiment, unavailable capability, process failure (exit 9), scientific
+non-acceptance (exit 10), and missing exact evidence (exit 3 with no comparison
+publication). The existing injected-runtime application scenario continues to
+cover the bounded changed-environment reproduction case; a separate installed
+process cannot safely inject that runtime identity.
+
+`scripts/check_skills.py` now scans every Markdown/YAML resource in a package
+for escaping links and validates JSON CLI examples in binding prose against the
+skill's declared operations. It rejects executable shell fences, direct DVC,
+private imports, human-output parsing, shell/DVC JSON vectors, and undeclared
+commands. This makes the static checker cover the WP7 safety boundary without
+turning natural-language wording into a behavioral oracle.
+
+Focused verification passed the repository validator for **8** packages and
+the structural safety suite (**15 passed**). The two tiny-study flow scenarios
+passed separately: the all-eight-skill supported flow and the negative-path
+matrix. Ruff lint passed; Ruff format verified **268** Python files; generated
+schemas, offline lock freshness (**105** packages), Markdown links (**253**),
+and `git diff --check` passed. The optional native-DVC profile, clean wheel and
+source-archive acceptance, MCP, hosted-model forward evaluation, network
+remotes, credentials, schedulers, publication, accepted synthesis, and hosted
+compatibility were not run. The full locked base pytest profile was not
+completed in the constrained interactive runner, so no full-suite count is
+recorded for WP7.

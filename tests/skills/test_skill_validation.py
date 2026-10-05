@@ -88,6 +88,21 @@ def test_validator_rejects_name_and_contract_metadata_drift(
             "\n[escaped](../../outside.md)\n",
             "linked resource escapes the skill package",
         ),
+        (
+            "references/cli-binding.md",
+            "\n```shell\nagentic-researcher --json project inspect\n```\n",
+            "executable shell/Python fence is prohibited",
+        ),
+        (
+            "references/cli-binding.md",
+            "\nParse stdout after a successful command.\n",
+            "human-output parsing is prohibited",
+        ),
+        (
+            "references/cli-binding.md",
+            "\nfrom agentic_researcher.adapters import hidden_service\n",
+            "private Python binding is prohibited",
+        ),
     ],
 )
 def test_validator_rejects_scaffolds_and_unsafe_resources(
@@ -168,3 +183,31 @@ def test_validator_rejects_shell_syntax_in_argument_vector(
     failures = validate_skill_root(disposable_skill_root).failures
 
     assert any("shell syntax or generated-state probing" in item for item in failures)
+
+
+def test_validator_checks_links_in_supporting_resources(
+    disposable_skill_root: Path,
+) -> None:
+    resource = disposable_skill_root / "plan-experiment-run" / "references" / "note.md"
+    resource.write_text("[escaped](../../../outside.md)\n", encoding="utf-8")
+
+    failures = validate_skill_root(disposable_skill_root).failures
+
+    assert any("linked resource escapes the skill package" in item for item in failures)
+
+
+def test_validator_rejects_undeclared_json_cli_vectors(
+    disposable_skill_root: Path,
+) -> None:
+    binding = (
+        disposable_skill_root / "plan-experiment-run" / "references" / "cli-binding.md"
+    )
+    binding.write_text(
+        binding.read_text(encoding="utf-8")
+        + '\n```json\n["agentic-researcher", "--json", "project", "delete"]\n```\n',
+        encoding="utf-8",
+    )
+
+    failures = validate_skill_root(disposable_skill_root).failures
+
+    assert any("uses an undeclared public command" in item for item in failures)

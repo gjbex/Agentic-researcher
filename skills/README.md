@@ -37,5 +37,7 @@ previewed immutable comparison of two exact evidence selections. M5 WP6 adds
 explicit bounded environment-change classification, plus
 `audit-experiment-provenance` for a read-only inventory of exact references,
 current readiness, evidence availability, and public-surface gaps. These are the
-eight initial canonical packages; later work packages prove cross-skill behavior
-and distribution without adding speculative skill directories.
+eight initial canonical packages. M5 WP7 proves their installed-CLI tiny-study
+flow and negative-path stops, and rejects binding-resource escape, undeclared
+JSON commands, shell/DVC snippets, private imports, and human-output parsing.
+Only clean-install distribution acceptance remains after it.

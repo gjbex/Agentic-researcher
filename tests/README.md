@@ -99,6 +99,18 @@ input, preserve exact selection references, and create no synthesis or promotion
 state. The existing application test supplies the bounded runtime-environment
 change case that cannot be injected into a separate installed CLI process.
 
+M5 WP7 adds `skills/test_tiny_study_skill_flow.py`. It drives every canonical
+skill through the installed JSON CLI over one disposable tiny-study Project:
+read-only design/planning and input-materialization preview, two exact Runs,
+comparison preview/publication, linked reproduction, and a read-only provenance
+audit. It separately proves invalid Experiment, unavailable capability,
+process-failed Run, scientifically unsatisfied Run, and missing exact evidence
+paths. The skill validator now also rejects escaped links in supporting
+resources, executable shell fences, private imports, human-output parsing, and
+undeclared JSON CLI examples. The bounded changed-environment reproduction
+continues to be covered by `unit/test_m3_bootstrap.py`, where the runtime
+identity can be injected deterministically.
+
 Run the focused slice with:
 
 ```bash

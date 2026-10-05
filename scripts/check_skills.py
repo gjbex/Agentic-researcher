@@ -19,9 +19,18 @@ MARKDOWN_LINK = re.compile(r"!?\[[^\]]*\]\((?P<target><[^>]+>|[^)\s]+)(?:\s+[^)]
 FENCED_EXECUTABLE = re.compile(
     r"^```(?:bash|console|py|python|sh|shell)\s*$", re.IGNORECASE | re.MULTILINE
 )
+FENCED_JSON = re.compile(
+    r"^```json\s*\n(?P<body>.*?)^```\s*$", re.MULTILINE | re.DOTALL
+)
 DIRECT_DVC = re.compile(r"^\s*(?:\$\s*)?dvc(?:\s|$)", re.IGNORECASE | re.MULTILINE)
 PRIVATE_IMPORT = re.compile(
     r"^\s*(?:from|import)\s+agentic_researcher(?:\.|\s|$)", re.MULTILINE
+)
+HUMAN_OUTPUT_PARSING = re.compile(
+    r"(?<!never )(?<!not )\b(?:parse|match|branch(?:ing)?\s+on)\s+(?:the\s+)?"
+    r"(?:stdout|stderr)\b"
+    r"|\b(?:stdout|stderr)\s*\.\s*(?:split|find|index|match|replace)\s*\(",
+    re.IGNORECASE,
 )
 SHELL_SYNTAX = re.compile(r"\$\(|`|(?:^|\s)(?:&&|\|\||;|\|)(?:\s|$)")
 SCAFFOLD = re.compile(
@@ -300,8 +309,44 @@ def _validate_text(path: Path, *, allow_cli_binding: bool) -> list[str]:
         failures.append(f"{path}: direct DVC command is prohibited")
     if PRIVATE_IMPORT.search(text):
         failures.append(f"{path}: private Python binding is prohibited")
+    if HUMAN_OUTPUT_PARSING.search(text):
+        failures.append(f"{path}: human-output parsing is prohibited")
     if not allow_cli_binding and ("agentic-researcher" in text or "--json" in text):
         failures.append(f"{path}: transport mechanics belong in the binding reference")
+    return failures
+
+
+def _validate_documented_vectors(
+    path: Path, body: str, *, declared_commands: set[tuple[str, str]]
+) -> list[str]:
+    """Reject JSON CLI examples that drift beyond this skill's declarations."""
+    failures: list[str] = []
+    for match in FENCED_JSON.finditer(body):
+        try:
+            vector = json.loads(match.group("body"))
+        except json.JSONDecodeError as error:
+            failures.append(f"{path}: invalid JSON argument vector: {error.msg}")
+            continue
+        if not isinstance(vector, list) or not all(
+            isinstance(token, str) for token in vector
+        ):
+            failures.append(f"{path}: JSON argument vector must contain only strings")
+            continue
+        if not vector or vector[0] != "agentic-researcher":
+            continue
+        if "--json" not in vector:
+            failures.append(f"{path}: documented CLI vector must request --json")
+            continue
+        json_index = vector.index("--json")
+        command = tuple(vector[json_index + 1 : json_index + 3])
+        if len(command) != 2 or command not in declared_commands:
+            failures.append(
+                f"{path}: documented CLI vector uses an undeclared public command"
+            )
+        if any(token == "dvc" or SHELL_SYNTAX.search(token) for token in vector):
+            failures.append(
+                f"{path}: documented CLI vector contains shell or DVC syntax"
+            )
     return failures
 
 
@@ -416,6 +461,7 @@ def _validate_binding(path: Path, skill_name: str) -> tuple[dict[str, Any], list
         failures.append(f"{path}: operations must be a nonempty list")
         return data, failures
     seen: set[str] = set()
+    declared_commands: set[tuple[str, str]] = set()
     schema_titles = _schema_titles()
     required_fields = {
         "operation",
@@ -448,6 +494,7 @@ def _validate_binding(path: Path, skill_name: str) -> tuple[dict[str, Any], list
             failures.append(f"{label} duplicates operation {operation!r}")
         seen.add(operation)
         contract = OPERATION_CONTRACTS[operation]
+        declared_commands.add(contract.command)
         command = _string_list(entry.get("command"))
         if command != contract.command:
             failures.append(f"{label} command does not match {operation}")
@@ -524,7 +571,9 @@ def _validate_binding(path: Path, skill_name: str) -> tuple[dict[str, Any], list
             failures.append(
                 f"{label} exits must be unique supported integers including 0"
             )
-    failures.extend(_validate_text(path, allow_cli_binding=True))
+    failures.extend(
+        _validate_documented_vectors(path, body, declared_commands=declared_commands)
+    )
     if not body.strip():
         failures.append(f"{path}: binding reference body must not be empty")
     return data, failures
@@ -576,9 +625,15 @@ def validate_skill_root(root: Path) -> ValidationResult:
             failures.append(f"{entrypoint}: {error}")
             continue
         failures.extend(_validate_frontmatter(skill_root, frontmatter))
-        failures.extend(_validate_text(entrypoint, allow_cli_binding=False))
-        failures.extend(_confined_links(entrypoint, skill_root))
-        failures.extend(_confined_links(binding_path, skill_root))
+        for path in skill_root.rglob("*"):
+            if not path.is_file() or path.is_symlink():
+                continue
+            if path.suffix.lower() not in {".md", ".yaml", ".yml"}:
+                continue
+            failures.extend(_confined_links(path, skill_root))
+            failures.extend(
+                _validate_text(path, allow_cli_binding=path == binding_path)
+            )
         if not body.strip():
             failures.append(f"{entrypoint}: skill instructions must not be empty")
         interface, interface_failures = _validate_interface(
