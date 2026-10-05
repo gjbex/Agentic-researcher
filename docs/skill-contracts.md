@@ -2,8 +2,8 @@
 
 - Contract status: accepted by
   [ADR 0013](adr/0013-guided-skills-bindings-and-distribution.md)
-- Implementation status: M5 WP1 contract; WP2 validator and first
-  `plan-experiment-run` package implemented
+- Implementation status: M5 WP1–WP8 implemented locally; native-DVC rerun and
+  supplementary independent forward evaluation remain pending
 - Date: 2026-10-01
 - Package contract: `ar-skill-v1`
 - Initial binding contract: `ar-cli-json-v1`
@@ -335,7 +335,7 @@ and committed public v1 schemas. It deliberately excludes `run.promote`,
 MCP, private library entry points, and direct DVC because none belongs to the
 initial skill budget.
 
-WP1 established the contracts. WP2 implements the repository validator, the
-first `plan-experiment-run` package, and its deterministic scenario tests. The
-remaining seven skills, independent forward evaluations, and clean-install
-distribution acceptance remain dependency-ordered work for M5 WP3 through WP8.
+WP1 established the contracts. WP2 through WP8 implement and validate all
+eight packages, their deterministic scenarios, and clean-install distribution
+acceptance. Native-DVC rerun and independent forward-evaluation evidence remain
+open milestone closure work.

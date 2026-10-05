@@ -179,6 +179,7 @@ class PlanningIdentitySnapshot:
     dependencies: tuple[NamedIdentity, ...]
     environment: tuple[NamedIdentity, ...]
     capabilities: tuple[CapabilityCheck, ...]
+    control_plane_details: tuple[NamedIdentity, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -630,6 +631,7 @@ class RunConfigurationService:
             code_identity=identities.code,
             dependency_identities=(
                 identities.control_plane,
+                *identities.control_plane_details,
                 identities.program,
                 *identities.dependencies,
             ),

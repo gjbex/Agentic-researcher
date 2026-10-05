@@ -70,15 +70,14 @@ including a satisfied first Run and fresh-clone linked reproduction/comparison.
 
 Implementation M5 / roadmap milestone 6 is governed by
 [ADR 0013](docs/adr/0013-guided-skills-bindings-and-distribution.md) and the
-[skill package and binding contracts](docs/skill-contracts.md). WP1 assigns the
-root `skills/` tree as the canonical bundle, keeps workflow text separate from
-the initial `agentic-researcher --json` binding, reconciles the first eight
-skills to 15 implemented public operations and version-one schemas, and defines
-fail-closed compatibility plus later equivalent MCP substitution. WP2 adds the
-repository skill validator and the first `plan-experiment-run` vertical slice,
-proving read-only installed-CLI planning for valid, invalid, unavailable, and
-missing-information cases in disposable roots. The remaining seven skills and
-cross-skill/distribution acceptance remain dependency-ordered M5 work. MCP and
+[skill package and binding contracts](docs/skill-contracts.md). Its WP1–WP8
+implementation delivers the canonical root `skills/` bundle, eight
+transport-neutral workflows mapped to 15 implemented public operations and
+version-one schemas, fail-closed CLI compatibility, structural and scenario
+validation, and clean-install wheel/source-archive acceptance. The guide keeps
+researcher review and Git commits of installed scientific specifications before
+DVC planning. The milestone remains in progress while a full native-DVC rerun
+and supplementary independent forward evaluation remain unrecorded. MCP and
 new application capabilities remain roadmap milestone 7 or later.
 
 ## Goals

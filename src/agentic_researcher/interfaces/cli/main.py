@@ -61,6 +61,21 @@ _PRODUCTION_OPERATIONS = frozenset(
         "run.promote",
     }
 )
+_MUTATING_OPERATIONS = frozenset(
+    {
+        "environment.prepare",
+        "project.init",
+        "site.init",
+        "data.register",
+        "data.materialize",
+        "study.add",
+        "experiment.add",
+        "run.submit",
+        "run.compare",
+        "run.reproduce",
+        "run.promote",
+    }
+)
 
 
 def main(
@@ -80,9 +95,7 @@ def main(
     context = OperationContext(correlation_id=correlation_id, operation=operation)
     try:
         invocation = parse_cli(args)
-        context = OperationContext(
-            correlation_id=correlation_id, operation=invocation.operation
-        )
+        context = _invocation_context(correlation_id, invocation)
         factory = application_factory or _production_application
         with factory(invocation, context) as application:
             result = dispatch(application, invocation, context=context)
@@ -91,15 +104,33 @@ def main(
     except FrameworkFailure as error:
         result = error.error
     except Exception:
+        effect = "unknown" if context.idempotency_key is not None else "none"
         result = framework_failure(
             "internal.unexpected",
             "An unexpected internal failure prevented command completion.",
             context=context,
             retry="unknown",
-            effect="none",
+            effect=effect,
         ).error
     _emit(result, json_output=json_output, stdout=output, stderr=errors)
     return exit_status(result)
+
+
+def _invocation_context(
+    correlation_id: str, invocation: CliInvocation
+) -> OperationContext:
+    """Preserve reconciliation data when a mutation path fails unexpectedly."""
+    key = getattr(invocation.request, "idempotency_key", None)
+    if invocation.operation in _MUTATING_OPERATIONS and isinstance(key, str):
+        return OperationContext(
+            correlation_id=correlation_id,
+            operation=invocation.operation,
+            idempotency_key=key,
+            reconciliation_operation=invocation.operation,
+        )
+    return OperationContext(
+        correlation_id=correlation_id, operation=invocation.operation
+    )
 
 
 @contextmanager

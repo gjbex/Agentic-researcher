@@ -79,11 +79,12 @@ agentic-researcher --project "$project" --json study add \
 `plan_digest`, source identity, destination, effects, readiness, and findings.
 Review the complete document. If the researcher declines it, stop. If they
 approve that exact document, use their supplied idempotency key and copy the
-returned digest exactly; never derive either value from a summary:
+returned digest exactly; never derive either value from a summary. The saved
+plan filename must be relative to the invocation directory:
 
 ```bash
 agentic-researcher --project "$project" --json study add \
-  --plan "$PWD/study-plan.json" --approve-plan '<exact-plan-digest>' \
+  --plan study-plan.json --approve-plan '<exact-plan-digest>' \
   --actor "$actor" --idempotency-key '<researcher-supplied-key>'
 agentic-researcher --project "$project" --json study validate --study "$study"
 agentic-researcher --project "$project" --json study plan --study "$study" --source-traces
@@ -102,7 +103,7 @@ agentic-researcher --project "$project" --json experiment add \
   --study "$study" --source "$experiment_source" --actor "$actor" \
   --preview > experiment-plan.json
 agentic-researcher --project "$project" --json experiment add \
-  --plan "$PWD/experiment-plan.json" --approve-plan '<exact-plan-digest>' \
+  --plan experiment-plan.json --approve-plan '<exact-plan-digest>' \
   --actor "$actor" --idempotency-key '<researcher-supplied-key>'
 agentic-researcher --project "$project" --json experiment validate \
   --study "$study" --experiment "$experiment"
@@ -114,6 +115,24 @@ The last command returns a `RunPlanPreview`. Its `readiness` entries must be
 inspected; an exit-zero preview can still be blocked. If a declared exact input
 is missing, use `$prepare-versioned-inputs` to preview materialization and stop
 unless its typed result reports an admitted source and target:
+
+Before DVC-backed planning or submission, review the installed Study and
+Experiment declarations as researcher-owned source changes and commit the
+approved versions. DVC planning admits a clean Git baseline unless the Project
+explicitly permits a separately recorded dirty state. The commit records the
+reviewed scientific contract that the following Run will freeze:
+
+```bash
+git diff --check
+git diff -- research/studies/"$study"
+git add research/studies/"$study"
+git commit -m "Install reviewed $study study and $experiment experiment"
+git status --short
+```
+
+Stop and resolve any remaining status output before proceeding. Do not use this
+commit to imply scientific acceptance: it records reviewed source, while Run
+validation and later Study review evaluate the resulting evidence.
 
 ```bash
 agentic-researcher --project "$project" --site-config "$site" --json data materialize \

@@ -1,5 +1,33 @@
 # ADR, intent, and implementation-plan alignment review
 
+## Remediation follow-up (2026-10-05)
+
+This worktree addresses the four findings below. Planning now records the
+framework package version together with an exact installed source-tree digest,
+the committed lock digest, the selected base dependency profile, and an exact
+installed Python-distribution inventory. Both local and DVC planning freeze
+those identities, and DVC submission compares the expanded frozen set again.
+
+The CLI's outer unexpected-error boundary now reports `effect: unknown` for a
+parsed mutating request with an idempotency key and includes that key plus the
+operation required for reconciliation. Non-mutating and pre-parse failures
+continue to report `effect: none`.
+
+The researcher guide now requires review and a clean Git commit of installed
+Study and Experiment declarations before DVC planning. Its plan-file examples
+also use the required invocation-relative paths. The installed wheel acceptance
+starts with absent declarations, installs all reviewed v2 Study/Experiment
+files through the public preview/approval contract, and commits them before it
+plans or submits the Run. Status summaries now describe M5 WP1–WP8 as locally
+implemented while retaining the native-DVC full rerun and independent forward
+evaluation as open closure evidence.
+
+Validation for this remediation: focused unit tests (**48 passed**); full base
+suite (**1438 passed, 65 skipped**); focused native-DVC repository and
+end-to-end slice (**39 passed**); Ruff lint/format, schema freshness, and skill
+validation; and isolated wheel skill acceptance with all eight packages. The
+focused DVC slice does not substitute for the plan's full native-DVC rerun.
+
 - Reviewed: 2026-10-05
 - Checkout: `main` at `9dd76f6` (`Impelment work package 8 of milestone 5`)
 - Scope: accepted ADRs 0001–0013, `INTENT.md`, `PLAN.md`, implementation plans M0–M5, representative source, tests, schemas, skills, and acceptance documentation

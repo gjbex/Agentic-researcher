@@ -1,6 +1,6 @@
 # Milestone 5 Implementation Plan: Guided Skills
 
-- Status: in progress (WP1-WP8 implemented; full base/DVC reruns and supplementary forward evaluation pending)
+- Status: in progress (WP1-WP8 implemented; full native-DVC rerun and supplementary forward evaluation pending)
 - Prepared: 2026-09-28
 - Updated: 2026-10-05 (WP8 clean-install acceptance and researcher guide)
 - Roadmap correspondence: [PLAN.md](../../PLAN.md) Milestone 6,
@@ -422,23 +422,23 @@ unrun or unsupported.
 ## Milestone acceptance checklist
 
 - [x] The skill/binding/distribution ADR and package contract are accepted.
-- [ ] All eight initial skill packages have valid metadata, confined linked
+- [x] All eight initial skill packages have valid metadata, confined linked
   resources, and discriminating selection descriptions.
-- [ ] Every executable step maps to an implemented stable application operation
+- [x] Every executable step maps to an implemented stable application operation
   and typed JSON result/error contract.
-- [ ] Scientific workflow text is separate from CLI binding details and can
+- [x] Scientific workflow text is separate from CLI binding details and can
   accept a later MCP binding without semantic rewrite.
-- [ ] No skill imports private code, invokes DVC directly, parses human output,
+- [x] No skill imports private code, invokes DVC directly, parses human output,
   probes generated state, or reimplements policy/lifecycle/provenance rules.
-- [ ] Design skills preserve researcher authorship and expose missing or
+- [x] Design skills preserve researcher authorship and expose missing or
   conflicting scientific decisions.
-- [ ] Mutating workflows preview effects and stop for every required approval.
-- [ ] Execution, scientific acceptance, comparison, reproduction, provenance
+- [x] Mutating workflows preview effects and stop for every required approval.
+- [x] Execution, scientific acceptance, comparison, reproduction, provenance
   audit, and accepted conclusion remain distinct concepts.
-- [ ] The synchronous/local boundary and every deferred capability are explicit.
-- [ ] Success, structured failure, scientific non-acceptance, missing evidence,
+- [x] The synchronous/local boundary and every deferred capability are explicit.
+- [x] Success, structured failure, scientific non-acceptance, missing evidence,
   and unavailable-capability scenarios pass through installed CLI JSON.
-- [ ] Clean-checkout skill-bundle scenarios pass against wheel and source-
+- [x] Clean-checkout skill-bundle scenarios pass against wheel and source-
   archive installations without modifying a user's real skill directory.
 - [ ] Base/DVC tests, schema/lock freshness, Ruff, links, distribution, diff,
   and supplementary forward-evaluation evidence are recorded with skips and
@@ -474,7 +474,10 @@ For each isolated wheel or source-archive environment, the checker copies the
 canonical bundle into a disposable root, requires exactly the eight approved
 packages and their entrypoint/UI/binding resources, and rejects generated
 state, results, caches, host paths, apparent secrets, non-source resources, or
-a duplicate Python package. It runs one bounded representative JSON operation
+a duplicate Python package. It starts with absent Study and Experiment
+declarations, installs every reviewed v2 declaration through public
+preview/approval calls, then checks, stages, and commits the resulting Git
+source before planning. It next runs one bounded representative JSON operation
 for every read-only skill, preview-plus-execution for each Run/comparison/
 reproduction mutation, and read-only provenance status. The fixture creates its
 own Git Project, Site binding, exact local input, selection files, and output
@@ -494,10 +497,10 @@ resolved **260** links; Ruff lint passed and format verified **269** Python
 files; and `git diff --check` was clean. The verification environment used uv
 0.12.10, CPython 3.11.16, pytest 9.1.1, and Ruff 0.16.5.
 
-Generated schemas and the offline lock check were fresh. The full base-profile
-`pytest -q` and the complete WP7 cross-skill test file were both started but did
-not complete under this execution service's 30-second per-command limit, so no
-full-test count is claimed here. Native-DVC testing, hosted CI, and a
+Generated schemas and the offline lock check were fresh. The remediation
+follow-up on 2026-10-05 completed the base-profile suite with **1438 passed,
+65 skipped** in 291.48 seconds and ran the focused native-DVC
+repository/identity slice (**39 passed** in 520.11 seconds). Hosted CI and a
 hosted-model forward evaluation were not run. No independent evaluator was
 available or authorized. MCP, schedulers, network remotes, credentials,
 publication, accepted synthesis, and autonomy remain deferred/unsupported; the

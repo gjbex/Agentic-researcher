@@ -46,4 +46,5 @@ sections:
 - [ADR 0012: Researcher onboarding, provisioning, and source ownership](0012-researcher-onboarding-and-provisioning.md)
   — accepted; implemented locally by M4, hosted compatibility pending
 - [ADR 0013: Guided skills, public bindings, and distribution ownership](0013-guided-skills-bindings-and-distribution.md)
-  — accepted; M5 WP1 contract, skill implementation begins in WP2
+  — accepted; M5 WP1–WP8 implemented locally, with native-DVC and supplementary
+  forward-evaluation closure evidence pending

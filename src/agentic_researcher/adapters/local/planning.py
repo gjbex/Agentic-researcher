@@ -17,6 +17,7 @@ from agentic_researcher.application.configuration import (
 )
 from agentic_researcher.application.input_bindings import verify_declared_inputs
 from agentic_researcher.application.paths import portable_path_parts
+from agentic_researcher.control_plane import control_plane_identities
 from agentic_researcher.domain import (
     ArgvExecution,
     CapabilityCheck,
@@ -169,6 +170,7 @@ class LocalPlanningIdentityResolver:
                 id="agentic-researcher",
                 identity=IdentityValue(kind="python-package", value=__version__),
             ),
+            control_plane_details=control_plane_identities(),
             program=NamedIdentity(id=executable.id, identity=executable.identity),
             dependencies=git_identities,
             environment=(

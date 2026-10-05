@@ -354,6 +354,38 @@ def test_human_errors_use_stderr_and_category_exit_status(exact_inputs) -> None:
     assert stderr.getvalue().startswith("capability.unavailable:")
 
 
+def test_unexpected_mutation_failure_requires_reconciliation(exact_inputs) -> None:
+    application = _Application(failure=RuntimeError("injected failure after effect"))
+    stdout = io.StringIO()
+
+    status = main(
+        (
+            "--json",
+            "run",
+            "submit",
+            "--study",
+            "study-a",
+            "--experiment",
+            "experiment-a",
+            "--actor",
+            "researcher:test",
+            "--idempotency-key",
+            "submit-reconcile-1",
+        ),
+        application_factory=lambda *_: nullcontext(application),
+        stdout=stdout,
+    )
+
+    error = FrameworkError.model_validate_json(stdout.getvalue()).error
+    assert status == 70
+    assert error.code == "internal.unexpected"
+    assert error.effect == "unknown"
+    assert error.details == {
+        "idempotency_key": "submit-reconcile-1",
+        "reconciliation_operation": "run.submit",
+    }
+
+
 @pytest.mark.parametrize(
     ("code", "expected"),
     [

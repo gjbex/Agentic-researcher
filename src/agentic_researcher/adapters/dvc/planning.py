@@ -11,6 +11,7 @@ from pathlib import Path, PurePosixPath
 
 import yaml
 
+from agentic_researcher import __version__
 from agentic_researcher.adapters.dvc.admission import (
     DvcAdmissionReport,
     require_dvc_mutation,
@@ -37,6 +38,7 @@ from agentic_researcher.application.configuration import (
     PlanningIdentitySnapshot,
     ResolvedInputIdentity,
 )
+from agentic_researcher.control_plane import control_plane_identities
 from agentic_researcher.domain import (
     CapabilityCheck,
     CodeIdentity,
@@ -328,8 +330,9 @@ class DvcPlanningIdentityResolver:
                 else dirty.removeprefix("sha256:"),
             ),
             control_plane=named_identity(
-                "agentic-researcher", "python-package", "0.1.0"
+                "agentic-researcher", "python-package", __version__
             ),
+            control_plane_details=control_plane_identities(),
             program=named_identity(
                 "dvc-program",
                 "dvc-parameter-dependencies-v1",
@@ -565,6 +568,7 @@ class DvcPlanningIdentityResolver:
             raise
         frozen_dependencies = (
             snapshot.control_plane,
+            *snapshot.control_plane_details,
             snapshot.program,
             *snapshot.dependencies,
         )

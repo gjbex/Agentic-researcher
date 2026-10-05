@@ -99,6 +99,14 @@ def _snapshot() -> PlanningIdentitySnapshot:
                 "atomic-output-registration",
             )
         ),
+        control_plane_details=(
+            NamedIdentity(
+                id="agentic-researcher-lock",
+                identity=IdentityValue(
+                    kind="raw-file-sha256", value="sha256:" + "b" * 64
+                ),
+            ),
+        ),
     )
 
 

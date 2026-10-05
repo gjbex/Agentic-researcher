@@ -301,6 +301,146 @@ def _remove_output(project: Path, name: str) -> None:
         path.unlink()
 
 
+def _install_reviewed_specifications(
+    *,
+    command: Path,
+    project: Path,
+    cwd: Path,
+    environment: dict[str, str],
+) -> None:
+    """Exercise the documented review-and-commit boundary before DVC planning."""
+    source_root = project / "reviewed-specifications"
+    source_root.mkdir()
+    study_root = project / "research" / "studies" / STUDY
+    study_source = source_root / "study.toml"
+    shutil.copyfile(study_root / "study.toml", study_source)
+    experiment_sources = []
+    for source in sorted((study_root / "experiments").glob("*.toml")):
+        destination = source_root / source.name
+        destination.write_text(
+            source.read_text(encoding="utf-8").replace(
+                "schema_version = 1", "schema_version = 2", 1
+            ),
+            encoding="utf-8",
+        )
+        experiment_sources.append(destination)
+    shutil.rmtree(study_root)
+    _run(("git", "add", "-A"), cwd=project, environment=environment)
+    _run(
+        ("git", "commit", "--quiet", "-m", "Prepare reviewed specification install"),
+        cwd=project,
+        environment=environment,
+    )
+
+    study_preview = _json_document(
+        _run(
+            (
+                str(command),
+                "--project",
+                str(project),
+                "--json",
+                "study",
+                "add",
+                "--source",
+                str(study_source),
+                "--actor",
+                SKILL_ACTOR,
+                "--preview",
+            ),
+            cwd=cwd,
+            environment=environment,
+        )
+    )
+    study_plan = cwd / "study-install-plan.json"
+    study_plan.write_text(json.dumps(study_preview), encoding="utf-8")
+    _run(
+        (
+            str(command),
+            "--project",
+            str(project),
+            "--json",
+            "study",
+            "add",
+            "--plan",
+            study_plan.name,
+            "--approve-plan",
+            str(study_preview["plan_digest"]),
+            "--actor",
+            SKILL_ACTOR,
+            "--idempotency-key",
+            "m5-wp8-study-install",
+        ),
+        cwd=cwd,
+        environment=environment,
+    )
+    _commit_reviewed_specifications(project, environment, "Install reviewed Study")
+
+    for index, experiment_source in enumerate(experiment_sources, start=1):
+        experiment_preview = _json_document(
+            _run(
+                (
+                    str(command),
+                    "--project",
+                    str(project),
+                    "--json",
+                    "experiment",
+                    "add",
+                    "--study",
+                    STUDY,
+                    "--source",
+                    str(experiment_source),
+                    "--actor",
+                    SKILL_ACTOR,
+                    "--preview",
+                ),
+                cwd=cwd,
+                environment=environment,
+            )
+        )
+        experiment_plan = cwd / f"experiment-install-plan-{index}.json"
+        experiment_plan.write_text(json.dumps(experiment_preview), encoding="utf-8")
+        _run(
+            (
+                str(command),
+                "--project",
+                str(project),
+                "--json",
+                "experiment",
+                "add",
+                "--plan",
+                experiment_plan.name,
+                "--approve-plan",
+                str(experiment_preview["plan_digest"]),
+                "--actor",
+                SKILL_ACTOR,
+                "--idempotency-key",
+                f"m5-wp8-experiment-install-{index}",
+            ),
+            cwd=cwd,
+            environment=environment,
+        )
+    _commit_reviewed_specifications(
+        project, environment, "Install reviewed Experiments"
+    )
+
+
+def _commit_reviewed_specifications(
+    project: Path, environment: dict[str, str], message: str
+) -> None:
+    _run(("git", "diff", "--check"), cwd=project, environment=environment)
+    _run(("git", "add", "research/studies"), cwd=project, environment=environment)
+    _run(
+        ("git", "commit", "--quiet", "-m", message),
+        cwd=project,
+        environment=environment,
+    )
+    status = _run(
+        ("git", "status", "--porcelain"), cwd=project, environment=environment
+    )
+    if status.stdout:
+        raise RuntimeError("reviewed specification install left the Project dirty")
+
+
 def _run_skill_flow(
     packages: dict[str, SkillPackage],
     *,
@@ -310,6 +450,12 @@ def _run_skill_flow(
     cwd: Path,
     environment: dict[str, str],
 ) -> None:
+    _install_reviewed_specifications(
+        command=command,
+        project=project,
+        cwd=cwd,
+        environment=environment,
+    )
     operations = {
         name: _skill_operations(package) for name, package in packages.items()
     }

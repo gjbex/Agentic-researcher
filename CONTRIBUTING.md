@@ -1,9 +1,9 @@
 # Contributing
 
-This repository has completed its domain-model and local walking-skeleton
-milestones and locally accepted its DVC adapter. The application API/CLI
-milestone is active, starting with accepted command/workspace contracts.
-Changes should follow the
+This repository has completed its domain-model, local walking-skeleton, DVC
+adapter, application/CLI, onboarding, and guided-skill implementation
+milestones locally. M5 closure still needs a native-DVC rerun and supplementary
+independent forward evaluation. Changes should follow the
 accepted decisions under `docs/adr/` and the milestones and boundaries in
 [PLAN.md](PLAN.md).
 
