@@ -29,7 +29,7 @@ jobs:
       - run: uv build --out-dir dist
       - run: >-
           uv run --frozen --no-group dvc-test python scripts/check_distribution.py
-          --project examples/tiny-study dist/*.whl dist/*.tar.gz
+          --project examples/tiny-study --skills-root skills dist/*.whl dist/*.tar.gz
       - run: uv run --frozen --no-group dvc-test python scripts/check_markdown_links.py
       - run: git diff --exit-code
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

@@ -10,6 +10,8 @@ plans for Agentic Researcher.
 - [Implementation plans](implementation_plans/README.md) translate the roadmap
   into dependency-ordered work packages, explicit scope boundaries, exit
   evidence, and verification commands.
+- [Guided-skills installation and workflow](guided-skills.md) explains the
+  separate skill-bundle/CLI installation boundary and the supported local flow.
 
 The repository-level [INTENT.md](../INTENT.md) summarizes the architecture and
 intended feature set. [PLAN.md](../PLAN.md) defines milestone order and

@@ -40,4 +40,6 @@ current readiness, evidence availability, and public-surface gaps. These are the
 eight initial canonical packages. M5 WP7 proves their installed-CLI tiny-study
 flow and negative-path stops, and rejects binding-resource escape, undeclared
 JSON commands, shell/DVC snippets, private imports, and human-output parsing.
-Only clean-install distribution acceptance remains after it.
+M5 WP8 adds clean-install distribution acceptance for the bundle against both
+Python artifacts and the researcher-facing [installation and workflow
+guide](../docs/guided-skills.md).

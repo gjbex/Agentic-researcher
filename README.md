@@ -200,9 +200,11 @@ canonical repository bundle, transport-neutral workflow ownership, initial CLI
 JSON bindings, approval stops, compatibility, and later equivalent MCP
 selection. WP2 now supplies the repository validator and the first
 `plan-experiment-run` package with six read-only public-operation bindings and
-disposable installed-CLI scenarios. The other seven initial skills, MCP
-interface, synthesis, publication, schedulers, network remotes, and bounded
-autonomy remain later work.
+disposable installed-CLI scenarios. All eight initial skills now have a
+clean-install wheel/source-archive acceptance path; see the [guided-skills
+installation and workflow guide](docs/guided-skills.md). MCP interface,
+synthesis, publication, schedulers, network remotes, and bounded autonomy
+remain later work.
 
 ## Design documents
 
@@ -237,7 +239,7 @@ Build and validate both distribution formats in clean environments with:
 ```bash
 uv build --out-dir dist
 uv run --locked --no-group dvc-test python scripts/check_distribution.py \
-  --project examples/tiny-study dist/*.whl dist/*.tar.gz
+  --project examples/tiny-study --skills-root skills dist/*.whl dist/*.tar.gz
 uv run --locked --no-group dvc-test python scripts/check_distribution.py \
   --project examples/tiny-study --onboarding-fixture examples/tiny-study \
   --dvc "$(realpath .venv/bin/dvc)" dist/*.whl dist/*.tar.gz
@@ -247,10 +249,14 @@ uv run --locked --no-group dvc-test python scripts/check_markdown_links.py
 The distribution check installs each artifact into a separate temporary
 environment outside the checkout, confirms DVC is absent from the base package,
 compares all installed public schemas with the committed set, exercises command
-help and JSON Project inspection, and reports artifact SHA-256 values. The
-optional onboarding arguments additionally run the complete empty-directory and
-fresh-clone workflow through each installed artifact. See the
-[test guide](tests/README.md) for the complete local and native-DVC acceptance
+help and JSON Project inspection, and reports artifact SHA-256 values. With
+`--skills-root skills`, it also copies the canonical eight-skill bundle into a
+disposable root, rejects generated state/secrets/host paths/caches/results or a
+duplicate Python package, and runs the bounded JSON workflow against each
+installed artifact. The optional onboarding arguments additionally run the
+complete empty-directory and fresh-clone workflow through each installed
+artifact. See the [guided-skills guide](docs/guided-skills.md) and [test
+guide](tests/README.md) for the complete local and native-DVC acceptance
 commands.
 
 The committed `uv.lock` records the development environments. DVC is isolated

@@ -1,8 +1,8 @@
 # Milestone 5 Implementation Plan: Guided Skills
 
-- Status: in progress (WP1-WP7 implemented; WP7 full base rerun pending)
+- Status: in progress (WP1-WP8 implemented; full base/DVC reruns and supplementary forward evaluation pending)
 - Prepared: 2026-09-28
-- Updated: 2026-10-05 (WP7 cross-skill flow and safety boundaries)
+- Updated: 2026-10-05 (WP8 clean-install acceptance and researcher guide)
 - Roadmap correspondence: [PLAN.md](../../PLAN.md) Milestone 6,
   "guided skills"
 - Governing documents: [PLAN.md](../../PLAN.md), [INTENT.md](../../INTENT.md),
@@ -458,6 +458,50 @@ unrun or unsupported.
 | Model-dependent evaluation becomes flaky CI | Keep deterministic structural/CLI scenarios as required CI; record bounded forward evaluations separately with environment and limitations |
 | Skill and CLI releases drift | Version the binding contract, validate every operation against installed artifacts, and fail closed on incompatible schemas |
 | Repository and wheel carry divergent skill copies | Keep root `skills/` canonical and separate from the Python import package; test clean-checkout bundle plus wheel/sdist CLI combinations |
+
+## WP8 verification record (2026-10-05)
+
+WP8 adds [the guided-skills installation and workflow guide](../guided-skills.md)
+and extends `scripts/check_distribution.py` with a `--skills-root` acceptance
+path. The guide documents the separate canonical bundle and installed-CLI
+artifacts, host discovery and explicit `$skill-name` invocation, update/removal
+boundaries, and a copyable Study-design-to-provenance-audit local workflow. It
+names every preview/approval stop and the public JSON model expected at that
+step; it does not turn a preview, exit code, process completion, comparison, or
+reproduction into scientific acceptance.
+
+For each isolated wheel or source-archive environment, the checker copies the
+canonical bundle into a disposable root, requires exactly the eight approved
+packages and their entrypoint/UI/binding resources, and rejects generated
+state, results, caches, host paths, apparent secrets, non-source resources, or
+a duplicate Python package. It runs one bounded representative JSON operation
+for every read-only skill, preview-plus-execution for each Run/comparison/
+reproduction mutation, and read-only provenance status. The fixture creates its
+own Git Project, Site binding, exact local input, selection files, and output
+cleanup under the temporary root; it neither uses a user's skill root nor calls
+DVC directly. The normal command still requires both artifact kinds;
+`--single-artifact` exists only for focused per-artifact diagnosis.
+
+`uv build` produced `agentic_researcher-0.1.0-py3-none-any.whl`
+(`c8225ffe93eaa9a549f9d17fb008a1f80842571b94bb66b4879c7685e202a55d`) and
+`agentic_researcher-0.1.0.tar.gz`
+(`4916a4fe3ab1fbccc9accce27f706c5478e0a2f631cb9700ab02aaa862e31e6d`). Each
+passed focused installed acceptance independently with 8 copied packages, 94
+schemas, DVC absent, and bundle digest
+`5ed2666173cf97748784210cde018b9d6599886986097202cd5f4bbf8d1e16e2`.
+Repository skill validation checked **8** packages; the Markdown checker
+resolved **260** links; Ruff lint passed and format verified **269** Python
+files; and `git diff --check` was clean. The verification environment used uv
+0.12.10, CPython 3.11.16, pytest 9.1.1, and Ruff 0.16.5.
+
+Generated schemas and the offline lock check were fresh. The full base-profile
+`pytest -q` and the complete WP7 cross-skill test file were both started but did
+not complete under this execution service's 30-second per-command limit, so no
+full-test count is claimed here. Native-DVC testing, hosted CI, and a
+hosted-model forward evaluation were not run. No independent evaluator was
+available or authorized. MCP, schedulers, network remotes, credentials,
+publication, accepted synthesis, and autonomy remain deferred/unsupported; the
+local checker deliberately covers neither them nor user-global host behavior.
 
 ## WP1 verification record (2026-10-01)
 

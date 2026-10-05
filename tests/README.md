@@ -199,7 +199,9 @@ env UV_CACHE_DIR=/tmp/agentic-researcher-m3wp13-uv-cache \
 
 Build/install acceptance uses `scripts/check_distribution.py` as documented in
 the root README. CI runs it for both the wheel and source archive in fresh
-base-only environments and uploads the built artifacts.
+base-only environments, copies and validates the canonical skill bundle in a
+disposable root, drives all eight skills through the bounded JSON flow, and
+uploads the built artifacts.
 
 Run the WP10 exact reproduction slice with:
 
