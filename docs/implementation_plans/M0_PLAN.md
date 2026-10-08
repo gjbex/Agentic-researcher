@@ -434,7 +434,7 @@ uv run --locked ruff format --check .
 ```
 
 Use a task-specific `UV_CACHE_DIR` when the default uv cache is not writable.
-For the final acceptance run, use the exact uv 0.12.10 bootstrap required by ADR
+For the final acceptance run, use the exact uv 0.12.23 bootstrap required by ADR
 0010 and record the Python version used. No M1 test may require DVC, MCP,
 network access, a scheduler, or a subprocess.
 
@@ -486,4 +486,4 @@ The final test inventory must cover:
 | Fixture churn obscures contract changes | Migrate identifiers first and review generated schema diffs in every slice |
 | Process success is treated as scientific success | Separate event types, record types, and transition preconditions are tested explicitly |
 | Policy records are treated as enforcement | M1 records decisions; later application and executor layers enforce them |
-| Accepted dependency policy drifts from local tooling | Use uv 0.12.10 for lock changes and final acceptance, and record the actual tool version |
+| Accepted dependency policy drifts from local tooling | Use uv 0.12.23 for lock changes and final acceptance, and record the actual tool version |

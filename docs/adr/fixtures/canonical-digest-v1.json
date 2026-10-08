@@ -108,7 +108,7 @@
           }
         },
         "build-system": {
-          "requires": ["uv_build==0.12.10"],
+          "requires": ["uv_build==0.12.23"],
           "build-backend": "uv_build"
         },
         "dependency-groups": {
@@ -116,12 +116,12 @@
         },
         "tool": {
           "uv": {
-            "required-version": "==0.12.10"
+            "required-version": "==0.12.23"
           }
         }
       },
-      "canonical_utf8": "{\"build-system\":{\"build-backend\":\"uv_build\",\"requires\":[\"uv_build==0.12.10\"]},\"dependency-groups\":{\"dev\":[\"pytest>=9,<10\",\"ruff>=0.14,<0.15\"]},\"project\":{\"dependencies\":[\"pydantic>=2.12,<3\"],\"name\":\"agentic-researcher\",\"optional-dependencies\":{\"mcp\":[\"mcp>=1,<2\"]},\"requires-python\":\">=3.11\",\"version\":\"0.1.0\"},\"tool\":{\"uv\":{\"required-version\":\"==0.12.10\"}}}",
-      "digest": "sha256:6408b7a9233b241791270513ca76f9df23a7780838552703c9524c88bbf943bc"
+      "canonical_utf8": "{\"build-system\":{\"build-backend\":\"uv_build\",\"requires\":[\"uv_build==0.12.23\"]},\"dependency-groups\":{\"dev\":[\"pytest>=9,<10\",\"ruff>=0.14,<0.15\"]},\"project\":{\"dependencies\":[\"pydantic>=2.12,<3\"],\"name\":\"agentic-researcher\",\"optional-dependencies\":{\"mcp\":[\"mcp>=1,<2\"]},\"requires-python\":\">=3.11\",\"version\":\"0.1.0\"},\"tool\":{\"uv\":{\"required-version\":\"==0.12.23\"}}}",
+      "digest": "sha256:e4ca60787ed31f406d8f0e657169ded65aa1b7a812c3b0b0f246b350a8b9bb19"
     },
     {
       "name": "raw-file-bytes",

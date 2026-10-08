@@ -8,7 +8,7 @@ plus its exact comparison.
 
 ## Local prerequisites
 
-The supported profile requires Git, CPython 3.11 through 3.14, uv 0.12.10, DVC
+The supported profile requires Git, CPython 3.11 through 3.14, uv 0.12.23, DVC
 3.67.1, a populated uv cache when Project policy denies network access, one
 researcher-owned regular-file input, and local filesystem space for DVC objects
 and isolated workspaces. Resolve uv, Python and DVC to physical executable files

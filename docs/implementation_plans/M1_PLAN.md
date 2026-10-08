@@ -151,7 +151,7 @@ before building the adapters that consume them.
     production identity rules.
 13. Add no dependency unless the standard library cannot meet an immediate M2
     contract. Any addition must follow ADR 0010, update `uv.lock` with uv
-    0.12.10, and have a locked contract test.
+    0.12.23, and have a locked contract test.
 
 ## Target application flow
 
@@ -741,7 +741,7 @@ uv run --locked ruff format --check .
 ```
 
 Use a task-specific writable `UV_CACHE_DIR` when needed. The final acceptance
-run must use uv 0.12.10 and record the CPython minor version. Subprocess tests
+run must use uv 0.12.23 and record the CPython minor version. Subprocess tests
 must use bounded timeouts, deterministic helpers, no network, no shell, and
 temporary copied Projects so the source fixture and worktree remain unchanged.
 

@@ -223,7 +223,7 @@ remain later work.
 The architecture targets CPython 3.11 through 3.14 and uses `uv` as its sole
 repository Python environment and dependency manager. The machine-readable
 compatibility declaration is in `pyproject.toml`; the repository requires uv
-0.12.10, and Python 3.11 is the reference local environment.
+0.12.23, and Python 3.11 is the reference local environment.
 
 ```bash
 uv sync --locked

@@ -50,10 +50,10 @@ def test_uv_bootstrap_and_build_backend_match_adr_0010() -> None:
     assert isinstance(tool, dict)
 
     assert build_system == {
-        "requires": ["uv_build==0.12.10"],
+        "requires": ["uv_build==0.12.23"],
         "build-backend": "uv_build",
     }
-    assert tool["uv"]["required-version"] == "==0.12.10"
+    assert tool["uv"]["required-version"] == "==0.12.23"
 
 
 def test_dvc_reference_profile_is_exact_and_not_a_base_dependency() -> None:
@@ -90,6 +90,7 @@ def test_installed_command_matches_the_accepted_nonconflicting_name() -> None:
 
 def test_ci_checks_then_uses_exact_frozen_profiles() -> None:
     workflow = yaml.safe_load(ACCEPTANCE_WORKFLOW_PATH.read_text(encoding="utf-8"))
+    expected_uv_version = "0.12.23"
     expected_sync = {
         "distribution": "uv sync --frozen --no-group dvc-test",
         "base": "uv sync --frozen --no-group dvc-test",
@@ -98,6 +99,13 @@ def test_ci_checks_then_uses_exact_frozen_profiles() -> None:
 
     for job_name, sync_command in expected_sync.items():
         steps = workflow["jobs"][job_name]["steps"]
+        setup_steps = [
+            step
+            for step in steps
+            if str(step.get("uses", "")).startswith("astral-sh/setup-uv@")
+        ]
+        assert len(setup_steps) == 1
+        assert setup_steps[0]["with"]["version"] == expected_uv_version
         commands = tuple(step["run"] for step in steps if "run" in step)
         assert "uv lock --check" in commands
         assert sync_command in commands

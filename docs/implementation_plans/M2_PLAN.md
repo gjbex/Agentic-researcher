@@ -351,7 +351,7 @@ package 2's lock-backed compatibility requirement.
 - Status: complete (2026-09-15)
 
 - Add `[dependency-groups].dvc-test = ["dvc==3.67.1"]` and update `uv.lock`
-  with the repository-required uv 0.12.10. Do not add DVC to base runtime
+  with the repository-required uv 0.12.23. Do not add DVC to base runtime
   dependencies or import it from framework code.
 - Extend project metadata tests to prove the exact reference pin, admitted
   `>=3.67.1,<3.68` range, and absence of DVC from the base dependency set.
@@ -1067,7 +1067,7 @@ env UV_CACHE_DIR=/tmp/agentic-researcher-m2wp4-uv-cache \
 - Add CI for the exact DVC 3.67.1 reference profile on the lowest supported
   framework Python and the newest admitted 3.67 patch on the highest supported
   Python before making a release compatibility claim.
-- Run the complete base and DVC-profile checks with uv 0.12.10, record the
+- Run the complete base and DVC-profile checks with uv 0.12.23, record the
   CPython and DVC versions, and inspect schema, lock, fixture metadata, and
   generated-state diffs.
 - State explicitly that CLI, MCP, queueing, schedulers, network remotes, remote

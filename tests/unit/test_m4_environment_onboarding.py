@@ -34,7 +34,7 @@ requires-python = ">=3.11,<3.15"
 dependencies = []
 
 [tool.uv]
-required-version = "==0.12.10"
+required-version = "==0.12.23"
 """,
         encoding="utf-8",
     )
@@ -50,7 +50,7 @@ def _fake_uv(tmp_path: Path) -> Path:
         """#!/bin/sh
 set -eu
 if [ "${1:-}" = "--version" ]; then
-    echo "uv 0.12.10 (fixture)"
+    echo "uv 0.12.23 (fixture)"
     exit 0
 fi
 if [ "${1:-}" = "lock" ]; then

@@ -46,7 +46,7 @@ from agentic_researcher.ports.errors import (
     framework_failure,
 )
 
-_UV_VERSION = "0.12.10"
+_UV_VERSION = "0.12.23"
 _MAX_DOCUMENT_BYTES = 32 * 1024 * 1024
 _MAX_EXECUTABLE_BYTES = 512 * 1024 * 1024
 _MAX_TOOL_OUTPUT = 1024 * 1024

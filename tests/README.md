@@ -33,7 +33,7 @@ installations with DVC absent.
 
 M4 WP4 adds `unit/test_m4_environment_onboarding.py`. It covers mutation-free
 preview, exact source/tool/interpreter identities, policy-derived offline mode,
-the closed no-hook uv command, real uv 0.12.10 synchronization from the exact
+the closed no-hook uv command, real uv 0.12.23 synchronization from the exact
 lock and configured cache, approved execution, manifest/receipt publication,
 same-key replay, read-only verification, installed-inventory and lock drift,
 incompatible Python, unavailable cached packages, occupied destinations, tool

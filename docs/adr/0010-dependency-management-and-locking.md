@@ -80,18 +80,18 @@ is a supported recovery operation.
 
 ### Pin the bootstrap and build frontend deliberately
 
-The reference tool is uv 0.12.10, matching the current system toolchain and
-`uv_build` release line. The initial 0.12.9 reference was updated in a focused
-toolchain change on 2026-09-09. `pyproject.toml` enforces the current version
+The reference tool is uv 0.12.23, matching the current system toolchain and
+`uv_build` release line. The earlier 0.12.10 reference was updated in a focused
+toolchain change on 2026-10-08. `pyproject.toml` enforces the current version
 with:
 
 ```toml
 [tool.uv]
-required-version = "==0.12.10"
+required-version = "==0.12.23"
 ```
 
 An incompatible uv exits before it resolves, synchronizes, or rewrites the
-lockfile. CI also installs uv 0.12.10 explicitly; a setup action is pinned by
+lockfile. CI also installs uv 0.12.23 explicitly; a setup action is pinned by
 immutable action revision as well as by the requested uv version. Documentation
 may recommend an isolated global installation as a convenience, but the
 repository requirement remains authoritative.
@@ -102,7 +102,7 @@ backend:
 
 ```toml
 [build-system]
-requires = ["uv_build==0.12.10"]
+requires = ["uv_build==0.12.23"]
 build-backend = "uv_build"
 ```
 
@@ -491,7 +491,7 @@ review, package-authenticity guarantee, or scientific validation.
   resolution instead of competing requirements files and environment managers.
 - Published dependency ranges remain usable by downstream projects, while
   repository development, CI, and deployments use exact locked versions.
-- uv and `uv_build` 0.12.10 are explicit project-contract tools and require a
+- uv and `uv_build` 0.12.23 are explicit project-contract tools and require a
   focused update rather than changing implicitly on a runner or workstation.
 - Normal tests and linting fail on a stale lock instead of rewriting it.
 - DVC remains absent from base package imports but gains an exact, reproducible
@@ -514,7 +514,7 @@ The repository will need focused follow-up changes to:
 
 - set `requires-python = ">=3.11,<3.15"` and add the compatibility declaration
   required by ADR 0008;
-- add `[tool.uv].required-version = "==0.12.10"`;
+- add `[tool.uv].required-version = "==0.12.23"`;
 - change the `uv_build` requirement to the exact reference version;
 - update contributor and CI commands to use locked or frozen modes;
 - introduce `mcp` and `dvc-test` only with their implementations and contract

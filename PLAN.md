@@ -80,8 +80,8 @@ The first release uses CPython 3.11 through 3.14. Python provides the framework
 control plane; an Experiment may use a separately declared environment in any
 supported language or toolchain.
 
-The exact bootstrap and build references are uv 0.12.10 and `uv_build`
-0.12.10. The first DVC adapter supports `>=3.67.1,<3.68`, with 3.67.1 as its
+The exact bootstrap and build references are uv 0.12.23 and `uv_build`
+0.12.23. The first DVC adapter supports `>=3.67.1,<3.68`, with 3.67.1 as its
 reference version. Compatibility declarations and the universal lock are
 reviewed together with their test matrix.
 

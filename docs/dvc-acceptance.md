@@ -3,7 +3,7 @@
 Implementation milestone 2 corresponds to roadmap milestone 3, not the earlier
 local walking skeleton. WP10 proves the narrow adapter through the installed
 package. These are developer acceptance commands, not researcher-facing CLI or
-MCP commands. Use uv 0.12.10 and the committed lock.
+MCP commands. Use uv 0.12.23 and the committed lock.
 
 ```bash
 uv run --locked --group dvc-test python --version
@@ -93,7 +93,7 @@ publication, or a garbage-collection/deletion workflow. See
 
 ## Compatibility boundary
 
-The GitHub Actions workflow pins action revisions and uv 0.12.10. Base jobs
+The GitHub Actions workflow pins action revisions and uv 0.12.23. Base jobs
 cover CPython 3.11–3.14; native jobs cover reference DVC on 3.11 and the newest
 admitted stable 3.67 patch on 3.14. Both currently use locked DVC 3.67.1. The
 upper job checks [official PyPI metadata](https://pypi.org/pypi/dvc/json)

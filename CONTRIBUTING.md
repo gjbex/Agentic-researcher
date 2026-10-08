@@ -9,7 +9,7 @@ accepted decisions under `docs/adr/` and the milestones and boundaries in
 
 ## Development workflow
 
-Use uv 0.12.10, as declared in `pyproject.toml`. Create or synchronize the
+Use uv 0.12.23, as declared in `pyproject.toml`. Create or synchronize the
 project environment and run the local checks with:
 
 ```bash
